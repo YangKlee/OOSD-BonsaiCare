@@ -1,0 +1,58 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 4
+left to right direction
+skinparam ActorStyle awesome
+skinparam actorBackgroundColor #176154
+skinparam actorBorderColor #176154
+skinparam usecaseBorderColor #398674
+skinparam usecaseBackgroundColor #E9F6F1
+skinparam rectangleBorderColor #799B95
+skinparam nodesep 15
+skinparam ranksep 35
+
+actor "Store Manager" as M
+actor "Sales Staff" as S
+actor "Customer" as C
+rectangle "BonsaiCare" {
+  usecase "Manage products\nUC-PRD-01" as Product #FFF1D8
+  usecase "Restock inventory\nUC-INV-01" as Stock #FFF1D8
+  usecase "Manage promotions\nUC-VCH-01" as Promo #FFF1D8
+  usecase "Log in / log out\nUC-AUT-01" as Auth
+  usecase "Search the catalog\nUC-PRD-02" as Find
+  usecase "View order history\nUC-ORD-01" as History
+  usecase "Checkout\nUC-SAL-01" as Sell #E6F0FF
+  usecase "Manage cart" as Basket #E6F0FF
+  usecase "Simulate payment\n(4 strategies)" as Pay #E6F0FF
+  usecase "Apply a voucher" as Voucher #E6F0FF
+  usecase "Check stock" as Check #E6F0FF
+}
+M -[hidden]-- Basket
+M -- Product
+M -- Stock
+M -- Promo
+M -- Auth
+M -- Find
+M -- History
+Auth -- S
+Find -- S
+History -- S
+S -[hidden]- C
+Auth -- C
+Find -- C
+History -- C
+Sell --- C
+Basket -- C
+History -[hidden]- Sell
+Basket -[hidden]- Sell
+Voucher .up.> Sell : <<extend>>
+Sell .down.> Check : <<include>>
+Sell .down.> Pay : <<include>>
+@enduml

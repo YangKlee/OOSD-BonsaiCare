@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title layout:title-pattern="$CONTENT_TITLE - BonsaiCare">BonsaiCare</title>
+	<link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+	<div class="container header-inner">
+		<a class="brand" th:href="@{/}">BonsaiCare</a>
+		<nav class="nav-links">
+			<a th:href="@{/}">Trang chủ</a>
+			<a sec:authorize="isAnonymous()" th:href="@{/login}">Đăng nhập</a>
+			<form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form">
+				<button type="submit" class="link-button">Đăng xuất</button>
+			</form>
+		</nav>
+	</div>
+</header>
+
+<main class="container main-content" layout:fragment="content">
+	<!-- Page content -->
+</main>
+
+<footer class="site-footer">
+	<div class="container">
+		<p>OOSD-BonsaiCare &mdash; Hệ thống quản lý cửa hàng sản phẩm chăm sóc cây cảnh (Spring Boot MVC &amp; Salespoint Framework)</p>
+	</div>
+</footer>
+</body>
+</html>

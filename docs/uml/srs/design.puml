@@ -1,0 +1,99 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 4
+skinparam linetype polyline
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #E9F6F1
+skinparam classBorderColor #357567
+skinparam ranksep 50
+skinparam nodesep 26
+class CartController <<Controller>>
+class InventoryController <<Controller>>
+class CartService <<Service>> {
+  +recalculate(...)
+}
+class InventoryService <<Service>> {
+  +restock(...)
+}
+class SalesService <<Service>> {
+  +checkout(...)
+}
+interface BonsaiCatalog <<Repository>> {
+  +findByProductCode(...)
+}
+class BonsaiOrder {
+  -orderCode : String
+  -cancelReason : String
+}
+class BonsaiProduct {
+  -productCode : String
+  -expiryDate : LocalDate
+}
+class OrderItemSnapshot
+interface StockReceiptRepository <<Repository>>
+interface "Catalog<BonsaiProduct>" as Catalog <<Salespoint>> #E6F0FF
+class Product <<Salespoint>> #E6F0FF
+interface UniqueInventory <<Salespoint>> #E6F0FF
+interface "OrderManagement<BonsaiOrder>" as OM <<Salespoint>> #E6F0FF
+class Order <<Salespoint>> #E6F0FF
+
+class PricingPipelineFactory <<Factory>> #FFF1D8 {
+  +buildCalculator(voucher) : PriceCalculator
+}
+interface PriceCalculator <<Component>> #FFF1D8
+class BaseOrderPriceCalculator <<ConcreteComponent>> #FFF1D8
+abstract class PricingDecorator <<Decorator>> #FFF1D8
+class PercentageVoucherDecorator #FFF1D8
+class FixedAmountVoucherDecorator #FFF1D8
+class OrderThresholdDiscountDecorator #FFF1D8
+class PaymentProcessor <<Context>> #FDEEE8 {
+  +validate(...)
+  +process(...)
+}
+interface PaymentStrategy <<Strategy>> #E6F0FF
+class CodPaymentStrategy #E6F0FF
+class CreditCardPaymentStrategy #E6F0FF
+class BankTransferQrPaymentStrategy #E6F0FF
+class PayLaterPaymentStrategy #E6F0FF
+CartController ..> CartService
+CartController ..> SalesService
+InventoryController ..> InventoryService
+CartService ..> PricingPipelineFactory
+CartService ..> PaymentProcessor
+SalesService ..> PricingPipelineFactory
+SalesService ..> PaymentProcessor
+PaymentProcessor o--> "1..*" PaymentStrategy : delegates
+CodPaymentStrategy ..|> PaymentStrategy
+CreditCardPaymentStrategy ..|> PaymentStrategy
+BankTransferQrPaymentStrategy ..|> PaymentStrategy
+PayLaterPaymentStrategy ..|> PaymentStrategy
+PricingPipelineFactory ..> PriceCalculator : <<creates>>
+BaseOrderPriceCalculator .up.|> PriceCalculator
+PricingDecorator .up.|> PriceCalculator : implements
+PricingDecorator o-up-> "1" PriceCalculator : wraps
+PercentageVoucherDecorator -up-|> PricingDecorator
+FixedAmountVoucherDecorator -up-|> PricingDecorator
+OrderThresholdDiscountDecorator -up-|> PricingDecorator
+
+InventoryService ..> StockReceiptRepository
+InventoryService ..> BonsaiCatalog
+InventoryService ..> UniqueInventory
+SalesService ..> BonsaiCatalog
+SalesService ..> UniqueInventory
+SalesService ..> OM
+BonsaiCatalog --|> Catalog
+BonsaiCatalog ..> BonsaiProduct
+BonsaiProduct --|> Product
+OM ..> BonsaiOrder
+BonsaiOrder --|> Order
+BonsaiOrder "1" *-- "1..*" OrderItemSnapshot
+@enduml

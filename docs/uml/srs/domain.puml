@@ -1,0 +1,92 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 4
+hide circle
+hide empty members
+skinparam classBackgroundColor #E9F6F1
+skinparam classBorderColor #357567
+skinparam nodesep 34
+skinparam ranksep 44
+class UserAccount {
+  username
+  roles
+}
+class ShoppingCart {
+  appliedVoucherCode
+}
+class CartItem {
+  quantity
+  unitPrice
+}
+class BonsaiProduct {
+  productCode
+  name
+  category
+  packagingSpec
+  expiryDate
+  price
+  status
+}
+class InventoryRecord #FFF1D8 {
+  stockQuantity
+}
+class StockReceipt #FFF1D8 {
+  receiptNumber
+  quantity
+  stockBefore
+  stockAfter
+  receivedAt
+}
+class Order #E6F0FF {
+  orderCode
+  status
+  paymentMethodType
+  paymentStatus
+  paymentReference
+  subtotalAmount
+  totalDiscountAmount
+  payableTotal
+  cancelReason
+}
+class OrderLine #E6F0FF {
+  quantity
+  lineTotal
+}
+class OrderItemSnapshot #E6F0FF {
+  productCodeAtSale
+  productNameAtSale
+  packagingSpecAtSale
+  unitPriceAtSale
+}
+class Voucher {
+  code
+  discountType
+  discountValue
+  validFrom
+  validTo
+}
+class OrderThresholdPolicy {
+  minOrderAmount
+  discountAmount
+  enabled
+}
+UserAccount "1" -- "0..1" ShoppingCart
+UserAccount "1" -- "0..*" Order : creates
+UserAccount "1" -- "0..*" StockReceipt : records
+ShoppingCart "1" *-- "0..*" CartItem
+CartItem "0..*" -- "1" BonsaiProduct
+Order "1" *-- "1..*" OrderLine
+OrderLine "0..*" -- "1" BonsaiProduct
+OrderLine "1" *-- "1" OrderItemSnapshot
+Order "0..*" -- "0..1" Voucher
+Order "0..*" -- "0..1" OrderThresholdPolicy
+StockReceipt "0..*" -- "1" BonsaiProduct
+BonsaiProduct "1" *-- "1" InventoryRecord
+@enduml

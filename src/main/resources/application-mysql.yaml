@@ -1,0 +1,15 @@
+# Profile MySQL - kích hoạt bằng: .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mysql"
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/bonsaicare?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+  h2:
+    console:
+      enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: update
