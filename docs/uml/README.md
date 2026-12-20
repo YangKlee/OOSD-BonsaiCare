@@ -1,6 +1,6 @@
 # Sơ đồ UML của BonsaiCare
 
-[Mục lục tài liệu](../README.md) · [SRS](../SRS_BonsaiCare.md#use-cases) dùng trực tiếp **15 sơ đồ** trong T04–T07. Chọn số hình để mở phần giải thích trong SRS hoặc chọn mã tài liệu để xem thiết kế và mã PlantUML. Bản SVG cho phép phóng to các sơ đồ nhiều lớp.
+[Mục lục tài liệu](../README.md) · [SRS](../SRS_BonsaiCare.md#use-cases) dùng trực tiếp **16 sơ đồ** trong T04–T07. Chọn số hình để mở phần giải thích trong SRS hoặc chọn mã tài liệu để xem thiết kế và mã PlantUML. Bản SVG cho phép phóng to các sơ đồ nhiều lớp.
 
 ## Sơ đồ phân tích và thiết kế
 
@@ -18,15 +18,16 @@
 | [10](../SRS_BonsaiCare.md#fig-10) | [T06](T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-01) | Kiến trúc thành phần của BonsaiCare | [PNG](images/t06_01.png) · [SVG](images/t06_01.svg) |
 | [11](../SRS_BonsaiCare.md#fig-11) | [T06](T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-02) | Đăng nhập và tạo phiên | [PNG](images/t06_02.png) · [SVG](images/t06_02.svg) |
 | [12](../SRS_BonsaiCare.md#fig-12) | [T06](T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-03) | Kiểm tra quyền truy cập trên máy chủ | [PNG](images/t06_03.png) · [SVG](images/t06_03.svg) |
-| [13](../SRS_BonsaiCare.md#fig-13) | [T06](T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-04) | Tra cứu lịch sử và chi tiết đơn hàng theo vai trò | [PNG](images/t06_04.png) · [SVG](images/t06_04.svg) |
-| [14](../SRS_BonsaiCare.md#fig-14) | [T07](T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-01) | Sơ đồ lớp thiết kế toàn hệ thống | [PNG](images/t07_01.png) · [SVG](images/t07_01.svg) |
-| [15](../SRS_BonsaiCare.md#fig-15) | [T07](T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-02) | Quan hệ giữa các lớp nghiệp vụ, Salespoint, Decorator và Strategy | [PNG](images/t07_02.png) · [SVG](images/t07_02.svg) |
+| [13](../SRS_BonsaiCare.md#fig-13) | [T06](T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-04) | Đăng ký tài khoản khách hàng (`UC-AUT-02`, `D16`) | [PNG](images/t06_04.png) · [SVG](images/t06_04.svg) |
+| [14](../SRS_BonsaiCare.md#fig-14) | [T06](T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-05) | Tra cứu lịch sử và chi tiết đơn hàng theo vai trò | [PNG](images/t06_05.png) · [SVG](images/t06_05.svg) |
+| [15](../SRS_BonsaiCare.md#fig-15) | [T07](T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-01) | Sơ đồ lớp thiết kế toàn hệ thống | [PNG](images/t07_01.png) · [SVG](images/t07_01.svg) |
+| [16](../SRS_BonsaiCare.md#fig-16) | [T07](T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-02) | Quan hệ giữa các lớp nghiệp vụ, Salespoint, Decorator và Strategy | [PNG](images/t07_02.png) · [SVG](images/t07_02.svg) |
 
 <a id="entity"></a>
 
 ## Sơ đồ lớp thực thể và quan hệ JPA
 
-Như ở Hình 13 và 14, nhãn `<<Salespoint>>` nằm ngay trên tên các kiểu do framework cung cấp. Các nhãn như `<<Entity>>` và `<<Embeddable>>` cho biết vai trò của lớp trong mô hình JPA.
+Như ở Hình 15 và 16, nhãn `<<Salespoint>>` nằm ngay trên tên các kiểu do framework cung cấp. Các nhãn như `<<Entity>>` và `<<Embeddable>>` cho biết vai trò của lớp trong mô hình JPA.
 
 ![Các thực thể BonsaiCare và Salespoint](entity_class_diagram.png)
 
@@ -36,7 +37,7 @@ Như ở Hình 13 và 14, nhãn `<<Salespoint>>` nằm ngay trên tên các ki�
 
 ## Sơ đồ tóm tắt độc lập cho SRS (`srs/`)
 
-Các tệp dưới đây là 07 sơ đồ PlantUML rút gọn độc lập (mỗi sơ đồ gồm mã nguồn `.puml`, ảnh `.png` và `.svg`). Tài liệu SRS hiện nhúng trực tiếp 15 hình từ T04–T07 ở bảng trên; nhóm `srs/` được giữ để tra cứu nhanh hoặc chèn vào slide/báo cáo tóm tắt.
+Các tệp dưới đây là 07 sơ đồ PlantUML rút gọn độc lập (mỗi sơ đồ gồm mã nguồn `.puml`, ảnh `.png` và `.svg`). Tài liệu SRS hiện nhúng trực tiếp 16 hình từ T04–T07 ở bảng trên; nhóm `srs/` được giữ để tra cứu nhanh hoặc chèn vào slide/báo cáo tóm tắt.
 
 | Tên sơ đồ | Nội dung | Tệp |
 |---|---|---|

@@ -11,7 +11,7 @@
 Một cửa hàng kinh doanh sản phẩm chăm sóc cây cảnh nhỏ cần xây dựng ứng dụng hỗ trợ quản lý danh mục sản phẩm, theo dõi tồn kho và xử lý hoạt động bán hàng. Hiện tại, các công việc như quản lý danh mục hàng hóa, ghi nhận nhập kho, lập đơn bán hàng và tra cứu lịch sử giao dịch thường được thực hiện thủ công hoặc bằng các công cụ rời rạc, dễ gây sai sót số lượng tồn kho và khó kiểm soát giao dịch.
 
 Dự án **OOSD-BonsaiCare** được xây dựng nhằm:
-- Cho phép **khách hàng** (`CUSTOMER`) đăng nhập, tìm sản phẩm, thêm vào giỏ, đổi số lượng, xóa dòng, áp voucher, chọn 1 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau` — theo **Strategy Pattern**) và xác nhận mua hàng. Khách chỉ xem được đơn do mình lập. Xem [đặc tả yêu cầu](docs/SRS_BonsaiCare.md#use-cases).
+- Cho phép **khách hàng** (`CUSTOMER`) tự đăng ký tài khoản tại `/register` (`D16`), đăng nhập, tìm sản phẩm, thêm vào giỏ, đổi số lượng, xóa dòng, áp voucher, chọn 1 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau` — theo **Strategy Pattern**) và xác nhận mua hàng. Khách chỉ xem được đơn do mình lập. Xem [đặc tả yêu cầu](docs/SRS_BonsaiCare.md#use-cases).
 - Hỗ trợ **nhân viên bán hàng** (`STAFF`) tra cứu/lọc sản phẩm đang kinh doanh (`/catalog`, chỉ đọc) để tư vấn khách và **xem toàn bộ lịch sử/chi tiết đơn hàng** (`/orders`, chỉ đọc) để theo dõi, hỗ trợ khách. Theo quyết định `D15`, nhân viên **không** sử dụng giỏ hàng và **không** thanh toán.
 - Cung cấp các chức năng quản trị cần thiết cho **người quản lý cửa hàng** (`MANAGER`) (quản lý danh mục sản phẩm, theo dõi và nhập thêm tồn kho kèm lịch sử phiếu nhập, quản lý voucher & chính sách ưu đãi theo ngưỡng đơn, tra cứu lịch sử đơn hàng toàn cửa hàng).
 - Thể hiện đầy đủ quy trình phát triển phần mềm hướng đối tượng: tìm hiểu yêu cầu, phân tích nghiệp vụ, mô hình hóa bằng UML, thiết kế lớp và kiến trúc, cài đặt, kiểm thử và đánh giá sản phẩm.
@@ -33,7 +33,7 @@ Dự án **OOSD-BonsaiCare** được xây dựng nhằm:
 ## 3. Phạm vi hệ thống
 
 ### 3.1. Phạm vi chức năng bắt buộc & 02 mở rộng đã chốt
-1. **Xác thực và phân quyền** cho `MANAGER`, `STAFF` và `CUSTOMER`. Chỉ `CUSTOMER` sử dụng giỏ hàng và thanh toán (`D15`); `STAFF` và `MANAGER` (kể cả `MANAGER+STAFF`) bị chặn `403` tại `/cart/**` và `POST /sales/checkout`. Theo thiết kế, `DataInitializer` tạo **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`). Chưa có yêu cầu tự đăng ký hay quản trị tài khoản qua giao diện.
+1. **Xác thực và phân quyền** cho `MANAGER`, `STAFF` và `CUSTOMER`. Khách hàng mới có thể tự đăng ký tài khoản `CUSTOMER` tại `/register` (`D16`, máy chủ gán cứng vai trò `CUSTOMER`, băm BCrypt, bảo vệ CSRF). Chỉ `CUSTOMER` sử dụng giỏ hàng và thanh toán (`D15`); `STAFF` và `MANAGER` (kể cả `MANAGER+STAFF`) bị chặn `403` tại `/cart/**` và `POST /sales/checkout`. Theo thiết kế, `DataInitializer` tạo **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`). Không làm giao diện quản trị tài khoản `/users/**`, tự đăng ký vai trò nội bộ hay xác thực/khôi phục mật khẩu qua email.
 2. **Quản lý danh mục sản phẩm** (thêm, sửa, ngừng kinh doanh/mở bán lại có điều kiện, không xóa cứng; tra cứu theo mã/tên và lọc `EX-04` theo loại cây phù hợp, mục đích chăm sóc hoặc nhóm hàng; quản lý dữ liệu dạng chữ — không upload ảnh; hạn sử dụng bắt buộc với `Phân bón`, tùy chọn với `Đất trồng`, không áp dụng với `Bình tưới`/`Dụng cụ cắt tỉa`; khóa sửa `expiryDate`, `category`, `saleUnit`, `packagingSpec` khi đã có tồn kho hoặc giao dịch).
 3. **Theo dõi và nhập thêm tồn kho** (ghi nhận phiếu nhập hàng `StockReceipt` số lượng dương kèm mã `PN-YYYYMMDD-NNNN`, khóa đồng thời `PESSIMISTIC_WRITE`, xem lịch sử phiếu nhập bất biến; chặn nhập vào sản phẩm `INACTIVE` hoặc đã hết hạn; không làm điều chỉnh giảm tồn thủ công hay cảnh báo tồn kho tối thiểu `EX-03`).
 4. **Tạo giỏ hàng, tính tiền và thực hiện giao dịch mua hàng** (chỉ `CUSTOMER` thêm/cập nhật/xóa mặt hàng trong giỏ, chặn cứng khi vượt tồn ở giỏ, phát hiện thay đổi giá giữa chừng `PriceChangedException`, chọn 1 trong **04 phương thức thanh toán mô phỏng** `COD` / `CREDIT_CARD` / `BANK_TRANSFER_QR` / `PAY_LATER` theo **Strategy Pattern** ngay trên `/cart`, chuyển hướng PRG sau khi chốt đơn).
@@ -62,7 +62,7 @@ Dự án **OOSD-BonsaiCare** được xây dựng nhằm:
 
 | Thành phần / Chức năng | Salespoint Framework cung cấp | Nhóm thiết kế & phát triển |
 |---|---|---|
-| **Tài khoản & Phân quyền** | `UserAccount`, `UserAccountManagement`, `Role`, `Password`, tích hợp Spring Security (`UserDetailsService`, `BCryptPasswordEncoder`) | Định nghĩa vai trò `MANAGER` / `STAFF` / `CUSTOMER` (tách biệt chặt: chỉ `CUSTOMER` mua & thanh toán, `STAFF` tư vấn `/catalog` và xem toàn bộ đơn chỉ đọc, `MANAGER` quản trị & xem toàn bộ đơn), cấu hình phân quyền 3 lớp (`SecurityConfig`), màn hình đăng nhập, `AccountService` & `DataInitializer` (seed 05 tài khoản mẫu; không làm UI CRUD `/users/**`) |
+| **Tài khoản & Phân quyền** | `UserAccount`, `UserAccountManagement`, `Role`, `Password`, tích hợp Spring Security (`UserDetailsService`, `BCryptPasswordEncoder`) | Định nghĩa vai trò `MANAGER` / `STAFF` / `CUSTOMER` (tách biệt chặt: chỉ `CUSTOMER` mua & thanh toán, `STAFF` tư vấn `/catalog` và xem toàn bộ đơn chỉ đọc, `MANAGER` quản trị & xem toàn bộ đơn), cấu hình phân quyền 3 lớp (`SecurityConfig`), màn hình đăng nhập & tự đăng ký khách hàng (`/register`, `D16`), `AccountService` (`registerCustomer` gán cứng `CUSTOMER`) & `DataInitializer` (seed 05 tài khoản mẫu; không làm UI CRUD `/users/**`) |
 | **Danh mục sản phẩm** | Lớp nền `Product`, repository `Catalog<BonsaiProduct>`, giá tiền kiểu `MonetaryAmount` (JavaMoney) | Thực thể đặc thù `BonsaiProduct` (dữ liệu chữ, không upload ảnh) bổ sung mã SP bất biến, nhóm hàng, đơn vị bán, quy cách, loại cây phù hợp (`GENERAL` độc lập), mục đích chăm sóc, hạn sử dụng (`FERTILIZER` bắt buộc, `SOIL` tùy chọn, dụng cụ `null`); lọc `EX-04` theo loại cây / mục đích / nhóm hàng |
 | **Tồn kho** | `UniqueInventory`, `UniqueInventoryItem`, `Quantity`, tự động trừ/hoàn tồn theo sự kiện đơn (`InventoryListeners` → `InventoryManagement`) | Nghiệp vụ nhập thêm hàng số lượng dương (`FR-06`) kèm phiếu `StockReceipt` bất biến (`PN-YYYYMMDD-NNNN`), khóa đồng thời `PESSIMISTIC_WRITE` cho cả nhập hàng và thanh toán, kiểm tra tồn khả dụng trước checkout; giao diện quản lý kho |
 | **Khuyến mãi (`EX-05`)** | `ChargeLine` (dòng giảm giá âm) | Thực thể `Voucher`, `OrderThresholdPolicy` (cấu hình 1 dòng trong DB, mặc định đơn từ `500.000 đ` giảm `20.000 đ`), cụm **Decorator Pattern** (`service.pricing`), giao diện quản lý tại `/vouchers` (`VoucherController` + `VoucherService`) |
@@ -142,7 +142,7 @@ OOSD-BonsaiCare/
     │       └── templates/
     │           ├── index.html               # Trang chủ (hiển thị lối tắt theo vai trò)
     │           ├── fragments/               # Layout & thành phần dùng chung (layout.html, Bootstrap 5)
-    │           ├── auth/                    # Giao diện đăng nhập (login.html)
+    │           ├── auth/                    # Giao diện đăng nhập & đăng ký khách hàng (login.html, register.html)
     │           ├── catalog/                 # Quản lý & lọc danh mục sản phẩm (FR-03, FR-04, EX-04)
     │           ├── inventory/               # Theo dõi tồn kho & phiếu nhập (FR-05, FR-06)
     │           ├── voucher/                 # Quản lý Voucher & OrderThresholdPolicy (EX-05)
@@ -203,6 +203,6 @@ Toàn bộ tài liệu phân tích, thiết kế và đánh giá của đồ án
 - [docs/SRS_BonsaiCare.md](docs/SRS_BonsaiCare.md): Đặc tả yêu cầu phần mềm (SRS) tổng hợp (`D01`).
 - [docs/project/](docs/project/): Đề bài kết thúc học phần và kế hoạch giai đoạn đầu (`T00`–`T08`).
 - [docs/requirements/](docs/requirements/): Đặc tả bối cảnh, yêu cầu chức năng, phi chức năng và quy tắc nghiệp vụ (`T00`–`T03`).
-- [docs/uml/](docs/uml/README.md): Tài liệu `T04`–`T07`, sơ đồ thực thể JPA, 15 ảnh dùng chung (`images/`) và 07 sơ đồ tóm tắt độc lập (`srs/`).
-- [docs/reports/](docs/reports/): Biên bản review chéo, nhật ký quyết định `D1`–`D15` và báo cáo đồ án (`T08`).
+- [docs/uml/](docs/uml/README.md): Tài liệu `T04`–`T07`, sơ đồ thực thể JPA, 16 ảnh dùng chung (`images/`) và 07 sơ đồ tóm tắt độc lập (`srs/`).
+- [docs/reports/](docs/reports/): Biên bản review chéo, nhật ký quyết định `D1`–`D16` và báo cáo đồ án (`T08`).
 - [docs/archive/](docs/archive/): Lưu trữ các bản nháp `.docx` cũ của `T00` để đối chiếu lịch sử.

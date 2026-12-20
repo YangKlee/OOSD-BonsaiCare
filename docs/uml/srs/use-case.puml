@@ -25,6 +25,7 @@ rectangle "BonsaiCare" {
   usecase "Manage products\nUC-PRD-01" as Product #FFF1D8
   usecase "Restock inventory\nUC-INV-01" as Stock #FFF1D8
   usecase "Manage promotions\nUC-VCH-01" as Promo #FFF1D8
+  usecase "Register account\nUC-AUT-02" as Register #E6F0FF
   usecase "Log in / log out\nUC-AUT-01" as Auth
   usecase "Search the catalog\nUC-PRD-02" as Find
   usecase "View order history\nUC-ORD-01" as History
@@ -45,6 +46,7 @@ Auth -- S
 Find -- S
 History -- S
 S -[hidden]- C
+Register -- C
 Auth -- C
 Find -- C
 History -- C

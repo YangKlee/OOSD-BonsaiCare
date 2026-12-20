@@ -14,7 +14,7 @@
 | **Task phụ thuộc đầu vào** | [`T04`](../uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md), [`T05`](../uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md), [`T06`](../uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md), cùng đặc tả [`T01`](../requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md), [`T02`](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md), [`T03`](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) |
 | **Sản phẩm đầu ra** | 02 sơ đồ **PlantUML** (01 **Master Design Class Diagram** toàn hệ thống + 01 **Zoom Diagram** cụm Miền lõi – Salespoint – Decorator để xuất PDF sắc nét); Ma trận nhất quán liên sơ đồ (`T04`–`T07`); Giải thích 04 nhóm quyết định thiết kế bắt buộc (Mục 8.3) kèm phân tích khả năng mở rộng (Câu hỏi bảo vệ Mục 18) |
 | **Ngày lập** | 20/12/2026 |
-| **Phiên bản** | 1.3 — Bổ sung 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`service.payment`, `BonsaiPaymentMethod`, `InvalidPaymentException`) và tách vai trò `STAFF` không thanh toán (`D15`). |
+| **Phiên bản** | 1.4 — Bổ sung yêu cầu khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`: `CustomerRegistrationRequest`, `DuplicateUsernameException`, `AccountService.registerCustomer`, `AuthController.registerPage`/`register`), 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`service.payment`, `BonsaiPaymentMethod`, `InvalidPaymentException`) và tách vai trò `STAFF` không thanh toán (`D15`). |
 | **Tài liệu tham chiếu** | - [Đề án quản lý bán hàng Salespoint](../project/do_an_quan_ly_ban_hang_salespoint.md) *(Mục 8.3, 8.4, 9, 11, 18)*<br>- [Kế hoạch giai đoạn đầu](../project/ke_hoach_giai_doan_dau.md) *(Chi tiết `T07`, `T08`)*<br>- Kiểm chứng chữ ký API trực tiếp từ `salespoint-framework-11.0.0-sources.jar` |
 
 ### 1.2. Quy ước kỹ thuật & Đối chiếu chữ ký Salespoint 11.0.0
@@ -160,6 +160,9 @@ class "UserAccount" as SP_UserAcc <<Salespoint>> {
     + getFirstname(): String
     + getLastname(): String
     + getEmail(): String
+    + setFirstname(firstname: String): UserAccount
+    + setLastname(lastname: String): UserAccount
+    + setEmail(email: String): UserAccount
     + isEnabled(): boolean
     + hasRole(role: Role): boolean
     + getRoles(): Streamable<Role>
@@ -170,6 +173,7 @@ class "UserAccount" as SP_UserAcc <<Salespoint>> {
 
 interface "UserAccountManagement" as SP_UserAccMgmt <<interface>> <<Salespoint>> {
     + create(userName: String, password: UnencryptedPassword, roles: Role...): UserAccount
+    + create(userName: String, password: UnencryptedPassword, emailAddress: String, roles: Role...): UserAccount
     + get(id: UserAccountIdentifier): Optional<UserAccount>
     + findByUsername(userName: String): Optional<UserAccount>
     + save(userAccount: UserAccount): UserAccount
@@ -510,10 +514,19 @@ class QrPaymentPreview <<ValueObject>> {
     - qrPayload: String
 }
 
+class CustomerRegistrationRequest <<DTO>> {
+    - username: String
+    - fullName: String
+    - email: String
+    - password: String
+    - confirmPassword: String
+}
+
 class AccountService <<Service>> {
     + getCurrentUser(): Optional<UserAccount>
     + findByUsername(username: String): Optional<UserAccount>
     + createIfAbsent(username: String, rawPassword: String, roles: Role...): UserAccount
+    + registerCustomer(request: CustomerRegistrationRequest): UserAccount
 }
 
 class ProductService <<Service>> {
@@ -564,6 +577,8 @@ class OrderQueryService <<Service>> {
 
 class AuthController <<Controller>> {
     + loginPage(): String
+    + registerPage(): String
+    + register(request: CustomerRegistrationRequest): String
 }
 
 class ProductController <<Controller>> {
@@ -634,6 +649,7 @@ class InvalidVoucherException
 class ProductNotSellableException
 class PriceChangedException
 class InvalidPaymentException
+class DuplicateUsernameException
 
 BonsaiProduct --|> SP_Product
 BonsaiOrder --|> SP_Order
@@ -696,8 +712,10 @@ InvalidVoucherException --|> BusinessRuleException
 ProductNotSellableException --|> BusinessRuleException
 PriceChangedException --|> BusinessRuleException
 InvalidPaymentException --|> BusinessRuleException
+DuplicateUsernameException --|> BusinessRuleException
 
 AuthController ..> AccountService
+AuthController ..> CustomerRegistrationRequest : <<uses>>
 ProductController ..> ProductService
 InventoryController ..> InventoryService
 CartController ..> CartService
@@ -708,6 +726,8 @@ OrderController ..> SP_AuthMgmt
 
 AccountService ..> SP_UserAccMgmt
 AccountService ..> SP_AuthMgmt
+AccountService ..> CustomerRegistrationRequest : <<uses>>
+AccountService ..> DuplicateUsernameException : <<throws>>
 ProductService ..> BonsaiCatalog
 ProductService ..> StockReceiptRepository
 ProductService ..> SP_UniqueInv
@@ -1049,8 +1069,8 @@ Xem thêm [sơ đồ lớp thực thể và quan hệ JPA](README.md#entity).
 | **Tính giá và khuyến mãi (`EX-05`)** | [Sơ đồ 2](T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-02) nối giỏ và đơn với 10 lớp tính giá, `Voucher`, `OrderThresholdPolicy` và `DiscountType` | [Sơ đồ 3](T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-03) chi tiết hóa Decorator, Factory, Template Method và Value Objects | `Pricing Decorator Pipeline`, `OrderThresholdPolicyRepository`, `VoucherController`, `VoucherService`, `VoucherRepository` | `PricingPipelineFactory` tạo bộ tính. `PricingDecorator` bọc một `PriceCalculator`, gọi bộ tính bên trong rồi áp dụng `applyDiscount()`. | **Khớp** |
 | **Thanh toán mô phỏng (`FR-09`, `D15`)** | [Sơ đồ 2](T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-02) mô hình `Payment`, `PaymentMethodType`, `PaymentStatus`, cụm `PaymentProcessor`/`PaymentStrategy` | [Sơ đồ 4](T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-04) chi tiết hóa **Strategy Pattern** + `BonsaiPaymentMethod` + `InvalidPaymentException` | `Payment Strategy Pipeline` trong `Business Services`, nối từ `CartService` và `SalesService` | Đủ `PaymentProcessor`, `PaymentStrategy`, 4 Concrete Strategies, `BonsaiPaymentMethod extends PaymentMethod`, `PaymentMethodType`, `PaymentStatus`, `InvalidPaymentException` | **Khớp** |
 | **Miền Đơn hàng & Mua hàng** | `Order` (`orderCode`), `OrderLine`, `OrderItemSnapshot`, `ShoppingCart`, `CartItem`, `OrderStatus` | `BonsaiOrder` (`orderCode`, snapshot thanh toán), `OrderItemSnapshot`, `OrderStatus`, `Cart`, `OrderManagement`, `ChargeLine`, **`CartController`** *(chỉ `CUSTOMER`)*, `SalesService`, `CartService` | **`CartController`** *(chỉ `CUSTOMER`)*, `OrderController`, `OrderQueryService` (`MANAGER`/`STAFF` toàn bộ chỉ đọc, `CUSTOMER` chỉ đơn mình), `Orders Module` | Đủ `BonsaiOrder extends Order`, `CartController` (`@SessionAttributes({"cart", "appliedVoucherCode", "qrTransferReference"})`), `OrderQueryService` | **100% khớp** |
-| **Tài khoản, Bảo mật & Nền tảng** | `UserAccount`, `RoleType` (`MANAGER`/`STAFF`/`CUSTOMER`; chỉ `CUSTOMER` mua hàng) | `BusinessTime` (`UTC+7`), `PriceChangedException`, `InsufficientStockException`, `InvalidVoucherException`, **`InvalidPaymentException`** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` (05 tài khoản: `1M`, `1S`, `1MS`, `2C`), `AuthController`, `AccountService`, `GlobalExceptionHandler`, `Bootstrap 5` | Đủ `config`, `exception` (thêm **`InvalidPaymentException`** `400`), `open-in-view: false` | **100% khớp** |
-| **Tuyến HTTP & Quy tắc `BR-09`** | `POST /products`, `POST /products/{id}/deactivate`, `GET /catalog?keyword&category&plantType&carePurpose` | `POST /sales/checkout` (`CartController`, PRG `302`) | `GET/POST /login`, `POST /logout`, `POST /products`, `POST /vouchers/threshold`, `GET /orders?status&keyword&page&size`, `GET /orders/{orderId}` | Khớp toàn bộ phương thức Controller & phụ thuộc Service | **100% khớp** |
+| **Tài khoản, Bảo mật & Nền tảng** | `UserAccount`, `RoleType` (`MANAGER`/`STAFF`/`CUSTOMER`; khách tự đăng ký `CUSTOMER` — `D16`; chỉ `CUSTOMER` mua hàng) | `BusinessTime` (`UTC+7`), `PriceChangedException`, `InsufficientStockException`, `InvalidVoucherException`, **`InvalidPaymentException`**, **`DuplicateUsernameException`** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` (05 tài khoản: `1M`, `1S`, `1MS`, `2C`), `AuthController` (`registerPage`, `register`), `AccountService` (`registerCustomer`), `CustomerRegistrationRequest`, `T06` Seq `2c` (`UC-AUT-02`), `GlobalExceptionHandler`, `Bootstrap 5` | Đủ `config`, `dto` (`CustomerRegistrationRequest`), `exception` (thêm **`InvalidPaymentException`** `400`, **`DuplicateUsernameException`** `400`), `open-in-view: false` | **100% khớp** |
+| **Tuyến HTTP & Quy tắc `BR-09`** | `POST /products`, `POST /products/{id}/deactivate`, `GET /catalog?keyword&category&plantType&carePurpose` | `POST /sales/checkout` (`CartController`, PRG `302`) | `GET/POST /register`, `GET/POST /login`, `POST /logout`, `POST /products`, `POST /vouchers/threshold`, `GET /orders?status&keyword&page&size`, `GET /orders/{orderId}` | Khớp toàn bộ phương thức Controller & phụ thuộc Service | **100% khớp** |
 
 ---
 
@@ -1079,6 +1099,7 @@ Toàn bộ lỗi nghiệp vụ được chuẩn hóa qua cây ngoại lệ kế 
 | **`PriceChangedException`** *(mới — `D10`)* | - `MANAGER` đổi giá bán trong DB trong lúc hàng đang nằm trong `Cart` chờ thanh toán | `BR-03`, `BR-04` | `409` | Rollback transaction, cập nhật giá mới vào giỏ & đánh giá lại voucher, hiện rõ giá cũ → giá mới để người dùng xác nhận lại | **0 lưu đơn, 0 trừ tồn**; giữ `Cart` giá mới |
 | **`InsufficientStockException`** | - Chặn cứng vượt tồn ở giỏ (`FR-07`, `D10`), hoặc số lượng `> stockQuantity` / `OrderCompletionFailure` do tranh chấp đồng thời | `BR-05`, `BR-06`, `BR-07` | `409` | Liệt kê từng mặt hàng thiếu (`hiện còn X / đặt Y`) | **Rollback toàn bộ**; giữ `Cart` |
 | **`InvalidPaymentException`** *(mới — `D15`)* | - `COD` thiếu tên/địa chỉ hoặc SĐT sai định dạng<br>- `CREDIT_CARD` sai Luhn, hết hạn, CVV sai<br>- `BANK_TRANSFER_QR` chưa xác nhận hoặc sai mã phiên `qrTransferReference`<br>- `PAY_LATER` chưa chấp nhận điều khoản, kỳ hạn khác `14`/`30`, hoặc `payableTotal > 5.000.000 VND` | `PAY-BR02`, `PAY-BR03`, `PAY-BR04` | `400` | Giữ `Cart` và giữ các trường hợp lệ trên form thanh toán; báo rõ lỗi từng trường | **0 khóa kho, 0 lưu đơn, 0 trừ tồn** |
+| **`DuplicateUsernameException`** *(mới — `D16`)* | - `POST /register` có `username` đã tồn tại sau khi chuẩn hóa chữ thường (kể cả trùng hoa/thường hoặc hai yêu cầu đồng thời vi phạm ràng buộc duy nhất DB) | `FR-01`, `NFR-02`, `D16` | `400` | Render lại `auth/register.html`, báo rõ lỗi ở trường `username`, giữ `username`/`fullName`/`email` và **xóa trắng 2 ô mật khẩu** | Không tạo tài khoản trùng |
 | **Thanh toán mô phỏng thất bại (`CheckoutResult.paymentFailed`, `D9`, `D15`)** | - Dữ liệu thanh toán hợp lệ nhưng chọn giả lập thất bại (`simulateSuccess == false`); `SalesService` gọi `orderManagement.cancelOrder(savedOrder, reason)` trong cùng transaction (`OPEN → CANCELED`, `paymentStatus = FAILED`) | `BR-07`, `A-08`, `PAY-BR04` | `200` *(view `/cart`)* | Báo rõ thanh toán thất bại, kèm `orderCode` đơn **`CANCELED`** đã ghi nhận để đối chiếu tại `FR-12` | **Tồn kho ròng `= 0`**; giữ `Cart` |
 | **`AccessDeniedException` / `InvalidCsrfTokenException`** | - `STAFF` hoặc `CUSTOMER` gọi URL quản trị/kho/voucher/threshold; `CUSTOMER` xem đơn khách khác (`A-07`)<br>- **`STAFF`, `MANAGER` thuần hoặc `MANAGER + STAFF`** gọi `/cart/**` hoặc `POST /sales/checkout` (`D15`)<br>- Thiếu/sai token `_csrf` | `BR-09`, `NFR-02`, `NFR-03` | `403` | Forward `/error` → `BasicErrorController` trả `templates/error/403.html` | **0 thay đổi dữ liệu** |
 | **Lỗi không tìm thấy (`ProductNotFoundException`, `OrderNotFoundException`)** | - ID sản phẩm hoặc mã đơn không tồn tại / sai định dạng; hoặc **`STAFF` hoặc `CUSTOMER` truy cập `GET /catalog/{inactiveId}` (`D6`)** | `FR-04`, `FR-12`, `EX-04` | `404` | Trả `templates/error/404.html` với thông báo tiếng Việt rõ nghĩa | Không thay đổi dữ liệu |

@@ -23,7 +23,7 @@ docs/
 
 | Tài liệu | Nội dung |
 |---|---|
-| [SRS_BonsaiCare.md](SRS_BonsaiCare.md) | Đặc tả yêu cầu phần mềm tổng hợp (`FR-01`–`FR-12`, `EX-04`, `EX-05`, `D15`), ca sử dụng và 15 hình UML dùng chung |
+| [SRS_BonsaiCare.md](SRS_BonsaiCare.md) | Đặc tả yêu cầu phần mềm tổng hợp (`FR-01`–`FR-12`, `EX-04`, `EX-05`, `D15`, `D16`), ca sử dụng và 16 hình UML dùng chung |
 
 ### 2. Đề bài & kế hoạch (`project/`)
 
@@ -36,7 +36,7 @@ docs/
 
 | Mã | Tài liệu | Nội dung |
 |---|---|---|
-| `T00` | [T00_boi_canh_va_pham_vi.md](requirements/T00_boi_canh_va_pham_vi.md) | Bản chuẩn v2.2 về bối cảnh, phạm vi, tác nhân (`ACT-01`–`ACT-03`), giả định và hai mở rộng `EX-04`, `EX-05` |
+| `T00` | [T00_boi_canh_va_pham_vi.md](requirements/T00_boi_canh_va_pham_vi.md) | Bản chuẩn v2.3 về bối cảnh, phạm vi, tác nhân (`ACT-01`–`ACT-03`), giả định, hai mở rộng `EX-04`, `EX-05` và tự đăng ký khách hàng (`D16`) |
 | `T01` | [T01_phan_tich_yeu_cau_va_use_case_san_pham.md](requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md) | Yêu cầu `FR-03`, `FR-04`, `EX-04`, quy tắc `BR-PRD-*`, `EX04-BR*` và đặc tả Use Case sản phẩm |
 | `T02` | [T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md](requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md) | Yêu cầu tồn kho, giỏ hàng, bán hàng, voucher (`EX-05`) và 04 phương thức thanh toán mô phỏng (`PAY-BR*`) |
 | `T03` | [T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md](requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) | Yêu cầu tài khoản, phân quyền (`BR-09`), tra cứu đơn hàng (`FR-12`) và yêu cầu phi chức năng (`NFR-01`–`NFR-07`) |
@@ -45,7 +45,7 @@ docs/
 
 | Mã | Tài liệu | Nội dung |
 |---|---|---|
-| — | [uml/README.md](uml/README.md) | Danh mục đầy đủ 15 sơ đồ `T04`–`T07`, sơ đồ thực thể JPA và 07 sơ đồ tóm tắt `srs/` |
+| — | [uml/README.md](uml/README.md) | Danh mục đầy đủ 16 sơ đồ `T04`–`T07`, sơ đồ thực thể JPA và 07 sơ đồ tóm tắt `srs/` |
 | `T04` | [T04_use_case_analysis_class_sequence_san_pham_catalog.md](uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md) | Use Case Diagram, Analysis Class Diagram, Sequence sản phẩm và phân định Salespoint `Catalog` |
 | `T05` | [T05_state_sequence_ban_hang_decorator_inventory_orders.md](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md) | State đơn hàng, Sequence bán hàng, Decorator Pattern (`EX-05`), Strategy Pattern (`D15`) và `Inventory`/`Orders` |
 | `T06` | [T06_component_sequence_phan_quyen_tra_cuu_salespoint.md](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md) | Component Diagram, Sequence xác thực/phân quyền/tra cứu đơn và tổng hợp 05 nội dung Salespoint |
@@ -57,11 +57,11 @@ docs/
 
 | Mã | Tài liệu | Nội dung |
 |---|---|---|
-| `T08` | [T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md](reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md) | Biên bản review chéo, nhật ký quyết định `D1`–`D15`, ma trận truy vết và bảng trả lời 15 câu hỏi bảo vệ |
+| `T08` | [T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md](reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md) | Biên bản review chéo, nhật ký quyết định `D1`–`D16`, ma trận truy vết và bảng trả lời 15 câu hỏi bảo vệ |
 
 ### 6. Lưu trữ bản nháp cũ (`archive/`)
 
-Các tệp Word dưới đây chỉ được giữ lại để đối chiếu lịch sử soạn thảo của `T00`. Khi phân tích, cài đặt và kiểm thử, luôn dùng bản Markdown chính thức tại [T00_boi_canh_va_pham_vi.md](requirements/T00_boi_canh_va_pham_vi.md) (v2.2).
+Các tệp Word dưới đây chỉ được giữ lại để đối chiếu lịch sử soạn thảo của `T00`. Khi phân tích, cài đặt và kiểm thử, luôn dùng bản Markdown chính thức tại [T00_boi_canh_va_pham_vi.md](requirements/T00_boi_canh_va_pham_vi.md) (v2.3).
 
 - [BonsaiCare_Boi-canh-va-pham-vi.docx](archive/BonsaiCare_Boi-canh-va-pham-vi.docx)
 - [BonsaiCare_Boi-canh-va-pham-vi_Chuan-hoa.docx](archive/BonsaiCare_Boi-canh-va-pham-vi_Chuan-hoa.docx)

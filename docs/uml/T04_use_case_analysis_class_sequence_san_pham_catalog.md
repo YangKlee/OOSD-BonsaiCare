@@ -14,7 +14,7 @@
 | **Task phụ thuộc đầu vào** | [`T01`](../requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md), [`T02`](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md), [`T03`](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) |
 | **Sản phẩm đầu ra** | 05 sơ đồ PlantUML (01 Use Case tổng thể, 01 Analysis Class tổng thể gồm mô hình miền và các mẫu thiết kế tính giá, 02 Sequence cho `UC-PRD-01` — tách `3a`/`3b` để xuất PDF rõ nét, 01 Sequence cho `UC-PRD-02`/`EX-04`), các bảng ánh xạ/giải thích trách nhiệm lớp phân tích và bảng phân định trách nhiệm Salespoint `Catalog` (Mục 9) |
 | **Ngày lập** | 20/12/2026 |
-| **Phiên bản** | 1.3 — Bổ sung 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER`) và tách vai trò `STAFF` không thanh toán (`D15`). |
+| **Phiên bản** | 1.4 — Bổ sung ca sử dụng khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`, `UC-AUT-02`), 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER`) và tách vai trò `STAFF` không thanh toán (`D15`). |
 | **Tài liệu tham chiếu** | - [Đề án quản lý bán hàng Salespoint](../project/do_an_quan_ly_ban_hang_salespoint.md) *(Mục 4, 5, 6, 8.1, 8.2, 8.3, 8.4, 9, 11, 18)*<br>- [Kế hoạch giai đoạn đầu](../project/ke_hoach_giai_doan_dau.md) *(Chi tiết `T04`, phụ thuộc `T07`–`T08`)*<br>- [T00 — TASK-1 Bối cảnh và phạm vi](../requirements/T00_boi_canh_va_pham_vi.md)<br>- [T01 Đặc tả Sản phẩm – Danh mục](../requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md)<br>- [T02 Đặc tả Tồn kho – Bán hàng – Voucher](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md)<br>- [T03 Đặc tả Tài khoản – Phân quyền – Tra cứu đơn – NFR](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) |
 
 ### 1.2. Phạm vi & Quy ước biểu diễn UML / PlantUML
@@ -27,7 +27,7 @@ Tài liệu `T04` chuyển hóa toàn bộ đặc tả yêu cầu của cả 03 
 3. **Chuẩn UML 2.5 & độ sạch trình bày:** Không sử dụng chỉ thị `note` bên trong bất kỳ khối PlantUML nào; tuân thủ đúng ký hiệu quan hệ (`<<include>>`, `<<extend>>`, bản số hai đầu, composition `*--`, kích hoạt/kết thúc `activate`/`deactivate`, gọi đồng bộ mũi tên liền, trả về nét đứt `-->`, điều kiện bảo vệ `[...]`).
 4. **Nhất quán hệ mã quy tắc nghiệp vụ:** Tài liệu tuân thủ hệ mã chuẩn đã thống nhất giữa `T01`–`T03`: `BR-01`..`BR-10` (Đề bài gốc Mục 6), `BR-PRD-01`..`BR-PRD-08` (đặc thù sản phẩm cây cảnh), `EX04-BR01`..`EX04-BR05` (lọc sản phẩm) và `EX05-BR01`..`EX05-BR08` (voucher & ưu đãi ngưỡng).
 5. **Tách bạch vai trò tác nhân (`T00` Bảng 2, `T03` `BR-09`, `D15`):** Trên Use Case Diagram **không** vẽ quan hệ tổng quát hóa `StoreManager --|> SalesStaff`. Đồng thời, cả `StoreManager` lẫn `SalesStaff` đều **không** nối tới `Manage Shopping Cart` hay `Checkout Sale` — chỉ `Customer` thực hiện mua hàng và thanh toán.
-6. **Khách hàng mua hàng (`D14`, `D15`).** `Customer` (`ACT-03`) tự đăng nhập, chọn sản phẩm, quản lý giỏ, áp voucher, chọn 1 trong 4 phương thức thanh toán mô phỏng (Strategy Pattern) và xem đơn của mình. `SalesStaff` (`ACT-02`) tra cứu `/catalog` để tư vấn và xem toàn bộ `/orders` ở chế độ chỉ đọc.
+6. **Khách hàng tự đăng ký và mua hàng (`D14`, `D15`, `D16`).** Khách chưa có tài khoản có thể tự đăng ký vai trò `CUSTOMER` tại `/register` (`UC-AUT-02`). `Customer` (`ACT-03`) đăng nhập, chọn sản phẩm, quản lý giỏ, áp voucher, chọn 1 trong 4 phương thức thanh toán mô phỏng (Strategy Pattern) và xem đơn của mình. `SalesStaff` (`ACT-02`) tra cứu `/catalog` để tư vấn và xem toàn bộ `/orders` ở chế độ chỉ đọc.
 
 ---
 
@@ -59,6 +59,7 @@ actor Customer
 
 rectangle "BonsaiCare System" {
     package "Authentication & Authorization" {
+        usecase "Register Customer Account" as UC_REGISTER
         usecase "Log In" as UC_LOGIN
         usecase "Log Out" as UC_LOGOUT
         usecase "Enforce Server-Side Authorization" as UC_AUTHZ
@@ -114,6 +115,7 @@ UC_PRD_BROWSE -- SalesStaff
 UC_INV_VIEW -- SalesStaff
 UC_ORD_LIST -- SalesStaff
 
+UC_REGISTER -- Customer
 UC_LOGIN -- Customer
 UC_LOGOUT -- Customer
 UC_PRD_BROWSE -- Customer
@@ -156,6 +158,7 @@ Bảng sau nối chính xác 1-1 mọi Use Case tiếng Anh trong Sơ đồ 1 v�
 
 | Tên Use Case trong sơ đồ (EN) | Tên nghiệp vụ (VI) | Mã YC (`FR`/`EX`) | Mã đặc tả UC | Vai trò được phép (`BR-09`) | Ghi chú phạm vi & Quan hệ UML |
 | :--- | :--- | :---: | :---: | :--- | :--- |
+| `Register Customer Account` | Đăng ký tài khoản khách hàng | `FR-01`, `FR-02` | `UC-AUT-02` | Khách chưa đăng nhập (`isAnonymous()`) | `D16`; mở công khai tại `/register` (có CSRF), máy chủ gán cứng duy nhất `Role.of("CUSTOMER")`; không nối `UC_AUTHZ` và không cho `StoreManager`/`SalesStaff` |
 | `Log In` | Đăng nhập hệ thống | `FR-01` | `UC-AUT-01` | `MANAGER`, `STAFF`, `CUSTOMER` *(người dùng hợp lệ)* | Xác thực BCrypt, tạo phiên `HttpOnly`, điều hướng theo vai trò |
 | `Log Out` | Đăng xuất hệ thống | `FR-01` | `UC-AUT-01` | `MANAGER`, `STAFF`, `CUSTOMER` | Hủy `HttpSession` qua `POST /logout` có CSRF |
 | `Enforce Server-Side Authorization` | Kiểm soát phân quyền phía máy chủ | `FR-02` | `UC-AUT-01` | Nội bộ *(mọi yêu cầu bảo vệ)* | `<<include>>` bởi các UC nghiệp vụ; phòng thủ 03 lớp (`SecurityConfig`, `@PreAuthorize`, ownership check) |
@@ -182,7 +185,7 @@ Bảng sau nối chính xác 1-1 mọi Use Case tiếng Anh trong Sơ đồ 1 v�
 
 ### 2.3. Giải thích các quan hệ `<<include>>`, `<<extend>>` & Quy tắc tách vai trò
 
-- **Tách bạch vai trò `StoreManager`, `SalesStaff` và `Customer` (`D15`):** Trên Use Case Diagram **không** vẽ `StoreManager --|> SalesStaff`. Đồng thời, cả `StoreManager` lẫn `SalesStaff` đều **không** nối tới `Manage Shopping Cart` hay `Checkout Sale`; chỉ `Customer` thực hiện mua hàng và thanh toán. `SalesStaff` giữ quyền tư vấn `/catalog` (chỉ đọc) và xem toàn bộ `/orders` (chỉ đọc).
+- **Tách bạch vai trò `StoreManager`, `SalesStaff` và `Customer` (`D15`, `D16`):** Trên Use Case Diagram **không** vẽ `StoreManager --|> SalesStaff`. Đồng thời, cả `StoreManager` lẫn `SalesStaff` đều **không** nối tới `Manage Shopping Cart` hay `Checkout Sale`; chỉ `Customer` thực hiện mua hàng và thanh toán. `Register Customer Account` (`UC-AUT-02`) chỉ nối riêng với `Customer` và **không** `<<include>>` `Enforce Server-Side Authorization` vì đây là luồng công khai dành cho khách chưa đăng nhập (vẫn bắt buộc CSRF và gán cứng `Role.of("CUSTOMER")` ở máy chủ). `SalesStaff` giữ quyền tư vấn `/catalog` (chỉ đọc) và xem toàn bộ `/orders` (chỉ đọc).
 - **Chiều mũi tên chuẩn UML 2.5:**
   - `<<include>>` hướng từ **Use Case cơ sở → Use Case bắt buộc được bao hàm** (ví dụ `Checkout Sale ..> Simulate Payment : <<include>>` nghĩa là mỗi lần thực hiện thanh toán đều bắt buộc đi qua bước thanh toán mô phỏng, kiểm tra tồn/hợp lệ, tính tiền máy chủ, lưu đơn snapshot và trừ tồn khi thành công).
   - `<<extend>>` hướng từ **Use Case mở rộng → Use Case cơ sở** (ví dụ `Filter by Plant Type, Care Purpose or Category ..> Browse & Search Products : <<extend>>` vì người dùng có thể chỉ xem/tìm kiếm theo từ khóa mà không bật bộ lọc `EX-04`; `Apply Promotional Voucher ..> Checkout Sale : <<extend>>` vì việc áp mã voucher là tùy chọn khi thanh toán).
@@ -577,7 +580,7 @@ PaymentMethodType -[hidden]down- PaymentStatus
 
 | Lớp phân tích | Trách nhiệm nghiệp vụ cốt lõi | Quy tắc liên quan | Quan hệ & Bản số đáng chú ý |
 | :--- | :--- | :--- | :--- |
-| **`UserAccount`** | Tài khoản quản lý, nhân viên hoặc khách hàng. Lưu danh tính đăng nhập, họ tên, email, trạng thái kích hoạt và vai trò. | `FR-01`, `FR-02`, `BR-09`, `A-07`, `D15` | Trong một phiên, chỉ `CUSTOMER` có `0..1` giỏ và lập `0..*` đơn. `MANAGER` và `STAFF` xem toàn bộ đơn (chỉ đọc). Chỉ `MANAGER` lập phiếu nhập. |
+| **`UserAccount`** | Tài khoản quản lý, nhân viên hoặc khách hàng. Lưu danh tính đăng nhập, họ tên, email, trạng thái kích hoạt và vai trò. Khách hàng có thể tự tạo tài khoản `CUSTOMER` qua `UC-AUT-02` (`D16`). | `FR-01`, `FR-02`, `BR-09`, `A-07`, `D15`, `D16` | Trong một phiên, chỉ `CUSTOMER` có `0..1` giỏ và lập `0..*` đơn. `MANAGER` và `STAFF` xem toàn bộ đơn (chỉ đọc). Chỉ `MANAGER` lập phiếu nhập. |
 | **`BonsaiProduct`** | Khái niệm trung tâm của miền sản phẩm chăm sóc cây cảnh: quản lý mã duy nhất bất biến, tên, giá bán niêm yết (`VND`), nhóm hàng, đơn vị bán, quy cách đóng gói, danh sách loại cây phù hợp/mục đích chăm sóc, hạn sử dụng có điều kiện và vòng đời kinh doanh (`ACTIVE` / `INACTIVE`). | `FR-03`, `FR-04`, `EX-04`, `BR-02`, `BR-PRD-01..08` | Sở hữu composition `1..1` bản ghi tồn kho (`InventoryRecord`); tham chiếu bởi `CartItem`, `StockReceipt` và `OrderLine` (không xóa cứng để bảo toàn liên kết). |
 | **`InventoryRecord`** | Đại diện cho trạng thái tồn kho hiện tại của đúng một mặt hàng (`quantityOnHand >= 0`), kiểm tra đủ hàng trước khi bán và ghi nhận tăng/giảm số lượng theo giao dịch hợp lệ. | `FR-05`, `FR-06`, `FR-11`, `BR-05..07` | Phụ thuộc vòng đời `1..1` vào `BonsaiProduct`; khởi tạo bằng `0` khi thêm mới sản phẩm và chỉ biến đổi qua `StockReceipt` hoặc đơn hàng hoàn tất. |
 | **`StockReceipt`** | Chứng từ nhập hàng bất biến (`append-only`), ghi nhận số lượng nhập thêm, ảnh chụp mã/tên sản phẩm, tồn kho trước và sau khi nhập, người thực hiện, thời điểm nhập và ghi chú tùy chọn (`receiptNote` — ánh xạ sang trường `note` trong [`T02`](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md) Mục 2.1). | `FR-06`, `BR-01`, `BR-09` | Liên kết `0..*` với `BonsaiProduct` và `1` `UserAccount` (`MANAGER`) thực hiện thao tác. |

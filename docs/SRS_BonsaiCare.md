@@ -2,7 +2,7 @@
 
 **Đề tài 25 · Quản lý cửa hàng sản phẩm chăm sóc cây cảnh · D01**
 
-[Đặc tả ca sử dụng](#use-cases) · [Sơ đồ phân tích và thiết kế](#uml)
+[Ngoài phạm vi](#out-of-scope) · [Bảng thuật ngữ](#glossary) · [Yêu cầu chức năng](#functional-requirements) · [Đặc tả ca sử dụng](#use-cases) · [Sơ đồ phân tích và thiết kế](#uml)
 
 ## 1. Giới thiệu
 
@@ -14,10 +14,48 @@ Tài liệu này xác định hành vi cần triển khai và kết quả dùng 
 
 ### 1.2. Phạm vi và giả định
 
-- **Phạm vi** gồm quản lý sản phẩm, nhập kho, khách hàng tự mua, **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau` — theo **Strategy Pattern**, quyết định `D15`) và tra cứu đơn. Hai phần mở rộng được chọn là lọc sản phẩm theo đặc tính chăm sóc cây và áp dụng khuyến mãi.
-- **Khách tự mua** (`ACT-03`, `CUSTOMER`) dùng tài khoản được cấp để lập giỏ hàng, áp voucher, chọn 1 trong 04 phương thức thanh toán mô phỏng và xác nhận mua trong `UC-SAL-01` (`D14`, `D15`). Nhân viên (`ACT-02`, `STAFF`) tra cứu danh mục để tư vấn và xem toàn bộ đơn hàng ở chế độ chỉ đọc; **không** dùng giỏ hàng và **không** thanh toán.
+- **Phạm vi** gồm quản lý sản phẩm, nhập kho, khách hàng tự đăng ký tài khoản (`D16`) và tự mua, **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau` — theo **Strategy Pattern**, quyết định `D15`) và tra cứu đơn. Hai phần mở rộng được chọn là lọc sản phẩm theo đặc tính chăm sóc cây và áp dụng khuyến mãi.
+- **Khách tự mua** (`ACT-03`, `CUSTOMER`) tự đăng ký tài khoản tại `/register` (`D16`) hoặc dùng tài khoản được cấp để lập giỏ hàng, áp voucher, chọn 1 trong 04 phương thức thanh toán mô phỏng và xác nhận mua trong `UC-SAL-01` (`D14`, `D15`). Nhân viên (`ACT-02`, `STAFF`) tra cứu danh mục để tư vấn và xem toàn bộ đơn hàng ở chế độ chỉ đọc; **không** dùng giỏ hàng và **không** thanh toán.
 - Cửa hàng dùng **một kho** và bán theo đơn vị nguyên như túi, hộp, bao, cái hoặc bộ. Giá tính bằng đồng Việt Nam (VND), không tách thuế hay phụ phí.
-- Bản này **không hỗ trợ** thanh toán trực tuyến thật, kết nối ngân hàng/ví điện tử/dịch vụ giao hàng thật (địa chỉ `COD`, mã QR `BANK_TRANSFER_QR`, thẻ tín dụng và hạn mức `PAY_LATER` đều chỉ ở mức mô phỏng mock — `D15`), quản lý nhiều chi nhánh hoặc nhiều lô trên cùng mã, mua hàng từ nhà cung cấp, điều chỉnh giảm kho thủ công, cảnh báo tồn thấp, báo cáo doanh thu, tự đăng ký tài khoản và quản trị tài khoản qua giao diện.
+
+<a id="out-of-scope"></a>
+
+### 1.3. Ngoài phạm vi
+
+- **Thanh toán trực tuyến và tích hợp bên thứ ba:** Không kết nối cổng thanh toán trực tuyến thật, ngân hàng, thẻ tín dụng thật, ví điện tử hoặc đơn vị giao hàng/vận chuyển thật. Thông tin người nhận và địa chỉ (`COD`), mã QR (`BANK_TRANSFER_QR`), thông tin thẻ (`CREDIT_CARD`) và hạn mức trả sau (`PAY_LATER`) chỉ vận hành ở mức mô phỏng cục bộ (`D15`).
+- **Mở rộng quy mô và hạ tầng:** Không hỗ trợ nhiều chi nhánh hoặc nhiều kho (`A-01`), ứng dụng di động riêng, kiến trúc microservices hay đồng bộ dữ liệu với hệ thống bên ngoài.
+- **Nghiệp vụ kho nâng cao và mua hàng:** Không quản lý nhiều lô/nhiều hạn sử dụng (FEFO) trên cùng một mã sản phẩm (`A-05`), không bán lẻ theo khối lượng tự do (`A-02`), không triển khai quy trình đặt mua từ nhà cung cấp, không hỗ trợ điều chỉnh giảm tồn kho thủ công và không có cảnh báo tồn kho thấp (`EX-03`).
+- **Quản trị tài khoản và tương tác nâng cao:** Không hỗ trợ tự đăng ký vai trò nội bộ (`MANAGER`/`STAFF`), xác thực email/OTP thật, khôi phục mật khẩu qua email, đăng nhập mạng xã hội (OAuth2), chỉnh sửa hồ sơ/đổi mật khẩu trên web hay quản trị tài khoản qua giao diện `/users/**` (`D1`; khách hàng được tự đăng ký tài khoản `CUSTOMER` tại `/register` theo `D16`). Không có chương trình tích điểm, giới hạn lượt dùng voucher hay gắn voucher theo từng khách hàng (`EX05-BR08`), và không hỗ trợ tải lên ảnh sản phẩm (`A-12`, dữ liệu sản phẩm thuần chữ).
+- **Kế toán, báo cáo và các mở rộng không chọn:** Không triển khai kế toán đầy đủ, thuế/phụ phí tách riêng (`A-04`) và các chức năng mở rộng ngoài `EX-04`, `EX-05` gồm: lọc đơn theo khoảng thời gian (`EX-01`), thống kê/báo cáo doanh thu (`EX-02`), cảnh báo sắp hết hàng (`EX-03`), hủy đơn sau hoàn tất (`EX-06`), in/xuất hóa đơn (`EX-07`) và nhật ký kiểm toán tổng quát (`EX-08`).
+
+Các giới hạn trên không loại bỏ bất kỳ yêu cầu bắt buộc nào (`FR-01`–`FR-12`). Hệ thống vẫn hỗ trợ nhập thêm hàng kèm phiếu nhập đối chiếu (`FR-06`, khác với `EX-08`) và quản lý hạn sử dụng theo từng mã sản phẩm.
+
+<a id="glossary"></a>
+
+### 1.4. Bảng thuật ngữ
+
+| Thuật ngữ / Viết tắt | Định nghĩa trong BonsaiCare |
+|---|---|
+| Sản phẩm (`BonsaiProduct`) | Một mặt hàng chăm sóc cây cảnh được định danh bằng mã riêng, quy cách đóng gói và đơn vị bán cụ thể. |
+| Nhóm hàng (`ProductCategory`) | Phân loại chính của sản phẩm gồm 04 nhóm: phân bón, đất trồng, bình tưới và dụng cụ cắt tỉa. |
+| Loại cây phù hợp (`PlantType`) | Danh sách chuẩn hóa (7 giá trị) xác định loại cây phù hợp; giá trị “Dùng chung” (`GENERAL`) khớp mọi loại cây và loại trừ lẫn nhau với các loại cây cụ thể. |
+| Mục đích chăm sóc (`CarePurpose`) | Danh sách chuẩn hóa (6 giá trị) mô tả công dụng chăm sóc cây (bón dinh dưỡng, thay đất, tưới nước, cắt tỉa...) dùng cho bộ lọc `EX-04`. |
+| Quy cách đóng gói (`packagingSpec`) | Khối lượng, thể tích hoặc kích thước đặc trưng của một đơn vị bán (ví dụ: túi 1 kg, bao 5 lít, bình 1 lít); khác quy cách phải tạo mã sản phẩm mới. |
+| Ngừng kinh doanh (`INACTIVE`) | Trạng thái sản phẩm bị loại khỏi danh mục bán hàng và bị chặn nhập kho/thêm vào giỏ nhưng vẫn lưu trữ để bảo toàn lịch sử đơn hàng và phiếu nhập. |
+| Tồn kho (`UniqueInventoryItem`) | Số lượng đơn vị nguyên hiện có thể bán của một mã sản phẩm trong kho duy nhất của cửa hàng. |
+| Phiếu nhập (`StockReceipt`) | Chứng từ bất biến (`PN-YYYYMMDD-NNNN`) ghi nhận một lần nhập thêm hàng gồm sản phẩm, số lượng nhập, tồn trước/sau, người nhập, thời điểm và ghi chú. |
+| Giỏ hàng (`Cart`) | Danh sách tạm thời các sản phẩm, số lượng, mã voucher và mã tham chiếu QR gắn với phiên đăng nhập của khách hàng (`CUSTOMER`); không giữ chỗ tồn kho và tự xóa khi đăng xuất hoặc hết phiên. |
+| Tạm tính (`subtotalAmount`) | Tổng thành tiền các dòng hàng (`đơn giá × số lượng`) trước khi áp dụng giảm giá. |
+| Voucher (`Voucher`) | Mã giảm giá do quản lý cấu hình (`PERCENTAGE` tỷ lệ nguyên 1–99% có thể kèm trần, hoặc `FIXED_AMOUNT` tiền cố định), áp dụng tối đa 01 mã mỗi đơn hàng. |
+| Ưu đãi theo ngưỡng (`OrderThresholdPolicy`) | Chính sách giảm giá tự động khi tạm tính gốc trước voucher đạt mức tối thiểu (mặc định bật: giảm 20.000 đồng từ 500.000 đồng), có thể xếp chồng cùng 01 voucher qua mẫu Decorator. |
+| Tổng thanh toán (`payableTotal`) | Số tiền cuối cùng khách hàng phải trả sau khi trừ các khoản giảm hợp lệ từ tạm tính (không âm, chính xác đến đồng VND). |
+| Đơn hàng (`BonsaiOrder`) | Giao dịch mua hàng được lưu bền vững (`BC-YYYYMMDD-NNNN`), gồm trạng thái đơn (`OrderStatus`), dòng hàng, khuyến mãi và bản chụp thanh toán an toàn tại thời điểm bán. |
+| Bản chụp (`Snapshot`) | Dữ liệu sao lưu cố định tại thời điểm lập đơn (mã, tên, quy cách, đơn giá dòng hàng qua `OrderItemSnapshot`; thông tin voucher; bản chụp thanh toán an toàn chỉ giữ 4 số cuối thẻ, không lưu CVV) nhằm bảo toàn lịch sử khi dữ liệu hiện tại thay đổi (`BR-08`). |
+| Thanh toán mô phỏng (`PaymentStrategy`) | Cơ chế mô phỏng 04 phương thức thanh toán cục bộ theo Strategy Pattern (`D15`): `COD` (thanh toán khi nhận hàng), `CREDIT_CARD` (thẻ tín dụng kiểm tra Luhn), `BANK_TRANSFER_QR` (chuyển khoản QR cục bộ) và `PAY_LATER` (mua trước trả sau kỳ hạn 14/30 ngày). |
+| Vai trò (`Role`) | Phân quyền người dùng gồm `MANAGER` (quản lý cửa hàng), `STAFF` (nhân viên bán hàng — tư vấn danh mục và xem toàn bộ đơn chỉ đọc) và `CUSTOMER` (khách hàng có thể tự đăng ký qua `/register` theo `D16`, tự mua và xem đơn mình lập). |
+| `FR` / `EX` / `BR` / `NFR` / `UC` / `TC` | Tiền tố mã truy vết trong hồ sơ dự án — lần lượt là Yêu cầu chức năng (*Functional Requirement*), Chức năng mở rộng (*Extension*), Quy tắc nghiệp vụ (*Business Rule*: `BR-*`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR*`), Yêu cầu phi chức năng (*Non-Functional Requirement*), Ca sử dụng (*Use Case*) và Ca kiểm thử (*Test Case*). |
+| `A-*` / `D*` | Mã quy ước cho Giả định hệ thống (`A-01`–`A-12`) và Quyết định thiết kế/nghiệp vụ đã chốt (`D1`–`D16`) trong biên bản `T08`. |
+| `CSRF` / `PRG` / `Luhn` | Thuật ngữ kỹ thuật dùng trong đặc tả — *Cross-Site Request Forgery* (mã bảo vệ biểu mẫu chống giả mạo yêu cầu), *Post/Redirect/Get* (chuyển hướng HTTP `302` sau thanh toán thành công để tránh gửi trùng đơn), và thuật toán kiểm tra tính hợp lệ chữ số của số thẻ tín dụng 16 số. |
 
 ## 2. Mô tả tổng quan
 
@@ -31,61 +69,105 @@ Tài liệu này xác định hành vi cần triển khai và kết quả dùng 
 | Lập giỏ, áp voucher, thanh toán mô phỏng (4 phương thức) | Không | Không | Tự mua hàng (`D15`) |
 | Xem danh sách và chi tiết đơn | Toàn cửa hàng | Toàn cửa hàng (chỉ đọc) | Chỉ đơn do mình lập (`A-07`) |
 
-Theo quyết định `D15`, chỉ `CUSTOMER` thực hiện lập giỏ hàng, áp voucher và thanh toán; `STAFF`, `MANAGER` thuần và `MANAGER + STAFF` đều bị chặn `403 Forbidden` tại `/cart/**` và `POST /sales/checkout`.
+Theo quyết định `D15`, chỉ `CUSTOMER` thực hiện lập giỏ hàng, áp voucher và thanh toán; `STAFF`, `MANAGER` thuần và `MANAGER + STAFF` đều bị chặn `403 Forbidden` tại `/cart/**` và `POST /sales/checkout`. Theo quyết định `D16`, khách chưa đăng nhập được tự đăng ký tài khoản tại `/register` và máy chủ luôn gán cứng duy nhất vai trò `CUSTOMER`.
 
 ### 2.2. Giao diện và môi trường
 
-Mặc định sau khi đăng nhập, khách hàng và nhân viên vào `/catalog`, quản lý vào `/products`, người kiêm quản lý và nhân viên vào `/`. Chỉ khách hàng (`CUSTOMER`) thấy lối tắt `/cart` và xác nhận thanh toán mô phỏng ngay trên `/cart`. Ứng dụng không kết nối cổng thanh toán bên ngoài.
+Khách chưa đăng nhập thấy lối vào công khai `/login` và `/register` (`auth/register.html`) để đăng ký tài khoản khách hàng (`D16`). Mặc định sau khi đăng nhập, khách hàng và nhân viên vào `/catalog`, quản lý vào `/products`, người kiêm quản lý và nhân viên vào `/`. Chỉ khách hàng (`CUSTOMER`) thấy lối tắt `/cart` và xác nhận thanh toán mô phỏng ngay trên `/cart`. Ứng dụng không kết nối cổng thanh toán bên ngoài.
 
 Ứng dụng dùng Java 25, Spring Boot MVC, Salespoint, Thymeleaf và Bootstrap 5. Dữ liệu mặc định lưu trong tệp H2 tại `./data/bonsaicare`, có thể chuyển sang MySQL 8+. Hệ thống khởi tạo dữ liệu mẫu gồm sản phẩm, khuyến mãi và năm tài khoản (**một quản lý, một nhân viên, một kiêm nhiệm `MANAGER+STAFF` và hai khách hàng `customer1`, `customer2`**). Khởi động lại không tạo bản ghi trùng.
 
+<a id="functional-requirements"></a>
+
 ## 3. Yêu cầu chức năng
 
-### 3.1. Truy cập hệ thống
+Các yêu cầu chức năng dưới đây được đặc tả theo chuẩn **ISO/IEC/IEEE 29148:2018**: mỗi yêu cầu được tách đơn nhất (*singular*) với mã phân cấp duy nhất (`FR-XX.Y` hoặc `EX-XX.Y`, bảo toàn truy vết về mã gốc `FR-01`–`FR-12`, `EX-04`, `EX-05`), sử dụng động từ chuẩn tắc **“phải”** (*shall*) cho hành vi bắt buộc và **“không được”** (*shall not*) cho ràng buộc cấm, đồng thời nêu rõ điều kiện kích hoạt, kết quả kiểm chứng được và mã truy vết. Mức ưu tiên là **Bắt buộc** đối với `FR-01`–`FR-12` và **Mở rộng** đối với `EX-04`, `EX-05`.
 
-| Mã | Yêu cầu |
-|---|---|
-| FR-01 | Cho phép đăng nhập bằng tên tài khoản và mật khẩu. Báo lỗi chung khi sai thông tin, báo riêng khi tài khoản bị vô hiệu hóa. Đăng xuất phải hủy phiên. Khi chưa đăng nhập hoặc hết phiên, chuyển người dùng về trang đăng nhập. |
-| FR-02 | Hiển thị chức năng theo bảng quyền ở mục 2.1. Kiểm tra quyền trên máy chủ cho từng yêu cầu và từng đơn hàng, kể cả khi người dùng truy cập trực tiếp bằng đường dẫn (BR-09). |
+### 3.1. Truy cập hệ thống và phân quyền (`FR-01`, `FR-02` — Bắt buộc)
 
-### 3.2. Sản phẩm và tồn kho
+| Mã | Tên yêu cầu | Đặc tả yêu cầu | Truy vết |
+|---|---|---|---|
+| `FR-01.1` | Tiếp nhận và kiểm tra đăng ký khách hàng | Tại `GET`/`POST /register` (kèm mã CSRF) cho khách chưa đăng nhập, hệ thống phải chuẩn hóa `username` và `email` sang chữ thường, kiểm tra định dạng dữ liệu, đối chiếu xác nhận mật khẩu theo mục 4 và kiểm tra tính duy nhất của `username` (không phân biệt hoa thường, kể cả gửi đồng thời); nếu dữ liệu sai hoặc trùng `username`, hệ thống phải trả `HTTP 400`, báo rõ từng trường lỗi, giữ lại dữ liệu không nhạy cảm hợp lệ và xóa trắng hai ô mật khẩu. | `D16`, `UC-AUT-02`, `TC-REG-02` |
+| `FR-01.2` | Tạo tài khoản khách hàng an toàn | Khi dữ liệu tại `POST /register` hợp lệ, hệ thống phải băm mật khẩu bằng BCrypt, tách `fullName` vào `firstname`/`lastname`, gán cứng duy nhất vai trò `CUSTOMER` ở trạng thái hoạt động (`enabled = true`) tại máy chủ (bỏ qua mọi tham số vai trò từ trình duyệt), lưu bền vững tài khoản và chuyển hướng PRG (`HTTP 302`) về `/login?registered`. | `D16`, `NFR-02`, `UC-AUT-02`, `TC-REG-01`, `TC-REG-05` |
+| `FR-01.3` | Chuyển hướng người đã đăng nhập | Khi người dùng đã có phiên đăng nhập hợp lệ truy cập `GET`/`POST /register` hoặc `GET /login`, hệ thống phải chuyển hướng về trang đích mặc định theo vai trò tại mục 2.2 và không được tạo tài khoản mới. | `D16`, `UC-AUT-01`, `UC-AUT-02` |
+| `FR-01.4` | Đăng nhập hệ thống | Khi người dùng gửi `POST /login` kèm mã CSRF hợp lệ với tên tài khoản và mật khẩu đúng của tài khoản đang hoạt động, hệ thống phải xác thực đối chiếu mật khẩu băm BCrypt, tái sinh phiên đăng nhập và chuyển hướng đến trang bảo vệ trước đó (nếu hợp lệ) hoặc trang đích mặc định theo mục 2.2. | `NFR-02`, `UC-AUT-01` |
+| `FR-01.5` | Xử lý lỗi xác thực đăng nhập | Khi tên tài khoản hoặc mật khẩu đăng nhập không đúng, hệ thống phải từ chối tạo phiên và hiển thị thông báo lỗi chung tại `/login?error` mà không tiết lộ trường nào sai; khi thông tin đúng nhưng tài khoản bị vô hiệu hóa (`enabled = false`), hệ thống phải từ chối tạo phiên và hiển thị thông báo riêng tại `/login?disabled`. | `UC-AUT-01` |
+| `FR-01.6` | Đăng xuất và kiểm soát hết phiên | Khi người dùng gửi `POST /logout` kèm mã CSRF hợp lệ, hệ thống phải hủy phiên đăng nhập (`HttpSession`), xóa ngữ cảnh xác thực, xóa dữ liệu giỏ phiên (nếu có) và chuyển hướng về `/login?logout`. Khi người dùng chưa đăng nhập hoặc hết phiên truy cập trang bảo vệ, hệ thống phải dừng xử lý nghiệp vụ và chuyển hướng về trang đăng nhập (`/login` hoặc `/login?expired`). | `UC-AUT-01`, `TC-CUS-05` |
+| `FR-02.1` | Hiển thị giao diện theo vai trò | Hệ thống phải chỉ hiển thị các liên kết điều hướng và nút thao tác phù hợp với vai trò của tài khoản đang đăng nhập theo bảng quyền tại mục 2.1 và mục 2.2. | `BR-09`, `UC-AUT-01` |
+| `FR-02.2` | Kiểm tra phân quyền phía máy chủ | Đối với mọi yêu cầu gửi tới máy chủ, kể cả khi người dùng truy cập trực tiếp bằng đường dẫn hoặc gửi biểu mẫu thủ công, hệ thống phải kiểm tra quyền ở cấp đường dẫn, cấp phương thức nghiệp vụ và quyền sở hữu theo từng đơn hàng theo mục 2.1; nếu tài khoản đã đăng nhập thiếu quyền, hệ thống phải trả `HTTP 403`, không tiết lộ dữ liệu và không được thay đổi trạng thái hệ thống. | `BR-09`, `A-07`, `NFR-03`, `TC-ORD-03`, `TC-CUS-04`, `TC-REG-05` |
 
-| Mã | Yêu cầu |
-|---|---|
-| FR-03 | Tìm theo một phần mã hoặc tên, bỏ khoảng trắng ở hai đầu và không phân biệt hoa thường. Hiển thị giá, quy cách, đơn vị bán, tình trạng hạn dùng và số lượng tồn. |
-| EX-04 | Kết hợp từ khóa, nhóm hàng, loại cây và mục đích chăm sóc. Sản phẩm phải thỏa mọi tiêu chí đã chọn. “Dùng chung” khớp mọi loại cây nhưng vẫn phải thỏa các tiêu chí khác. Khi không có kết quả, báo rõ và giữ bộ lọc. Cho phép đặt lại bộ lọc. |
-| FR-04 | Cho quản lý thêm, sửa, ngừng kinh doanh và mở bán lại sản phẩm hợp lệ. Sản phẩm mới mặc định đang kinh doanh, tồn bằng 0. Không cho xóa sản phẩm khỏi cơ sở dữ liệu. |
-| FR-05 | Cho quản lý tra cứu tồn theo mã hoặc tên hàng và lọc theo còn hàng, hết hàng hoặc tất cả. Khách hàng và nhân viên chỉ xem tồn ở danh mục (khách xem thêm trong giỏ). Khi tồn bằng 0, hiển thị “Hết hàng” và khóa nút thêm vào giỏ đối với khách hàng. |
-| FR-06 | Khi nhập hàng hợp lệ, tăng tồn và lưu phiếu nhập trong cùng giao dịch. Nếu lỗi, giữ nguyên tồn và không tạo phiếu. Cho quản lý lọc lịch sử theo mã sản phẩm, xem phiếu mới nhất trước và không cho sửa phiếu đã lưu. |
+### 3.2. Quản lý sản phẩm và tồn kho (`FR-03` – `FR-06` — Bắt buộc)
 
-**Điều kiện nhập và bán** (BR-01, BR-02) yêu cầu số lượng là số nguyên dương. Chỉ cho nhập kho, thêm vào giỏ và xác nhận bán khi sản phẩm đang kinh doanh và chưa quá hạn (nếu có hạn dùng). Hàng hết hạn phải có nhãn cảnh báo và bị chặn giao dịch dù vẫn còn tồn.
+| Mã | Tên yêu cầu | Đặc tả yêu cầu | Truy vết |
+|---|---|---|---|
+| `FR-03.1` | Phạm vi xem danh mục theo vai trò | Khi người dùng đã đăng nhập mở danh mục hoặc chi tiết sản phẩm, hệ thống phải hiển thị toàn bộ danh mục (cả `ACTIVE` và `INACTIVE`) cho `MANAGER`, và chỉ hiển thị sản phẩm `ACTIVE` tại `/catalog` cho `STAFF` và `CUSTOMER` (trả `HTTP 404` nếu truy cập trực tiếp sản phẩm `INACTIVE`). | `BR-02`, `BR-09`, `D6`, `UC-PRD-02` |
+| `FR-03.2` | Hiển thị thông tin sản phẩm | Đối với mỗi sản phẩm trên danh mục và màn hình chi tiết, hệ thống phải hiển thị mã, tên, nhóm hàng, quy cách đóng gói, đơn vị bán, giá bán (VND), loại cây phù hợp, mục đích chăm sóc, tình trạng hạn sử dụng (kèm nhãn cảnh báo nếu quá hạn) và số lượng tồn kho hiện tại. | `UC-PRD-02` |
+| `FR-03.3` | Tìm kiếm sản phẩm theo mã hoặc tên | Khi người dùng nhập từ khóa tìm kiếm sản phẩm, hệ thống phải bỏ khoảng trắng hai đầu (`trim`) và trả về các sản phẩm trong phạm vi quyền có một phần mã hoặc tên trùng khớp không phân biệt hoa thường; nếu từ khóa rỗng, hệ thống phải trả về toàn bộ danh sách trong phạm vi quyền. | `UC-PRD-02`, `TC-CUS-01` |
+| `FR-04.1` | Thêm mới sản phẩm | Khi `MANAGER` gửi dữ liệu tạo sản phẩm hợp lệ theo mục 4, hệ thống phải chuẩn hóa mã sản phẩm (bỏ khoảng trắng hai đầu, chuyển chữ hoa), kiểm tra mã duy nhất trên toàn danh mục (kể cả hàng `INACTIVE`), lưu sản phẩm ở trạng thái đang kinh doanh (`ACTIVE`) và khởi tạo tồn kho ban đầu bằng `0`. | `BR-PRD-01`..`08`, `D3`, `UC-PRD-01` |
+| `FR-04.2` | Cập nhật thông tin sản phẩm | Khi `MANAGER` cập nhật sản phẩm hiện có, hệ thống phải khóa không cho thay đổi mã sản phẩm, khóa thêm 04 trường (`nhóm hàng`, `đơn vị bán`, `quy cách đóng gói`, `hạn sử dụng`) khi sản phẩm đã có tồn `> 0` hoặc đã phát sinh phiếu nhập/đơn hàng, và lưu thay đổi hợp lệ mà không làm thay đổi tồn kho hay dữ liệu đơn hàng cũ. | `BR-08`, `D4`, `UC-PRD-01` |
+| `FR-04.3` | Ngừng kinh doanh và cấm xóa cứng sản phẩm | Khi `MANAGER` xác nhận ngừng kinh doanh một sản phẩm đang bán, hệ thống phải chuyển trạng thái sang `INACTIVE`, ẩn khỏi danh mục bán hàng, chặn nhập kho và chặn thêm vào giỏ/thanh toán, đồng thời giữ nguyên tồn kho và lịch sử giao dịch. Hệ thống không được cho phép xóa bản ghi sản phẩm khỏi cơ sở dữ liệu. | `BR-02`, `BR-08`, `UC-PRD-01` |
+| `FR-04.4` | Mở bán lại sản phẩm có điều kiện | Khi `MANAGER` yêu cầu mở bán lại sản phẩm đang ở trạng thái `INACTIVE`, hệ thống phải kiểm tra lại tính hợp lệ và hạn sử dụng theo mục 4 (`expiryDate >= today` theo `UTC+7` nếu có hạn dùng); nếu hợp lệ thì chuyển sang `ACTIVE` và giữ nguyên tồn kho, nếu đã quá hạn thì phải từ chối mở bán lại. | `D3`, `D4`, `UC-PRD-01` |
+| `FR-05.1` | Tra cứu và lọc tồn kho cho quản lý | Hệ thống phải cung cấp màn hình quản lý tồn kho cho `MANAGER` để tra cứu số lượng tồn hiện tại theo mã hoặc tên sản phẩm và lọc theo tình trạng `Tất cả`, `Còn hàng` (`tồn > 0`) hoặc `Hết hàng` (`tồn = 0`). | `BR-09`, `UC-INV-01` |
+| `FR-05.2` | Hiển thị tồn kho và trạng thái hết hàng ở danh mục | Hệ thống phải hiển thị số lượng tồn hiện tại (chỉ đọc) cho `STAFF` và `CUSTOMER` tại danh mục sản phẩm (và hiển thị thêm trong giỏ hàng đối với `CUSTOMER`). Khi sản phẩm có tồn bằng `0`, hệ thống phải hiển thị nhãn “Hết hàng” và khóa nút thêm vào giỏ đối với `CUSTOMER`. | `UC-PRD-02`, `UC-INV-01` |
+| `FR-06.1` | Nhập thêm hàng và lưu phiếu nhập nguyên tử | Khi `MANAGER` nhập thêm hàng cho sản phẩm `ACTIVE` chưa quá hạn với số lượng nguyên dương (`> 0`) và ghi chú tối đa `255` ký tự, hệ thống phải khóa bản ghi tồn kho (`PESSIMISTIC_WRITE`), tăng tồn kho đúng bằng số lượng nhập và lưu một phiếu nhập mới (`PN-YYYYMMDD-NNNN` ghi tồn trước, tồn sau, người nhập, thời điểm `UTC+7`, ghi chú) trong cùng một giao dịch. | `BR-01`, `BR-02`, `D5`, `D12`, `UC-INV-01`, `TC-INV-02` |
+| `FR-06.2` | Hoàn tác khi nhập hàng lỗi | Khi yêu cầu nhập hàng vi phạm điều kiện kiểm tra (sản phẩm `INACTIVE`, quá hạn, số lượng `<= 0` hoặc ghi chú quá `255` ký tự) hoặc gặp lỗi lưu trữ, hệ thống phải hoàn tác toàn bộ giao dịch, giữ nguyên tồn kho và không được tạo phiếu nhập. | `BR-01`, `NFR-04`, `UC-INV-01` |
+| `FR-06.3` | Tra cứu lịch sử phiếu nhập bất biến | Hệ thống phải cho phép `MANAGER` xem danh sách phiếu nhập theo thứ tự mới nhất trước và lọc theo mã (hoặc tên) sản phẩm. Hệ thống không được cho phép chỉnh sửa hoặc xóa phiếu nhập đã lưu. | `BR-09`, `UC-INV-01` |
 
-### 3.3. Giỏ hàng và khuyến mãi
+### 3.3. Giỏ hàng và tính tiền (`FR-07`, `FR-08` — Bắt buộc)
 
-| Mã | Yêu cầu |
-|---|---|
-| FR-07 | Hệ thống lưu giỏ, mã voucher và mã tham chiếu chuyển khoản QR theo phiên đăng nhập (`CUSTOMER`). Khi đăng xuất hoặc hết phiên, hệ thống xóa toàn bộ. Cho khách hàng thêm, đổi số lượng hoặc xóa mặt hàng. Cộng dồn khi thêm cùng mã. Từ chối thay đổi nếu số lượng mới không hợp lệ hoặc vượt tồn. Giỏ hàng không giữ chỗ và không làm giảm tồn. `STAFF` và `MANAGER` bị chặn `403`. |
-| FR-08 | Máy chủ tính thành tiền từng dòng bằng đơn giá nhân số lượng. Tạm tính là tổng các dòng trước giảm giá. Hiển thị tạm tính, từng khoản giảm và số phải trả sau mỗi lần thay đổi giỏ. Bỏ qua giá và tổng tiền do trình duyệt gửi lên (BR-03, BR-04). |
-| EX-05 | Cho quản lý xem, tạo, sửa, bật hoặc tắt voucher và cấu hình một ưu đãi tự động theo ngưỡng, có hiệu lực ngay. Mỗi giỏ được dùng tối đa một voucher cùng một ưu đãi theo ngưỡng. Khách hàng (`CUSTOMER`) có thể áp dụng, gỡ hoặc thay mã. Kiểm tra lại ưu đãi khi giỏ thay đổi và lúc xác nhận giao dịch. |
+| Mã | Tên yêu cầu | Đặc tả yêu cầu | Truy vết |
+|---|---|---|---|
+| `FR-07.1` | Quản lý phiên giỏ hàng và giới hạn vai trò | Hệ thống phải lưu giỏ hàng, mã voucher và mã tham chiếu chuyển khoản QR theo phiên đăng nhập của tài khoản `CUSTOMER`; khi đăng xuất hoặc hết phiên, hệ thống phải xóa toàn bộ dữ liệu này. Hệ thống phải từ chối mọi yêu cầu truy cập `/cart/**` từ `STAFF`, `MANAGER` thuần và `MANAGER + STAFF` với mã `HTTP 403`. | `BR-09`, `D15`, `UC-SAL-01`, `TC-CUS-04`, `TC-CUS-05` |
+| `FR-07.2` | Thêm sản phẩm và cộng dồn số lượng | Khi `CUSTOMER` thêm sản phẩm vào giỏ, hệ thống phải kiểm tra sản phẩm đang `ACTIVE`, chưa quá hạn và số lượng thêm nguyên dương (`> 0`); nếu sản phẩm đã có trong giỏ thì phải cộng dồn số lượng, và phải từ chối nếu sản phẩm hết hàng hoặc tổng số lượng sau cộng dồn vượt tồn kho hiện tại. | `BR-01`, `BR-02`, `D10`, `UC-SAL-01`, `TC-CUS-01` |
+| `FR-07.3` | Cập nhật số lượng và xóa dòng hàng | Khi `CUSTOMER` đổi số lượng một dòng trong giỏ, hệ thống phải từ chối và giữ nguyên số lượng cũ nếu số lượng mới không phải số nguyên dương (`> 0`), sản phẩm không đủ điều kiện bán hoặc vượt tồn hiện tại. Khi `CUSTOMER` xóa dòng hàng hoặc làm trống giỏ, hệ thống phải loại bỏ dòng tương ứng và tự động gỡ mã voucher nếu giỏ trở nên rỗng. | `BR-01`, `D10`, `UC-SAL-01`, `TC-CUS-01` |
+| `FR-07.4` | Không giữ chỗ tồn kho trong giỏ | Hệ thống không được giữ chỗ tồn kho hoặc làm giảm số lượng tồn trong `UniqueInventory` khi `CUSTOMER` thêm, cập nhật hoặc xóa sản phẩm trong giỏ hàng. | `A-10`, `BR-05`, `TC-CUS-01` |
+| `FR-08.1` | Tính và hiển thị chi tiết giá trên máy chủ | Sau mỗi lần thay đổi giỏ hàng hoặc khuyến mãi của `CUSTOMER`, hệ thống phải tính lại trên máy chủ thành tiền từng dòng (`đơn giá × số lượng`), tạm tính (tổng các dòng trước giảm giá), từng khoản giảm giá theo mục 3.6 và tổng thanh toán không âm (chính xác đến đồng VND), đồng thời hiển thị tách bạch các khoản này trên giao diện giỏ hàng. | `BR-03`, `BR-04`, `EX-05`, `UC-SAL-01`, `TC-CUS-01` |
+| `FR-08.2` | Bỏ qua giá và tổng tiền từ trình duyệt | Trong mọi thao tác tính tiền giỏ hàng và thanh toán, hệ thống phải truy xuất đơn giá hiện hành từ danh mục trên máy chủ và không được sử dụng bất kỳ giá bán, tiền giảm hay tổng tiền nào do trình duyệt gửi lên. | `BR-03`, `BR-04`, `UC-SAL-01` |
 
-**Thứ tự tính tiền** (EX-05)
+### 3.4. Mua hàng, thanh toán mô phỏng và tra cứu đơn (`FR-09` – `FR-12` — Bắt buộc)
 
-1. **Xét voucher.** Mã phải đang bật, còn hiệu lực tại thời điểm áp dụng (kể cả hai đầu mốc) và tạm tính phải đạt mức tối thiểu. Nếu mã không hợp lệ hoặc có mã thứ hai, báo lý do và chặn thanh toán đến khi người dùng gỡ hoặc thay mã.
-2. **Giảm theo voucher.** Với tỷ lệ nguyên từ 1% đến 99%, tính trên tạm tính, làm tròn xuống đến đồng rồi áp trần nếu có. Với voucher tiền cố định, giảm tối đa bằng tạm tính.
-3. **Giảm theo ngưỡng.** Nếu chính sách đang bật và **tạm tính trước khi trừ voucher** đạt ngưỡng, giảm thêm tối đa bằng số tiền còn lại. Không ghi khoản giảm bằng 0 và không hoàn tiền thừa.
+| Mã | Tên yêu cầu | Đặc tả yêu cầu | Truy vết |
+|---|---|---|---|
+| `FR-09.1` | Chọn phương thức thanh toán và gửi xác nhận | Trên `/cart`, hệ thống phải chỉ cho phép `CUSTOMER` chọn 01 trong 04 phương thức thanh toán mô phỏng (`COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER` theo mẫu Strategy), nhập hoặc xác nhận dữ liệu tương ứng theo mục 3.6, chọn kết quả mô phỏng (mặc định thành công, có thể giả lập thất bại) và gửi `POST /sales/checkout` kèm mã CSRF; mọi vai trò khác phải bị từ chối với `HTTP 403`. | `BR-09`, `D15`, `UC-SAL-01`, `TC-CUS-04` |
+| `FR-09.2` | Kiểm tra lại giỏ, giá và khuyến mãi khi chốt đơn | Khi nhận `POST /sales/checkout`, hệ thống phải kiểm tra lại từ dữ liệu nguồn trên máy chủ: giỏ không rỗng, số lượng từng dòng nguyên dương, sản phẩm còn `ACTIVE` và chưa quá hạn, đơn giá chưa đổi so với lúc thêm vào giỏ (nếu đổi giá thì phải dừng giao dịch, cập nhật giá mới và đánh giá lại ưu đãi để khách xác nhận lại), khuyến mãi còn hợp lệ, và tính lại tổng thanh toán. | `BR-01`..`BR-04`, `D10`, `UC-SAL-01` |
+| `FR-09.3` | Kiểm tra dữ liệu thanh toán theo phương thức | Trước khi khóa tồn kho và tạo đơn, hệ thống phải kiểm tra dữ liệu đầu vào của phương thức thanh toán đã chọn theo quy tắc `PAY-BR01`..`PAY-BR06` tại mục 3.6; nếu không hợp lệ, hệ thống phải ném `InvalidPaymentException` (`HTTP 400`), giữ nguyên giỏ hàng cùng các trường hợp lệ trên biểu mẫu, không tạo đơn hàng và không thay đổi tồn kho. | `PAY-BR01`..`06`, `D15`, `TC-PAY-02`, `TC-PAY-04`, `TC-PAY-06` |
+| `FR-09.4` | Hoàn tất đơn khi thanh toán mô phỏng thành công | Khi dữ liệu, tồn kho hợp lệ và kết quả mô phỏng thành công (`simulateSuccess == true`), hệ thống phải chuyển trạng thái đơn `OPEN → PAID → COMPLETED`, ghi nhận trạng thái thanh toán tương ứng (`PAID`, `PENDING_COD` hoặc `DEFERRED`), xóa giỏ hàng, xóa mã voucher, làm mới mã tham chiếu QR phiên và chuyển hướng PRG (`HTTP 302`) đến trang chi tiết đơn hàng vừa tạo. | `BR-10`, `D11`, `D15`, `TC-PAY-01`, `TC-CUS-02` |
+| `FR-09.5` | Lưu đơn hủy khi thanh toán mô phỏng thất bại | Khi dữ liệu, tồn kho hợp lệ nhưng mô phỏng thanh toán thất bại (`simulateSuccess == false`), hệ thống phải lưu đơn ở trạng thái `CANCELED` (`paymentStatus = FAILED`) kèm lý do hủy, giữ nguyên tồn kho ròng (`= 0`), giữ nguyên giỏ hàng và thông báo thất bại để khách hàng có thể thử lại bằng giao dịch mới. | `BR-10`, `D9`, `D15`, `TC-CUS-03` |
+| `FR-10.1` | Lưu đơn hàng và bản chụp dòng hàng, khuyến mãi | Khi ghi nhận đơn hàng (`COMPLETED` hoặc `CANCELED`), hệ thống phải lấy người lập từ tài khoản `CUSTOMER` đang đăng nhập (bỏ qua mọi mã tài khoản từ trình duyệt), cấp mã đơn duy nhất `BC-YYYYMMDD-NNNN` và lưu bền vững bản chụp bất biến gồm dòng hàng (mã, tên, quy cách, đơn giá lúc bán, số lượng, thành tiền), tạm tính, thông tin voucher, từng khoản giảm và tổng thanh toán theo mục 4. | `BR-08`, `EX05-BR07`, `D11`, `UC-SAL-01` |
+| `FR-10.2` | Lưu bản chụp thanh toán an toàn | Khi ghi nhận đơn hàng, hệ thống phải lưu bản chụp thanh toán an toàn gồm `paymentMethodType`, `paymentStatus`, `paymentReference`, `paymentDetailsSnapshot` và `paymentDueDate` (nếu `PAY_LATER`) theo mục 3.6 và mục 4; đối với `CREDIT_CARD`, hệ thống phải chỉ lưu 4 số cuối dạng `**** **** **** XXXX` và không được lưu số thẻ đầy đủ hoặc mã CVV. | `PAY-BR03`, `PAY-BR06`, `NFR-02`, `D15`, `TC-PAY-02` |
+| `FR-11.1` | Kiểm tra tồn kho toàn đơn (toàn bộ hoặc không gì cả) | Trước khi hoàn tất đơn hàng, hệ thống phải kiểm tra tồn kho khả dụng của toàn bộ dòng hàng trong đơn; nếu bất kỳ dòng nào thiếu tồn, hệ thống phải từ chối cả đơn hàng (kể cả những dòng còn đủ hàng), giữ nguyên giỏ hàng, không lưu đơn và không được trừ tồn kho. | `BR-05`, `BR-06`, `UC-SAL-01` |
+| `FR-11.2` | Trừ tồn kho đúng một lần khi hoàn tất | Hệ thống phải trừ đúng số lượng bán của từng sản phẩm đúng một lần trong cùng giao dịch khi đơn hàng hoàn tất (`COMPLETED`), và không được làm giảm tồn kho đối với mọi giao dịch bị lỗi hoặc thanh toán mô phỏng thất bại. | `BR-07`, `NFR-04`, `TC-CUS-02`, `TC-CUS-03` |
+| `FR-11.3` | Chống bán vượt khi giao dịch đồng thời | Khi nhiều giao dịch mua hàng hoặc nhập kho tác động đồng thời lên cùng mã sản phẩm, hệ thống phải khóa bi quan (`PESSIMISTIC_WRITE`) các bản ghi tồn kho liên quan trước khi kiểm tra và cập nhật nhằm bảo đảm số lượng tồn kho không bao giờ âm (`>= 0`). | `BR-06`, `D12`, `TC-SAL-07` |
+| `FR-12.1` | Xem danh sách đơn hàng theo quyền và phân trang | Hệ thống phải cho phép `MANAGER` và `STAFF` xem danh sách toàn bộ đơn hàng của cửa hàng (chỉ đọc) và chỉ cho phép `CUSTOMER` xem các đơn do chính tài khoản mình lập (`A-07`). Danh sách đơn phải được sắp xếp mới nhất trước và phân trang mặc định `20` đơn mỗi trang. | `BR-09`, `A-07`, `D15`, `UC-ORD-01` |
+| `FR-12.2` | Tìm kiếm và lọc danh sách đơn hàng | Trong phạm vi đơn hàng được phép xem, hệ thống phải cho phép tìm kiếm theo mã đơn hàng và lọc theo trạng thái (`Tất cả`, `COMPLETED`, `CANCELED`); riêng `MANAGER` và `STAFF` phải được tìm kiếm thêm theo tên đăng nhập của người lập đơn. | `D11`, `D15`, `UC-ORD-01` |
+| `FR-12.3` | Kiểm soát quyền truy cập chi tiết đơn hàng | Khi người dùng mở đường dẫn chi tiết một đơn hàng, hệ thống phải trả `HTTP 404` nếu mã đơn không tồn tại và phải trả `HTTP 403` (không tiết lộ nội dung đơn) nếu `CUSTOMER` truy cập đơn của khách hàng khác. | `BR-09`, `A-07`, `NFR-03`, `TC-ORD-03`, `TC-CUS-04` |
+| `FR-12.4` | Hiển thị chi tiết đơn hàng chỉ đọc | Khi người dùng có quyền hợp lệ xem chi tiết đơn hàng, hệ thống phải hiển thị ở chế độ chỉ đọc thông tin người lập, thời điểm (`dd/MM/yyyy HH:mm:ss`, `UTC+7`), bản chụp thanh toán an toàn, các dòng hàng bản chụp, từng khoản giảm giá, tổng thanh toán và lý do hủy (nếu đơn ở trạng thái `CANCELED`). | `BR-08`, `PAY-BR06`, `UC-ORD-01` |
+
+### 3.5. Chức năng mở rộng — Lọc sản phẩm và khuyến mãi (`EX-04`, `EX-05` — Mở rộng)
+
+| Mã | Tên yêu cầu | Đặc tả yêu cầu | Truy vết |
+|---|---|---|---|
+| `EX-04.1` | Lọc sản phẩm kết hợp nhiều tiêu chí | Trên danh mục (`/catalog` và `/products`), hệ thống phải cho phép kết hợp từ khóa (mã/tên) với các bộ lọc `Nhóm hàng`, `Loại cây phù hợp` và `Mục đích chăm sóc` theo phép `AND`, chỉ trả về các sản phẩm trong phạm vi quyền thỏa đồng thời mọi tiêu chí đã chọn. | `EX04-BR01`, `EX04-BR04`, `D6`, `UC-PRD-02`, `TC-PRD-10` |
+| `EX-04.2` | Khớp loại cây “Dùng chung” khi lọc | Khi người dùng lọc theo một loại cây cụ thể, hệ thống phải xem sản phẩm gắn loại cây “Dùng chung” (`GENERAL`) là khớp với loại cây đã chọn, nhưng vẫn bắt buộc sản phẩm đó thỏa mãn các tiêu chí còn lại (`Nhóm hàng`, `Mục đích chăm sóc`, từ khóa và phạm vi trạng thái theo vai trò). | `EX04-BR02`, `D6`, `UC-PRD-02`, `TC-PRD-10` |
+| `EX-04.3` | Xử lý kết quả lọc rỗng và đặt lại bộ lọc | Khi không có sản phẩm nào khớp tổ hợp tìm kiếm và bộ lọc, hệ thống phải thông báo rõ ràng không có kết quả và giữ nguyên các tiêu chí đang chọn. Hệ thống phải cung cấp thao tác **Đặt lại** để xóa toàn bộ từ khóa và bộ lọc về mặc định theo vai trò. | `EX04-BR03`, `UC-PRD-02` |
+| `EX-05.1` | Quản lý cấu hình voucher | Hệ thống phải chỉ cho phép `MANAGER` xem danh sách, tạo mới, sửa thông số (không được sửa mã voucher sau khi tạo) và bật hoặc tắt voucher theo mục 4; mọi thay đổi hợp lệ phải có hiệu lực ngay cho các giao dịch mới và không được làm thay đổi số tiền trên các đơn hàng đã lưu. | `EX05-BR03`, `EX05-BR07`, `BR-09`, `D8`, `UC-VCH-01` |
+| `EX-05.2` | Cấu hình ưu đãi tự động theo ngưỡng | Hệ thống phải chỉ cho phép `MANAGER` bật/tắt và chỉnh sửa chính sách ưu đãi tự động theo ngưỡng đơn hàng (`tên`, `ngưỡng tối thiểu >= 0`, `số tiền giảm > 0` khi bật) ngay trên màn hình quản lý khuyến mãi, lưu bền vững và áp dụng ngay cho các lần tính tiền tiếp theo. | `BR-09`, `D8`, `UC-VCH-01` |
+| `EX-05.3` | Áp dụng, gỡ và thay thế voucher trong giỏ | Hệ thống phải cho phép `CUSTOMER` áp dụng tối đa `01` mã voucher hợp lệ cho mỗi giỏ hàng, đồng thời xếp chồng tự động với tối đa `01` ưu đãi theo ngưỡng nếu đủ điều kiện theo mục 3.6; hệ thống phải cho phép khách hàng gỡ mã hoặc thay bằng mã khác trước khi xác nhận mua hàng. | `EX05-BR01`, `EX05-BR05`, `D15`, `UC-SAL-01`, `TC-VCH-04` |
+| `EX-05.4` | Kiểm tra lại khuyến mãi khi đổi giỏ và thanh toán | Hệ thống phải kiểm tra lại trạng thái bật, thời hạn hiệu lực và ngưỡng đơn tối thiểu của voucher mỗi khi giỏ hàng thay đổi và lúc xác nhận `POST /sales/checkout`; nếu mã không hợp lệ hoặc người dùng nhập thêm mã thứ hai, hệ thống phải nêu rõ lý do và chặn thanh toán cho đến khi khách hàng gỡ mã lỗi hoặc thay bằng mã hợp lệ. | `EX05-BR04`, `EX05-BR06`, `UC-SAL-01` |
+
+### 3.6. Quy tắc tính tiền, thanh toán mô phỏng và chuyển trạng thái áp dụng
+
+**Điều kiện nhập và bán (`BR-01`, `BR-02`):** Hệ thống phải yêu cầu số lượng nhập và bán là số nguyên dương (`> 0`). Hệ thống phải chỉ cho phép nhập kho, thêm vào giỏ và xác nhận bán khi sản phẩm đang ở trạng thái `ACTIVE` và chưa quá hạn sử dụng (`expiryDate >= today` theo `UTC+7`, nếu có hạn dùng). Sản phẩm đã quá hạn phải hiển thị nhãn cảnh báo và bị chặn mọi giao dịch dù vẫn còn tồn kho.
+
+**Thứ tự tính tiền (`EX-05`):**
+
+1. **Xét voucher.** Mã phải đang bật, còn hiệu lực tại thời điểm áp dụng (kể cả hai đầu mốc) và tạm tính phải đạt mức tối thiểu. Nếu mã không hợp lệ hoặc có mã thứ hai, hệ thống phải báo lý do và chặn thanh toán đến khi người dùng gỡ hoặc thay mã.
+2. **Giảm theo voucher.** Với tỷ lệ nguyên từ `1%` đến `99%`, hệ thống phải tính trên tạm tính, làm tròn xuống đến đồng rồi áp trần nếu có. Với voucher tiền cố định, mức giảm tối đa phải bằng tạm tính.
+3. **Giảm theo ngưỡng.** Nếu chính sách đang bật và **tạm tính trước khi trừ voucher** đạt ngưỡng, hệ thống phải giảm thêm tối đa bằng số tiền còn lại. Hệ thống không được ghi khoản giảm bằng `0` và không được hoàn tiền thừa.
 
 > Ví dụ, giỏ 500.000 đồng được giảm 10% bằng voucher, còn 450.000 đồng. Đơn vẫn đạt ngưỡng 500.000 đồng nên được giảm thêm 20.000 đồng. Khách trả **430.000 đồng**.
 
-### 3.4. Xác nhận mua hàng, thanh toán mô phỏng (`D15`) và tra cứu đơn
-
-| Mã | Yêu cầu |
-|---|---|
-| FR-09 | Chỉ khách hàng (`CUSTOMER`) chọn 01 trong **04 phương thức thanh toán mô phỏng** (`COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER` — **Strategy Pattern**), nhập/xác nhận dữ liệu tương ứng, chọn kết quả mô phỏng (mặc định thành công, có thể giả lập thất bại) và nhấn **Xác nhận mua hàng**. Máy chủ kiểm tra giỏ rỗng, số lượng, trạng thái, hạn dùng, giá, khuyến mãi, dữ liệu thanh toán (`InvalidPaymentException` `400` nếu sai) và tồn từng dòng; tính lại tổng tiền. |
-| FR-10 | Lấy người lập từ tài khoản `CUSTOMER` đang đăng nhập. Lưu đơn, bản chụp dòng hàng và **bản chụp thanh toán an toàn** (`paymentMethodType`, `paymentStatus`, `paymentReference`, `paymentDetailsSnapshot` — chỉ 4 số cuối thẻ, không CVV — và `paymentDueDate` cho `PAY_LATER`) theo mục 4 (`BR-08`, `PAY-BR06`). |
-| FR-11 | Kiểm tra tồn của toàn bộ đơn trước khi hoàn tất. Chỉ trừ đúng số lượng bán một lần khi đơn thành công (`COMPLETED`). Nếu thiếu một dòng, từ chối cả đơn. Các giao dịch đồng thời không được làm âm tồn (BR-05 đến BR-07). |
-| FR-12 | Quản lý và nhân viên xem mọi đơn (chỉ đọc); khách hàng chỉ xem đơn mình lập (`A-07`). Liệt kê đơn mới nhất trước, mặc định 20 đơn mỗi trang. Cho tìm theo mã đơn, lọc theo trạng thái và xem chi tiết (gồm thông tin thanh toán an toàn). Quản lý và nhân viên được tìm thêm theo tên đăng nhập của người lập. Đơn hủy phải hiển thị lý do. |
-
-**Quy tắc 04 phương thức thanh toán mô phỏng (`PAY-BR01`..`PAY-BR06`, `D15`)**
+**Quy tắc 04 phương thức thanh toán mô phỏng (`PAY-BR01`..`PAY-BR06`, `D15`):**
 
 | Phương thức (`PaymentMethodType`) | Dữ liệu đầu vào & Ràng buộc kiểm tra | Trạng thái thanh toán khi thành công | Bản chụp an toàn lưu trên `BonsaiOrder` |
 |---|---|---|---|
@@ -94,7 +176,7 @@ Mặc định sau khi đăng nhập, khách hàng và nhân viên vào `/catalog
 | `BANK_TRANSFER_QR` (Chuyển khoản QR) | Hiển thị QR mock (SVG/Canvas cục bộ); xác nhận đã CK và khớp `qrTransferReference` của phiên | `PAID` | Mã `QR-...`, mã GD & nội dung chuyển khoản |
 | `PAY_LATER` (Mua trước trả sau) | Kỳ hạn `14` hoặc `30` ngày, đồng ý điều khoản, `payableTotal <= 5.000.000 VND` | `DEFERRED` | Mã `PL-...`, kỳ hạn & `paymentDueDate` (`dd/MM/yyyy`) |
 
-Theo **BR-10**, `OPEN` và `PAID` là trạng thái trung gian bắt buộc của Salespoint 11.0.0 (`Order.complete()` kiểm tra `isPaid()`), không xuất hiện trong lịch sử. `BonsaiOrder.paymentStatus` tách bạch trạng thái thanh toán nghiệp vụ:
+**Trạng thái đơn hàng, thanh toán và tồn kho (`BR-10`):** `OPEN` và `PAID` là trạng thái trung gian bắt buộc của Salespoint 11.0.0 (`Order.complete()` kiểm tra `isPaid()`), không xuất hiện trong lịch sử. `BonsaiOrder.paymentStatus` tách bạch trạng thái thanh toán nghiệp vụ:
 
 | Tình huống | Đơn hàng (`OrderStatus`) | Thanh toán (`PaymentStatus`) | Tồn kho | Giỏ hàng và phản hồi |
 |---|---|---|---|---|
@@ -108,6 +190,7 @@ Mã sản phẩm và mã voucher dài 3–30 ký tự, gồm chữ, số, dấu 
 
 | Dữ liệu | Nội dung và điều kiện |
 |---|---|
+| Tài khoản khách hàng (`D16`) | `username` dài 4–30 ký tự (`[a-z0-9_-]`), bỏ khoảng trắng hai đầu, chuyển chữ thường và duy nhất toàn hệ thống (không phân biệt hoa thường). `fullName` dài 2–100 ký tự (tách vào `firstname`/`lastname`). `email` đúng định dạng, tối đa 150 ký tự. `password` dài 8–64 ký tự (không chỉ khoảng trắng), băm BCrypt và khớp `confirmPassword`. Máy chủ luôn gán cứng vai trò `CUSTOMER` và `enabled = true`. |
 | Sản phẩm | Mã, tên (2–150 ký tự), nhóm hàng, đơn vị bán, quy cách (2–100 ký tự), giá nguyên dương, trạng thái, ít nhất một loại cây và một mục đích chăm sóc. Nếu chọn “Dùng chung” thì không chọn thêm loại cây cụ thể. |
 | Hạn sử dụng | Bắt buộc với phân bón, tùy chọn với đất trồng, không áp dụng cho bình tưới và dụng cụ cắt tỉa. Ngày ghi trên sản phẩm là ngày cuối được phép bán. Không cho tạo ở trạng thái đang bán hoặc mở bán lại hàng quá hạn. |
 | Quy cách và lô hàng | Mỗi mã có một quy cách và tối đa một hạn dùng. Khác quy cách hoặc hạn dùng phải tạo mã mới. Khi tồn lớn hơn 0 hoặc đã có phiếu nhập hay đơn hàng, không cho sửa nhóm hàng, đơn vị bán, quy cách và hạn dùng. |
@@ -120,7 +203,7 @@ Mã sản phẩm và mã voucher dài 3–30 ký tự, gồm chữ, số, dấu 
 | Mã | Tiêu chí kiểm tra |
 |---|---|
 | NFR-01 | Giao diện và thông báo bằng tiếng Việt. Biểu mẫu chỉ rõ trường lỗi, giữ dữ liệu hợp lệ. Trang lỗi không lộ chi tiết kỹ thuật. Dùng được ở chiều rộng 768 và 1.280 pixel. Từ trang chủ, vào mỗi chức năng chính trong tối đa 3 lần nhấp. |
-| NFR-02 | Băm mật khẩu bằng BCrypt, bảo vệ cookie phiên bằng `HttpOnly`, chống giả mạo yêu cầu (CSRF) cho mọi thao tác thay đổi dữ liệu nghiệp vụ và **không lưu số thẻ đầy đủ/CVV** (`PAY-BR03`). Không lưu mật khẩu thật hoặc khóa bí mật trong Git. |
+| NFR-02 | Băm mật khẩu bằng BCrypt (cả tài khoản mẫu và tài khoản khách tự đăng ký `D16`), gán cứng vai trò `CUSTOMER` khi tự đăng ký để chống leo thang đặc quyền, bảo vệ cookie phiên bằng `HttpOnly`, chống giả mạo yêu cầu (CSRF) cho mọi thao tác thay đổi dữ liệu nghiệp vụ và **không lưu số thẻ đầy đủ/CVV** (`PAY-BR03`). Không lưu mật khẩu thật hoặc khóa bí mật trong Git. |
 | NFR-03 | Kiểm tra quyền tại đường dẫn, thao tác nghiệp vụ và từng đơn hàng. Truy cập trái quyền sau đăng nhập phải trả HTTP 403, không tiết lộ dữ liệu hoặc thay đổi hệ thống. Mã đơn không tồn tại trả HTTP 404. |
 | NFR-04 | Giữ dữ liệu đã lưu qua lần khởi động lại. Nhập kho và bán hàng phải cập nhật đầy đủ hoặc hoàn tác toàn bộ khi lỗi. Tính tiền chính xác đến đồng. Dùng giờ Việt Nam (UTC+7), hiển thị ngày theo `dd/MM/yyyy` và thời điểm theo `dd/MM/yyyy HH:mm:ss`. |
 | NFR-05 | Tách giao diện, xử lý nghiệp vụ và lưu trữ. Dùng các mô-đun danh mục, kho, đơn hàng và tài khoản của Salespoint. Dùng mẫu **Decorator** để kết hợp các khoản giảm giá và mẫu **Strategy** cho 04 phương thức thanh toán mô phỏng (`D15`). |
@@ -147,6 +230,9 @@ Các tình huống sau dùng để nghiệm thu. Mã TC dẫn đến ca kiểm t
 | TC-CUS-03 · FR-09 đến FR-11 | Khách chọn giả lập thất bại rồi thử lại thành công | Đơn đầu `CANCELED` (`FAILED`) có lý do, tồn không đổi, giỏ được giữ. Lần sau tạo đơn mới và chỉ trừ kho một lần. |
 | TC-CUS-04 · FR-02, FR-12 | Khách mở đơn khách khác hoặc trang quản lý kho; nhân viên gọi `/cart` hoặc `/sales/checkout` | Đều trả HTTP 403. Nhân viên và quản lý xem được toàn bộ đơn chỉ đọc. |
 | TC-CUS-05 · FR-01, FR-07 | Khách đăng xuất rồi tài khoản khác đăng nhập cùng trình duyệt | Tài khoản sau không thấy giỏ hoặc voucher của khách trước. |
+| TC-REG-01 · FR-01, D16 | Khách chưa đăng nhập gửi `POST /register` hợp lệ (kèm CSRF), sau đó đăng nhập | Chuyển hướng `/login?registered`, lưu tài khoản duy nhất vai trò `CUSTOMER`, mật khẩu băm BCrypt; đăng nhập vào `/catalog` và chỉ xem đơn của mình (`A-07`). |
+| TC-REG-02 · FR-01, D16 | Đăng ký trùng `username` (kể cả khác hoa/thường hoặc đồng thời) | Trả HTTP 400 (`DuplicateUsernameException`), không tạo bản ghi trùng, giữ dữ liệu hợp lệ và xóa trắng 2 ô mật khẩu. |
+| TC-REG-05 · FR-01, FR-02, D16 | Gửi `POST /register` chèn thêm `role=MANAGER` rồi đăng nhập vào `/products` | Máy chủ bỏ qua tham số giả mạo, chỉ gán `CUSTOMER`; truy cập `/products` trả HTTP 403. |
 
 <a id="use-cases"></a>
 
@@ -158,11 +244,11 @@ Các tình huống sau dùng để nghiệm thu. Mã TC dẫn đến ca kiểm t
 
 *Hình 1. Ca sử dụng của quản lý, nhân viên và khách hàng.* [Xem ảnh lớn](uml/images/t04_01.svg) · [Thiết kế và mã PlantUML trong T04](uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-01)
 
-`StoreManager` quản lý sản phẩm, nhập hàng, cấu hình khuyến mãi và xem đơn toàn cửa hàng. `SalesStaff` tra cứu danh mục để tư vấn và xem toàn bộ đơn hàng chỉ đọc (`D15`). Chỉ `Customer` thực hiện `UC-SAL-01` (lập giỏ hàng, áp voucher và thanh toán mô phỏng 04 phương thức).
+`StoreManager` quản lý sản phẩm, nhập hàng, cấu hình khuyến mãi và xem đơn toàn cửa hàng. `SalesStaff` tra cứu danh mục để tư vấn và xem toàn bộ đơn hàng chỉ đọc (`D15`). Khách hàng mới có thể tự đăng ký tài khoản `CUSTOMER` qua `UC-AUT-02` (`D16`). Chỉ `Customer` thực hiện `UC-SAL-01` (lập giỏ hàng, áp voucher và thanh toán mô phỏng 04 phương thức).
 
-Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản phẩm và tồn kho, rồi mô phỏng thanh toán (`include`). Áp voucher là tùy chọn (`extend`). Chỉ giao dịch hoàn tất mới làm giảm tồn kho. Quyền xem từng đơn được quy định tại mục 2.1 và minh họa trong [Hình 13](#fig-13).
+Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản phẩm và tồn kho, rồi mô phỏng thanh toán (`include`). Áp voucher là tùy chọn (`extend`). Chỉ giao dịch hoàn tất mới làm giảm tồn kho. Quyền xem từng đơn được quy định tại mục 2.1 và minh họa trong [Hình 14](#fig-14).
 
-**Quy tắc chung.** Từ mục 7.2 đến 7.7, người dùng phải có phiên đăng nhập hợp lệ. Máy chủ kiểm tra quyền theo mục 2.1 trước khi thực hiện. Nếu phiên hết hạn, hệ thống yêu cầu đăng nhập lại. Nếu sai quyền, hệ thống trả HTTP 403 và giữ nguyên dữ liệu.
+**Quy tắc chung.** Từ mục 7.3 đến 7.8, người dùng phải có phiên đăng nhập hợp lệ. Máy chủ kiểm tra quyền theo mục 2.1 trước khi thực hiện. Nếu phiên hết hạn, hệ thống yêu cầu đăng nhập lại. Nếu sai quyền, hệ thống trả HTTP 403 và giữ nguyên dữ liệu.
 
 **I. ĐẶC TẢ CHI TIẾT USECASE:**
 
@@ -175,14 +261,30 @@ Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản 
 | ***Tác nhân (Actor)*** | Quản lý cửa hàng, nhân viên bán hàng, khách hàng |
 | ***Level*** |  |
 | ***Mô tả ngắn (Brief)*** | Người dùng đăng nhập để sử dụng chức năng theo vai trò và đăng xuất để kết thúc phiên. |
-| ***Tiền điều kiện***<br>***(Preconditions)*** | - Người dùng có tài khoản được cấp.<br>- Để đăng xuất, người dùng phải có phiên đăng nhập còn hiệu lực. |
+| ***Tiền điều kiện***<br>***(Preconditions)*** | - Người dùng có tài khoản (khách hàng tự đăng ký hoặc tài khoản được cấp sẵn).<br>- Để đăng xuất, người dùng phải có phiên đăng nhập còn hiệu lực. |
 | ***Kết quả***<br>***(Postconditions)*** | - Khi đăng nhập thành công, người dùng được chuyển đến trang đích và chỉ sử dụng được các chức năng theo quyền.<br>- Khi đăng xuất, phiên cũ hết hiệu lực. |
 | ***Điều kiện kích hoạt use case***<br>***(Triggers – specific business event)*** | - Người dùng mở trang đăng nhập hoặc chọn **Đăng xuất**. |
 | ***Luồng sự kiện chính***<br>***(Main scenario, basic flow)*** | 1. Người dùng mở trang đăng nhập.<br>2. Người dùng nhập tên tài khoản, mật khẩu và gửi biểu mẫu.<br>3. Hệ thống xác thực thông tin và kiểm tra trạng thái tài khoản.<br>4. Hệ thống tạo phiên, xác định vai trò và mở trang đích theo mục 2.2.<br>5. Khi người dùng chọn một chức năng, máy chủ kiểm tra phiên và quyền trước khi thực hiện. |
 | ***Luồng thay thế***<br>***(Alternative Flow)*** | Tại bước 1:<br>**a)** Người dùng đã đăng nhập<br>1.a.1: Người dùng mở lại trang đăng nhập.<br>1.a.2: Hệ thống kiểm tra phiên hiện tại và xác định vai trò.<br>1.a.3: Nếu phiên còn hiệu lực, hệ thống mở trang đích theo mục 2.2.<br>(Tiếp tục tại bước 5 của luồng sự kiện chính.)<br><br>Tại bước 5:<br>**a)** Người dùng đăng xuất<br>5.a.1: Người dùng chọn **Đăng xuất**.<br>5.a.2: Hệ thống hủy phiên và chuyển về trang đăng nhập.<br>5.a.3: Hệ thống thông báo đăng xuất thành công và kết thúc ca sử dụng. |
 | ***Luồng lỗi***<br>***(Exception flow)*** | Tại bước 2:<br>**a)** Thiếu tên tài khoản hoặc mật khẩu<br>2.a.1: Hệ thống từ chối biểu mẫu và báo thiếu thông tin.<br>2.a.2: Người dùng bổ sung thông tin và gửi lại ở bước 2.<br><br>**b)** Thiếu hoặc sai mã bảo vệ biểu mẫu (CSRF)<br>2.b.1: Máy chủ từ chối yêu cầu và trả HTTP 403.<br>2.b.2: Người dùng mở lại biểu mẫu để nhận mã bảo vệ mới.<br>(Quay lại bước 1 của luồng sự kiện chính.)<br><br>Tại bước 3:<br>**a)** Sai tên tài khoản hoặc mật khẩu<br>3.a.1: Hệ thống từ chối đăng nhập và không tạo phiên xác thực.<br>3.a.2: Hệ thống báo thông tin đăng nhập không đúng, không chỉ ra trường nào sai.<br>3.a.3: Hệ thống hiển thị lại biểu mẫu đăng nhập.<br>(Quay lại bước 2 của luồng sự kiện chính.)<br><br>**b)** Tài khoản bị vô hiệu hóa<br>3.b.1: Hệ thống dừng xác thực và báo tài khoản đã bị vô hiệu hóa.<br>3.b.2: Ca sử dụng kết thúc mà không cấp phiên đăng nhập.<br><br>Tại bước 5:<br>**a)** Phiên hết hạn<br>5.a.1: Máy chủ dừng yêu cầu, không trả dữ liệu nghiệp vụ.<br>5.a.2: Hệ thống chuyển người dùng về bước 1 để đăng nhập lại.<br><br>**b)** Tài khoản không có quyền thực hiện thao tác<br>5.b.1: Máy chủ từ chối yêu cầu, kể cả khi người dùng truy cập trực tiếp bằng đường dẫn.<br>5.b.2: Hệ thống trả HTTP 403, giữ nguyên dữ liệu và kết thúc yêu cầu. |
 
-### 7.2. UC-PRD-01 — Quản lý sản phẩm · FR-04
+### 7.2. UC-AUT-02 — Đăng ký tài khoản khách hàng · FR-01, FR-02, D16
+
+Đối chiếu [Hình 13](#fig-13).
+
+| ***Tên Use case*** | Đăng ký tài khoản khách hàng |
+|---|---|
+| ***Tác nhân (Actor)*** | Khách hàng mới chưa có tài khoản (`isAnonymous()`) |
+| ***Level*** |  |
+| ***Mô tả ngắn (Brief)*** | Khách hàng chưa đăng nhập tự đăng ký tài khoản `CUSTOMER` tại `/register` để đăng nhập, mua hàng và tra cứu đơn của mình. |
+| ***Tiền điều kiện***<br>***(Preconditions)*** | - Người dùng chưa đăng nhập.<br>- Hệ thống kết nối được cơ sở dữ liệu bền vững. |
+| ***Kết quả***<br>***(Postconditions)*** | - Khi thành công, hệ thống lưu bền vững tài khoản mới có mật khẩu băm BCrypt, duy nhất vai trò `CUSTOMER`, trạng thái hoạt động (`enabled = true`) và chuyển hướng về `/login?registered`.<br>- Khi thất bại hoặc bị chặn, hệ thống không tạo bản ghi mới. |
+| ***Điều kiện kích hoạt use case***<br>***(Triggers – specific business event)*** | - Khách chưa đăng nhập chọn **Đăng ký** trên thanh điều hướng hoặc trên trang đăng nhập. |
+| ***Luồng sự kiện chính***<br>***(Main scenario, basic flow)*** | 1. Khách hàng mở `/register`.<br>2. Hệ thống hiển thị biểu mẫu đăng ký kèm mã bảo vệ CSRF.<br>3. Khách hàng nhập `username`, `fullName`, `email`, `password`, `confirmPassword` và nhấn **Đăng ký**.<br>4. Máy chủ kiểm tra mã CSRF, định dạng dữ liệu và đối chiếu xác nhận mật khẩu.<br>5. Hệ thống chuẩn hóa `username` và `email` sang chữ thường, kiểm tra `username` chưa tồn tại.<br>6. Hệ thống băm mật khẩu bằng BCrypt, tách `fullName` vào `firstname`/`lastname`, gán cứng vai trò `CUSTOMER`, lưu tài khoản và chuyển hướng PRG về `/login?registered`. |
+| ***Luồng thay thế***<br>***(Alternative Flow)*** | Tại bước 1 hoặc bước 4:<br>**a)** Người dùng đã đăng nhập<br>1.a.1: Hệ thống phát hiện phiên đăng nhập còn hiệu lực.<br>1.a.2: Hệ thống chuyển hướng về trang đích theo vai trò (mục 2.2) và không tạo tài khoản mới.<br><br>Tại bước 2:<br>**a)** Chuyển sang đăng nhập<br>2.a.1: Người dùng chọn liên kết **Đăng nhập**.<br>2.a.2: Hệ thống chuyển sang `/login` (UC-AUT-01). |
+| ***Luồng lỗi***<br>***(Exception flow)*** | Tại bước 4:<br>**a)** Thiếu hoặc sai mã bảo vệ biểu mẫu (CSRF)<br>4.a.1: Máy chủ từ chối yêu cầu và trả HTTP 403.<br>4.a.2: Người dùng tải lại biểu mẫu để nhận mã mới.<br><br>**b)** Dữ liệu sai định dạng hoặc mật khẩu xác nhận không khớp<br>4.b.1: Hệ thống trả HTTP 400, chỉ rõ từng trường lỗi, giữ các trường không nhạy cảm hợp lệ và xóa trắng 2 ô mật khẩu.<br>4.b.2: Người dùng chỉnh sửa và gửi lại ở bước 3.<br><br>**c)** Client cố chèn tham số vai trò (`role`/`roles`)<br>4.c.1: Hệ thống bỏ qua tham số giả mạo và luôn gán cứng duy nhất `CUSTOMER` ở bước 6.<br><br>Tại bước 5 hoặc bước 6:<br>**a)** Tên đăng nhập đã tồn tại (kể cả khác hoa/thường hoặc trùng đồng thời)<br>5.a.1: Hệ thống ném `DuplicateUsernameException`, trả HTTP 400, báo lỗi tại trường `username`, giữ dữ liệu hợp lệ và xóa trắng 2 ô mật khẩu.<br>5.a.2: Người dùng chọn tên đăng nhập khác và gửi lại ở bước 3. |
+
+### 7.3. UC-PRD-01 — Quản lý sản phẩm · FR-04
 
 Đối chiếu [Hình 3](#fig-3) và [Hình 4](#fig-4).
 
@@ -198,7 +300,7 @@ Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản 
 | ***Luồng thay thế***<br>***(Alternative Flow)*** | Tại bước 1:<br>**a)** Sửa thông tin sản phẩm<br>1.a.1: Quản lý chọn sản phẩm và nhấn **Sửa**.<br>1.a.2: Hệ thống hiển thị thông tin hiện có và khóa các trường không được phép sửa theo mục 4.<br>1.a.3: Quản lý sửa thông tin và chọn **Lưu**. Hệ thống kiểm tra dữ liệu như bước 3.<br>1.a.4: Nếu hợp lệ, hệ thống cập nhật sản phẩm, giữ nguyên tồn kho và kết thúc thao tác.<br><br>**b)** Ngừng kinh doanh<br>1.b.1: Quản lý chọn sản phẩm đang bán và nhấn **Ngừng kinh doanh**.<br>1.b.2: Quản lý xác nhận thao tác.<br>1.b.3: Hệ thống chuyển sản phẩm sang trạng thái ngừng kinh doanh, loại khỏi danh mục bán hàng và giữ nguyên số tồn cùng lịch sử giao dịch.<br><br>**c)** Mở bán lại<br>1.c.1: Quản lý chọn sản phẩm đã ngừng kinh doanh và nhấn **Mở bán lại**.<br>1.c.2: Hệ thống kiểm tra thông tin sản phẩm và hạn dùng như bước 3.<br>1.c.3: Nếu hợp lệ, hệ thống chuyển sản phẩm sang trạng thái đang kinh doanh, giữ nguyên tồn kho và hiển thị lại trong danh mục bán hàng. |
 | ***Luồng lỗi***<br>***(Exception flow)*** | Tại bước 1:<br>**a)** Không tìm thấy sản phẩm cần sửa hoặc đổi trạng thái<br>1.a.1: Hệ thống trả HTTP 404 và dừng thao tác.<br>1.a.2: Quản lý tải lại danh mục và chọn lại sản phẩm ở bước 1.<br><br>**b)** Sản phẩm đã ngừng kinh doanh<br>1.b.1: Hệ thống từ chối yêu cầu ngừng bán lặp lại.<br>1.b.2: Hệ thống hiển thị trạng thái hiện tại và kết thúc thao tác.<br><br>Tại bước 3:<br>**a)** Mã sản phẩm mới bị trùng<br>3.a.1: Hệ thống đánh dấu trường mã, kể cả khi mã đã thuộc về sản phẩm ngừng bán.<br>3.a.2: Quản lý nhập mã khác tại bước 2 và lưu lại.<br><br>**b)** Thiếu thuộc tính bắt buộc hoặc giá không phải số nguyên dương<br>3.b.1: Hệ thống chỉ rõ trường sai và giữ lại các giá trị hợp lệ.<br>3.b.2: Quản lý sửa dữ liệu ở bước 2 rồi gửi lại.<br><br>**c)** Hạn sử dụng không hợp lệ<br>3.c.1: Hệ thống từ chối phân bón thiếu hạn hoặc sản phẩm có hạn sai định dạng hay đã quá hạn khi tạo hoặc mở bán lại.<br>3.c.2: Quản lý sửa hạn tại bước 2 nếu trường còn được phép sửa. Lô mới có hạn khác phải tạo mã mới từ bước 1.<br><br>**d)** Yêu cầu đổi mã, sửa trường đã khóa hoặc xóa hẳn sản phẩm<br>3.d.1: Hệ thống từ chối yêu cầu và giữ nguyên bản ghi.<br>3.d.2: Hệ thống nêu trường bị khóa hoặc lý do không thể xóa. Quản lý quay lại bước 1 để chọn thao tác phù hợp. |
 
-### 7.3. UC-PRD-02 — Tìm và lọc sản phẩm · FR-03, FR-05, EX-04
+### 7.4. UC-PRD-02 — Tìm và lọc sản phẩm · FR-03, FR-05, EX-04
 
 Đối chiếu [Hình 5](#fig-5).
 
@@ -216,9 +318,9 @@ Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản 
 
 <a id="uc-inv-01"></a>
 
-### 7.4. UC-INV-01 — Nhập hàng và xem phiếu nhập · FR-05, FR-06
+### 7.5. UC-INV-01 — Nhập hàng và xem phiếu nhập · FR-05, FR-06
 
-Đối chiếu [Hình 10](#fig-10) và [Hình 14](#fig-14).
+Đối chiếu [Hình 10](#fig-10) và [Hình 15](#fig-15).
 
 | ***Tên Use case*** | Nhập hàng và xem phiếu nhập |
 |---|---|
@@ -232,9 +334,9 @@ Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản 
 | ***Luồng thay thế***<br>***(Alternative Flow)*** | Tại bước 1:<br>**a)** Xem tồn kho theo sản phẩm<br>1.a.1: Quản lý nhập mã hoặc tên sản phẩm cần tra cứu.<br>1.a.2: Hệ thống hiển thị sản phẩm phù hợp và số lượng tồn hiện tại.<br>1.a.3: Quản lý kết thúc tra cứu mà không lập phiếu nhập.<br><br>**b)** Lọc theo tình trạng tồn kho<br>1.b.1: Quản lý chọn **Còn hàng** hoặc **Hết hàng**.<br>1.b.2: Hệ thống chỉ hiển thị sản phẩm có tồn lớn hơn 0 hoặc bằng 0 tương ứng.<br>1.b.3: Quản lý chọn **Tất cả** để bỏ điều kiện lọc hoặc kết thúc tra cứu.<br><br>**c)** Xem lịch sử phiếu nhập<br>1.c.1: Quản lý mở **Lịch sử phiếu nhập** và nhập mã sản phẩm.<br>1.c.2: Hệ thống liệt kê các phiếu tương ứng, mới nhất trước.<br>1.c.3: Quản lý đối chiếu số lượng nhập, tồn trước và tồn sau trên từng phiếu rồi kết thúc tra cứu. |
 | ***Luồng lỗi***<br>***(Exception flow)*** | Tại bước 3:<br>**a)** Không tìm thấy sản phẩm<br>3.a.1: Hệ thống trả HTTP 404 và không tạo phiếu.<br>3.a.2: Quản lý trở lại bước 1 để cập nhật danh sách.<br><br>**b)** Sản phẩm ngừng kinh doanh hoặc hết hạn<br>3.b.1: Hệ thống từ chối nhập và nêu rõ trạng thái của sản phẩm.<br>3.b.2: Quản lý mở bán lại nếu sản phẩm còn hợp lệ hoặc tạo mã mới cho lô có hạn khác qua UC-PRD-01.<br>3.b.3: Quản lý quay lại bước 1 để chọn đúng mã hàng.<br><br>**c)** Số lượng không phải số nguyên dương hoặc ghi chú vượt 255 ký tự<br>3.c.1: Hệ thống đánh dấu trường sai, giữ các trường hợp lệ và chưa cập nhật tồn.<br>3.c.2: Quản lý sửa thông tin và xác nhận lại ở bước 2.<br><br>Tại bước 4:<br>**a)** Không thể cập nhật kho hoặc lưu phiếu<br>4.a.1: Hệ thống hoàn tác giao dịch, kể cả phần tăng tồn đã thực hiện.<br>4.a.2: Hệ thống báo nhập hàng thất bại. Quản lý có thể tải lại tồn ở bước 1 trước khi thử lại. |
 
-### 7.5. UC-VCH-01 — Quản lý khuyến mãi · EX-05, phần cấu hình
+### 7.6. UC-VCH-01 — Quản lý khuyến mãi · EX-05, phần cấu hình
 
-Đối chiếu [Hình 1](#fig-1) và [Hình 14](#fig-14).
+Đối chiếu [Hình 1](#fig-1) và [Hình 15](#fig-15).
 
 | ***Tên Use case*** | Quản lý khuyến mãi |
 |---|---|
@@ -244,11 +346,11 @@ Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản 
 | ***Tiền điều kiện***<br>***(Preconditions)*** | - Quản lý đã đăng nhập với vai trò `MANAGER`.<br>- Quản lý đang ở màn hình khuyến mãi. |
 | ***Kết quả***<br>***(Postconditions)*** | - Cấu hình hợp lệ được áp dụng ngay khi tính lại giỏ hoặc xác nhận bán.<br>- Nếu cấu hình bị từ chối, hệ thống giữ nguyên cấu hình cũ.<br>- Số tiền trên các đơn đã lưu không thay đổi. |
 | ***Điều kiện kích hoạt use case***<br>***(Triggers – specific business event)*** | - Quản lý chọn một thao tác trên voucher hoặc mở phần **Ưu đãi theo ngưỡng**. |
-| ***Luồng sự kiện chính***<br>***(Main scenario, basic flow)*** | 1. Quản lý chọn **Tạo voucher**.<br>2. Quản lý nhập mã, loại giảm, mức giảm, trần nếu áp dụng, giá trị đơn tối thiểu, khoảng hiệu lực và trạng thái rồi chọn **Lưu**.<br>3. Hệ thống chuẩn hóa mã và kiểm tra cấu hình theo mục 3.3 và 4.<br>4. Hệ thống lưu cấu hình và cập nhật danh sách khuyến mãi. |
+| ***Luồng sự kiện chính***<br>***(Main scenario, basic flow)*** | 1. Quản lý chọn **Tạo voucher**.<br>2. Quản lý nhập mã, loại giảm, mức giảm, trần nếu áp dụng, giá trị đơn tối thiểu, khoảng hiệu lực và trạng thái rồi chọn **Lưu**.<br>3. Hệ thống chuẩn hóa mã và kiểm tra cấu hình theo mục 3 và 4.<br>4. Hệ thống lưu cấu hình và cập nhật danh sách khuyến mãi. |
 | ***Luồng thay thế***<br>***(Alternative Flow)*** | Tại bước 1:<br>**a)** Sửa voucher<br>1.a.1: Quản lý chọn voucher hiện có và nhấn **Sửa**.<br>1.a.2: Hệ thống hiển thị thông tin và khóa trường mã voucher.<br>1.a.3: Quản lý sửa các thông số được phép và chọn **Lưu**.<br>(Tiếp tục tại bước 3 của luồng sự kiện chính.)<br><br>**b)** Bật hoặc tắt voucher<br>1.b.1: Quản lý chọn voucher và nhấn **Bật** hoặc **Tắt** theo trạng thái hiện tại.<br>1.b.2: Hệ thống kiểm tra yêu cầu thay đổi trạng thái của voucher đã chọn.<br>1.b.3: Hệ thống lưu trạng thái mới và cập nhật danh sách như bước 4.<br><br>**c)** Cấu hình ưu đãi theo ngưỡng<br>1.c.1: Quản lý chọn **Ưu đãi theo ngưỡng**.<br>1.c.2: Quản lý nhập tên, giá trị đơn tối thiểu, số tiền giảm và chọn trạng thái bật hoặc tắt.<br>1.c.3: Quản lý chọn **Lưu**. Hệ thống kiểm tra chính sách theo bước 3 và cập nhật cấu hình tại bước 4. |
 | ***Luồng lỗi***<br>***(Exception flow)*** | Tại bước 3:<br>**a)** Mã trùng, sai định dạng hoặc bị sửa sau khi tạo<br>3.a.1: Hệ thống từ chối lưu và nêu lý do tại trường mã.<br>3.a.2: Quản lý nhập mã mới hợp lệ hoặc giữ nguyên mã cũ khi chỉnh sửa, sau đó gửi lại biểu mẫu.<br><br>**b)** Thời điểm kết thúc không sau thời điểm bắt đầu<br>3.b.1: Hệ thống đánh dấu khoảng hiệu lực và giữ dữ liệu đã nhập.<br>3.b.2: Quản lý sửa thời gian ở bước 2 và gửi lại.<br><br>**c)** Tỷ lệ, trần, số tiền giảm hoặc ngưỡng không hợp lệ<br>3.c.1: Hệ thống chỉ rõ giới hạn bị vi phạm. Tỷ lệ phải là số nguyên từ 1% đến 99%, trần và số tiền giảm phải dương khi áp dụng, ngưỡng không được âm.<br>3.c.2: Quản lý sửa trường bị đánh dấu trên biểu mẫu tương ứng rồi tiếp tục ở bước 3. |
 
-### 7.6. UC-SAL-01 — Khách hàng mua hàng và thanh toán mô phỏng · FR-07 đến FR-11, EX-05, D15
+### 7.7. UC-SAL-01 — Khách hàng mua hàng và thanh toán mô phỏng · FR-07 đến FR-11, EX-05, D15
 
 Đối chiếu [Hình 6](#fig-6), [Hình 7](#fig-7), [Hình 8](#fig-8) và [Hình 9](#fig-9).
 
@@ -264,9 +366,9 @@ Khi xác nhận giao dịch, hệ thống phải tính tiền, kiểm tra sản 
 | ***Luồng thay thế***<br>***(Alternative Flow)*** | Tại bước 1:<br>**a)** Sửa số lượng trong giỏ<br>1.a.1: Người dùng chọn dòng hàng và nhập số lượng mới.<br>1.a.2: Hệ thống tiếp tục ở bước 2 để kiểm tra số lượng thay thế và tính lại giỏ.<br><br>**b)** Xóa một dòng hàng<br>1.b.1: Người dùng chọn dòng hàng và nhấn **Xóa**.<br>1.b.2: Hệ thống loại bỏ dòng đã chọn và tính lại tạm tính.<br>1.b.3: Nếu giỏ còn hàng, hệ thống tiếp tục ở bước 3. Nếu giỏ rỗng, người dùng quay lại bước 1 để thêm hàng hoặc dừng giao dịch.<br><br>Tại bước 3:<br>**a)** Không sử dụng voucher<br>3.a.1: Người dùng bỏ qua ô nhập mã.<br>3.a.2: Hệ thống xét ưu đãi tự động theo tạm tính và hiển thị số phải trả.<br>3.a.3: Người dùng kiểm tra tổng tiền.<br>(Tiếp tục tại bước 4 của luồng sự kiện chính.)<br><br>**b)** Gỡ voucher đang áp dụng<br>3.b.1: Người dùng chọn **Gỡ mã**.<br>3.b.2: Hệ thống bỏ khoản giảm của voucher, xét lại ưu đãi theo ngưỡng và cập nhật tổng tiền.<br>3.b.3: Người dùng kiểm tra tổng tiền.<br>(Tiếp tục tại bước 4 của luồng sự kiện chính.)<br><br>**c)** Thay voucher<br>3.c.1: Người dùng gỡ mã hiện tại và nhập mã mới.<br>3.c.2: Hệ thống kiểm tra mã mới theo bước 3. Nếu mã không hợp lệ, hệ thống xử lý theo luồng lỗi tại bước 3.<br>3.c.3: Nếu mã hợp lệ, hệ thống tính lại các khoản giảm và hiển thị số phải trả.<br>(Tiếp tục tại bước 4 của luồng sự kiện chính.) |
 | ***Luồng lỗi***<br>***(Exception flow)*** | Tại bước 2:<br>**a)** Số lượng không phải số nguyên dương<br>2.a.1: Hệ thống từ chối cập nhật và giữ số lượng cũ nếu dòng hàng đã có trong giỏ.<br>2.a.2: Người dùng quay lại bước 1 để nhập lại hoặc xóa dòng.<br><br>**b)** Hàng đã ngừng bán hoặc quá hạn<br>2.b.1: Hệ thống báo mã hàng và lý do không thể bán, từ chối thêm hoặc tăng số lượng.<br>2.b.2: Người dùng loại bỏ dòng không hợp lệ nếu có rồi chọn sản phẩm khác ở bước 1.<br><br>**c)** Tổng số lượng cùng mã vượt tồn<br>2.c.1: Hệ thống báo số lượng còn có thể bán và giữ giỏ như trước khi sửa.<br>2.c.2: Người dùng giảm số lượng hoặc bỏ mặt hàng tại bước 1.<br><br>Tại bước 3:<br>**a)** Voucher không tồn tại, bị tắt, ngoài thời gian hiệu lực hoặc chưa đạt mức đơn tối thiểu<br>3.a.1: Hệ thống nêu lý do và chặn thanh toán khi mã không hợp lệ còn trong giỏ.<br>3.a.2: Người dùng gỡ mã, thay mã hoặc sửa giỏ ở bước 1.<br>3.a.3: Hệ thống tính lại các khoản giảm ở bước 3.<br><br>**b)** Người dùng nhập thêm mã thứ hai<br>3.b.1: Hệ thống từ chối cộng dồn, giữ mã thứ nhất và chặn xác nhận cho đến khi xử lý mã thứ hai.<br>3.b.2: Người dùng bỏ mã vừa nhập hoặc gỡ mã cũ trước khi áp mã mới ở bước 3.<br><br>Tại bước 5:<br>**a)** Giỏ rỗng hoặc có dòng hàng không còn hợp lệ<br>5.a.1: Hệ thống dừng xác nhận, nêu nguyên nhân và chỉ rõ mặt hàng bị ảnh hưởng nếu có.<br>5.a.2: Người dùng quay lại bước 1 để thêm hàng, sửa số lượng hoặc xóa dòng lỗi.<br><br>**b)** Đơn giá thay đổi sau khi thêm hàng<br>5.b.1: Hệ thống dừng giao dịch và cập nhật đơn giá mới vào giỏ.<br>5.b.2: Hệ thống tính lại tổng tiền và các ưu đãi ở bước 3.<br>5.b.3: Người dùng kiểm tra số tiền mới.<br>(Quay lại bước 4 của luồng sự kiện chính để xác nhận lại.)<br><br>**c)** Voucher mất hiệu lực sau khi đã áp dụng<br>5.c.1: Hệ thống dừng xác nhận, giữ giỏ và báo điều kiện không còn thỏa mãn.<br>5.c.2: Người dùng trở lại bước 3 để gỡ hoặc thay mã rồi xác nhận lại.<br><br>**d)** Thiếu tồn, kể cả khi người khác vừa mua đơn vị cuối<br>5.d.1: Hệ thống từ chối toàn bộ đơn, kể cả những dòng còn đủ hàng.<br>5.d.2: Hệ thống thông báo từng mặt hàng thiếu và số lượng còn lại.<br>5.d.3: Người dùng chọn mặt hàng cần điều chỉnh.<br>(Quay lại bước 1 của luồng sự kiện chính.)<br><br>Tại bước 6:<br>**a)** Thanh toán mô phỏng thất bại<br>6.a.1: Hệ thống chuyển đơn từ `OPEN` sang `CANCELED` và lưu lý do hủy.<br>6.a.2: Hệ thống giữ nguyên giỏ, không làm giảm tồn và thông báo thanh toán thất bại.<br>6.a.3: Ca sử dụng kết thúc. Người dùng có thể xem đơn hủy qua UC-ORD-01 hoặc thử lại từ bước 4 để tạo đơn mới.<br><br>**b)** Không lưu được đơn hoặc bản chụp dòng hàng<br>6.b.1: Hệ thống hoàn tác giao dịch, không lưu đơn dở dang và không trừ tồn.<br>6.b.2: Hệ thống báo lỗi và giữ giỏ để người dùng kiểm tra trước khi thử lại từ bước 4.<br><br>Tại bước 7:<br>**a)** Không thể hoàn tất đơn hoặc trừ đủ hàng<br>7.a.1: Hệ thống hoàn tác cả đơn và mọi thay đổi tồn đã thực hiện trong giao dịch.<br>7.a.2: Hệ thống báo thất bại và giữ giỏ. Không có đơn `PAID` hoặc `CANCELED` phát sinh từ lỗi này.<br>7.a.3: Người dùng kiểm tra lại các dòng hàng.<br>(Quay lại bước 1 của luồng sự kiện chính.) |
 
-### 7.7. UC-ORD-01 — Tra cứu đơn hàng · FR-02, FR-12
+### 7.8. UC-ORD-01 — Tra cứu đơn hàng · FR-02, FR-12
 
-Đối chiếu [Hình 13](#fig-13).
+Đối chiếu [Hình 14](#fig-14).
 
 | ***Tên Use case*** | Tra cứu đơn hàng |
 |---|---|
@@ -349,7 +451,7 @@ Tại `/catalog`, khách hàng và nhân viên chỉ xem sản phẩm đang kinh
 
 *Hình 6. Vòng đời đơn hàng.* [Xem ảnh lớn](uml/images/t05_01.svg) · [Thiết kế và mã PlantUML trong T05](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-01)
 
-Theo mục 3.4, `OPEN` và `PAID` chỉ tồn tại trong lúc xử lý. Thanh toán thành công dẫn đến `COMPLETED`. Nếu thanh toán mô phỏng thất bại, hệ thống lưu đơn `CANCELED` kèm lý do và giữ giỏ. Các nhánh hoàn tác do lỗi kiểm tra hoặc lỗi hoàn tất không tạo đơn trong lịch sử.
+Theo mục 3, `OPEN` và `PAID` chỉ tồn tại trong lúc xử lý. Thanh toán thành công dẫn đến `COMPLETED`. Nếu thanh toán mô phỏng thất bại, hệ thống lưu đơn `CANCELED` kèm lý do và giữ giỏ. Các nhánh hoàn tác do lỗi kiểm tra hoặc lỗi hoàn tất không tạo đơn trong lịch sử.
 
 #### 8.3.2. Trình tự khách hàng mua hàng · UC-SAL-01
 
@@ -421,9 +523,9 @@ Thêm vào giỏ không giữ hàng. Khi hai khách hàng cùng đặt mua đơn
 
 *Hình 10. Kiến trúc thành phần của BonsaiCare.* [Xem ảnh lớn](uml/images/t06_01.svg) · [Thiết kế và mã PlantUML trong T06](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-01)
 
-Với [nghiệp vụ nhập hàng](#uc-inv-01), `InventoryController` chuyển yêu cầu của quản lý cho `InventoryService`. Dịch vụ khóa bản ghi tồn trước khi đọc số lượng hiện có. Việc tăng tồn và lưu phiếu qua `StockReceiptRepository` phải cùng thành công hoặc cùng được hoàn tác. [Hình 14](#fig-14) thể hiện các lớp và phương thức liên quan.
+Với [nghiệp vụ nhập hàng](#uc-inv-01), `InventoryController` chuyển yêu cầu của quản lý cho `InventoryService`. Dịch vụ khóa bản ghi tồn trước khi đọc số lượng hiện có. Việc tăng tồn và lưu phiếu qua `StockReceiptRepository` phải cùng thành công hoặc cùng được hoàn tác. [Hình 15](#fig-15) thể hiện các lớp và phương thức liên quan.
 
-#### 8.4.2. Đăng nhập và kiểm tra quyền · UC-AUT-01, BR-09
+#### 8.4.2. Đăng nhập, đăng ký khách hàng và kiểm tra quyền · UC-AUT-01, UC-AUT-02, BR-09
 
 <a id="fig-11"></a>
 
@@ -441,13 +543,21 @@ Sau khi xác thực thành công, hệ thống tạo phiên và xác định tra
 
 Sơ đồ lấy thao tác tạo sản phẩm làm ví dụ. Máy chủ kiểm tra phiên, mã CSRF và quyền quản lý trước khi chuyển yêu cầu tới `ProductController`. Người đã đăng nhập nhưng thiếu quyền nhận HTTP 403.
 
-#### 8.4.3. Lịch sử và chi tiết đơn hàng · UC-ORD-01, A-07
-
 <a id="fig-13"></a>
 
-![Tra cứu lịch sử và chi tiết đơn hàng theo vai trò](uml/images/t06_04.png)
+![Đăng ký tài khoản khách hàng](uml/images/t06_04.png)
 
-*Hình 13. Tra cứu lịch sử và chi tiết đơn hàng theo vai trò.* [Xem ảnh lớn](uml/images/t06_04.svg) · [Thiết kế và mã PlantUML trong T06](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-04)
+*Hình 13. Đăng ký tài khoản khách hàng.* [Xem ảnh lớn](uml/images/t06_04.svg) · [Thiết kế và mã PlantUML trong T06](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-04)
+
+`AuthController` mở `/register` cho khách chưa đăng nhập và chuyển hướng người đã đăng nhập về trang đích. `AccountService.registerCustomer(...)` kiểm tra trùng tên đăng nhập (kể cả trùng đồng thời), băm BCrypt và gán cứng vai trò `CUSTOMER` qua Salespoint `UserAccountManagement` trước khi chuyển hướng PRG `/login?registered`.
+
+#### 8.4.3. Lịch sử và chi tiết đơn hàng · UC-ORD-01, A-07
+
+<a id="fig-14"></a>
+
+![Tra cứu lịch sử và chi tiết đơn hàng theo vai trò](uml/images/t06_05.png)
+
+*Hình 14. Tra cứu lịch sử và chi tiết đơn hàng theo vai trò.* [Xem ảnh lớn](uml/images/t06_05.svg) · [Thiết kế và mã PlantUML trong T06](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-05)
 
 Quản lý và nhân viên xem đơn toàn cửa hàng (chỉ đọc). Với khách hàng (`CUSTOMER`), `OrderQueryService` lọc danh sách theo tài khoản đăng nhập và kiểm tra lại chủ đơn khi mở chi tiết. Đơn không tồn tại trả HTTP 404. Đơn thuộc khách hàng khác trả HTTP 403.
 
@@ -455,15 +565,15 @@ Quản lý và nhân viên xem đơn toàn cửa hàng (chỉ đọc). Với kh�
 
 ### 8.5. Sơ đồ lớp thiết kế · T07
 
-Trong Hình 14 và 15, nhãn `<<Salespoint>>` ngay trên tên lớp, interface hoặc enum cho biết kiểu đó do Salespoint cung cấp. Ví dụ, `Product` và `PaymentMethod` mang nhãn này, còn `BonsaiProduct`, `BonsaiOrder` và `BonsaiPaymentMethod` là các lớp con do BonsaiCare định nghĩa.
+Trong Hình 15 và 16, nhãn `<<Salespoint>>` ngay trên tên lớp, interface hoặc enum cho biết kiểu đó do Salespoint cung cấp. Ví dụ, `Product` và `PaymentMethod` mang nhãn này, còn `BonsaiProduct`, `BonsaiOrder` và `BonsaiPaymentMethod` là các lớp con do BonsaiCare định nghĩa.
 
 #### 8.5.1. Toàn hệ thống
 
-<a id="fig-14"></a>
+<a id="fig-15"></a>
 
 ![Sơ đồ lớp thiết kế toàn hệ thống](uml/images/t07_01.png)
 
-*Hình 14. Sơ đồ lớp thiết kế toàn hệ thống.* [Xem ảnh lớn](uml/images/t07_01.svg) · [Thiết kế và mã PlantUML trong T07](uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-01)
+*Hình 15. Sơ đồ lớp thiết kế toàn hệ thống.* [Xem ảnh lớn](uml/images/t07_01.svg) · [Thiết kế và mã PlantUML trong T07](uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-01)
 
 `CartController` (chỉ `CUSTOMER`) chuyển thao tác sửa giỏ cho `CartService` và yêu cầu xác nhận mua hàng cho `SalesService`. Cả hai dịch vụ dùng `PricingPipelineFactory` (Decorator) và `PaymentProcessor` (Strategy). Khi xác nhận giao dịch, `SalesService` kiểm tra lại giá, khuyến mãi và dữ liệu thanh toán trước khi khóa tồn và lưu kết quả vào đơn.
 
@@ -471,11 +581,11 @@ Trong Hình 14 và 15, nhãn `<<Salespoint>>` ngay trên tên lớp, interface h
 
 #### 8.5.2. Miền nghiệp vụ, Salespoint, Decorator và Payment Strategy
 
-<a id="fig-15"></a>
+<a id="fig-16"></a>
 
 ![Quan hệ giữa các lớp nghiệp vụ, Salespoint, Decorator và Payment Strategy](uml/images/t07_02.png)
 
-*Hình 15. Quan hệ giữa các lớp nghiệp vụ, Salespoint, Decorator và Payment Strategy.* [Xem ảnh lớn](uml/images/t07_02.svg) · [Thiết kế và mã PlantUML trong T07](uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-02)
+*Hình 16. Quan hệ giữa các lớp nghiệp vụ, Salespoint, Decorator và Payment Strategy.* [Xem ảnh lớn](uml/images/t07_02.svg) · [Thiết kế và mã PlantUML trong T07](uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#t07-02)
 
 Trong thiết kế, `ShoppingCart` và `InventoryRecord` ở [Hình 2](#fig-2) tương ứng với `Cart` và `UniqueInventoryItem` của Salespoint. `BonsaiOrder` lưu bản chụp thông tin từng dòng hàng, các khoản giảm và bản chụp thanh toán an toàn tại thời điểm giao dịch. [Hình 8](#fig-8) mô tả Decorator tính giá và [Hình 9](#fig-9) mô tả Strategy thanh toán.
 
