@@ -12,9 +12,9 @@
 | **Đề tài** | Đề tài 25 — Quản lý cửa hàng sản phẩm chăm sóc cây cảnh (`OOSD-BonsaiCare`) |
 | **Phụ trách** | Vương |
 | **Task phụ thuộc đầu vào** | [`T03`](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) *(trọng tâm)*; đối chiếu hợp đồng nghiệp vụ & lớp với [`T01`](../requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md) và [`T02`](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md) |
-| **Sản phẩm đầu ra** | Component Diagram kiến trúc hệ thống (`NFR-05`); 02 cụm Sequence Diagram (`UC-AUT-01` gồm xác thực & kiểm soát phân quyền, `UC-ORD-01` tra cứu lịch sử/chi tiết đơn); bảng phân định trách nhiệm Salespoint `User Accounts`; bản tổng hợp **05 nội dung bắt buộc sử dụng Salespoint Framework (Mục 9)** |
+| **Sản phẩm đầu ra** | Component Diagram kiến trúc hệ thống (`NFR-05`); 03 cụm Sequence Diagram (`UC-AUT-01` gồm xác thực & kiểm soát phân quyền, `UC-AUT-02` đăng ký tài khoản khách hàng, `UC-ORD-01` tra cứu lịch sử/chi tiết đơn); bảng phân định trách nhiệm Salespoint `User Accounts`; bản tổng hợp **05 nội dung bắt buộc sử dụng Salespoint Framework (Mục 9)** |
 | **Ngày lập** | 20/12/2026 |
-| **Phiên bản** | 1.3 — Bổ sung `Payment Strategy Pipeline` (`service.payment`), thay `Cash.CASH` bằng `PaymentMethod`/`BonsaiPaymentMethod` và tách quyền `STAFF` không thanh toán (`D15`). |
+| **Phiên bản** | 1.4 — Bổ sung Sequence `UC-AUT-02` khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`), `Payment Strategy Pipeline` (`service.payment`), thay `Cash.CASH` bằng `PaymentMethod`/`BonsaiPaymentMethod` và tách quyền `STAFF` không thanh toán (`D15`). |
 | **Tài liệu tham chiếu** | - [Đề án quản lý bán hàng Salespoint](../project/do_an_quan_ly_ban_hang_salespoint.md) *(Mục 8.3, 9, 17, 18)*<br>- [Kế hoạch giai đoạn đầu](../project/ke_hoach_giai_doan_dau.md) *(Chi tiết `T06`, đầu mối `T07`, `T08`)*<br>- [SecurityConfig.java](../../src/main/java/com/oosd/bonsaicare/config/SecurityConfig.java) *(hiện trạng cấu hình)*<br>- [WebMvcConfig.java](../../src/main/java/com/oosd/bonsaicare/config/WebMvcConfig.java)<br>- [pom.xml](../../pom.xml) *(Java 25, Spring Boot 4.2.0, Salespoint 11.0.0)*<br>- [README.md](../../README.md) |
 
 ### 1.2. Ghi chú nhất quán giữa Hiện trạng (`Baseline`) và Kiến trúc mục tiêu (`Target Architecture`)
@@ -23,9 +23,9 @@ Toàn bộ các sơ đồ UML trong `T06` mô tả **kiến trúc mục tiêu** 
 
 - **Đã có nền tảng:** `BonsaicareApplication` (`@EnableSalespoint`), `SecurityConfig` (nạp `UserDetailsService` Salespoint, bật CSRF trừ `/h2-console/**`, `formLogin`, `logout`), `WebMvcConfig`, cấu hình `H2 file ./data/bonsaicare` + profile `mysql`, giao diện `index.html`, `auth/login.html`, `fragments/layout.html` và 02 smoke test nền.
 - **Khoảng cách sẽ hoàn thiện khi cài đặt (`GAP-01`..`GAP-09` đã phân tích tại [`T03` Mục 3.2.2](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md)):**
-  - Chưa có quy tắc URL theo vai trò (`MANAGER` / `STAFF` / `CUSTOMER`) và `@EnableMethodSecurity` / `@PreAuthorize` trong `SecurityConfig`.
-  - Chưa có `AuthenticationSuccessHandler` điều hướng theo vai trò, `AuthenticationFailureHandler` bắt `DisabledException` → `/login?disabled`, và `.logoutSuccessUrl("/login?logout")` (hiện tại `SecurityConfig.java:36` chuyển về `/`).
-  - Chưa có các `Controller`, `Service`, `Repository`, `DataInitializer`, `GlobalExceptionHandler`, trang lỗi `templates/error/403.html`, `404.html`, `500.html` và giới hạn `/h2-console/**` theo profile dev.
+  - Chưa có quy tắc URL theo vai trò (`MANAGER` / `STAFF` / `CUSTOMER`), quyền công khai `/register` kèm CSRF (`D16`) và `@EnableMethodSecurity` / `@PreAuthorize` trong `SecurityConfig`.
+  - Chưa có `AuthenticationSuccessHandler` điều hướng theo vai trò, `AuthenticationFailureHandler` bắt `DisabledException` → `/login?disabled`, `templates/auth/register.html` kèm banner `${param.registered}`, và `.logoutSuccessUrl("/login?logout")` (hiện tại `SecurityConfig.java:36` chuyển về `/`).
+  - Chưa có các `Controller`, `Service`, `Repository`, `DataInitializer`, `GlobalExceptionHandler` (gồm `DuplicateUsernameException`), trang lỗi `templates/error/403.html`, `404.html`, `500.html` và giới hạn `/h2-console/**` theo profile dev.
 
 ---
 
@@ -188,18 +188,18 @@ jpa --> db : <<JDBC>>
 | Tầng kiến trúc | Thành phần chính | Trách nhiệm cốt lõi | Quy tắc ranh giới (`NFR-05`) |
 | :--- | :--- | :--- | :--- |
 | **Client & View Layer** | `Web Browser`, `Thymeleaf + Bootstrap 5 Views` | Gửi HTTP request/form kèm token `_csrf`; kết xuất HTML tiếng Việt bằng **Bootstrap 5** (+ CSS tối thiểu `style.css`, `D13`), định dạng **`dd/MM/yyyy HH:mm:ss`**, thích ứng vai trò qua `sec:authorize`. | Tuyệt đối không chứa logic nghiệp vụ tính tiền/tồn kho; không tin tổng tiền hoặc trạng thái từ client (`BR-04`). |
-| **Security & Configuration** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` | Cấu hình `SecurityFilterChain`, `@EnableMethodSecurity`, CSRF, session timeout `30m`, handler đăng nhập/đăng xuất/lỗi `403`, ánh xạ tài nguyên tĩnh và seed lũy đẳng **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`), SP, voucher và `OrderThresholdPolicy` mặc định (`A-09`, `D2`, `D8`, `D14`, `D15`). | Đứng trước toàn bộ `Controller` theo nguyên tắc *deny-by-default*; không bỏ qua kiểm soát quyền với request giả mạo. |
-| **Web Controllers** | **`06 Controller`**: `AuthController`, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, chỉ `CUSTOMER` — `D12`, `D15`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler` | Nhận HTTP request, kiểm tra `@Valid` DTO, chuyển hướng PRG (`302 → GET /orders/{orderId}` sau checkout) và chuyển đổi ngoại lệ thành trang lỗi tiếng Việt `403`/`404`/`500`. | Mỏng (thin controller): **0** logic tính giá, thanh toán, trừ tồn kho hay lọc quyền sở hữu từng đơn bên trong Controller. |
-| **Business Services** | **`07 Service`**: `AccountService`, `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService`, cùng **`Pricing Decorator Pipeline`** (`service.pricing`) và **`Payment Strategy Pipeline`** (`service.payment`) | Trung tâm toàn bộ quy tắc nghiệp vụ (`BR-01`..`BR-10`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR01`..`06`), kiểm tra sở hữu từng đơn cho `CUSTOMER` (`A-07`), khóa `PESSIMISTIC_WRITE`, thực thi chuỗi **Decorator** và **Strategy Pattern**. | Chạy với **`spring.jpa.open-in-view: false`** (`D13`); ánh xạ DTO đầy đủ bên trong `@Transactional(readOnly = true)`. |
+| **Security & Configuration** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` | Cấu hình `SecurityFilterChain` (cho phép công khai `/register` có CSRF — `D16`), `@EnableMethodSecurity`, CSRF, session timeout `30m`, handler đăng nhập/đăng xuất/lỗi `403`, ánh xạ tài nguyên tĩnh và seed lũy đẳng **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`), SP, voucher và `OrderThresholdPolicy` mặc định (`A-09`, `D2`, `D8`, `D14`, `D15`). | Đứng trước toàn bộ `Controller` theo nguyên tắc *deny-by-default*; không bỏ qua kiểm soát quyền với request giả mạo. |
+| **Web Controllers** | **`06 Controller`**: `AuthController` *(gồm `GET`/`POST /register` — `D16`)*, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, chỉ `CUSTOMER` — `D12`, `D15`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler` | Nhận HTTP request, kiểm tra `@Valid` DTO (`CustomerRegistrationRequest`, ...), chuyển hướng PRG (`302 → /login?registered`, `302 → GET /orders/{orderId}`) và chuyển đổi ngoại lệ thành trang lỗi tiếng Việt `400`/`403`/`404`/`500`. | Mỏng (thin controller): **0** logic tính giá, thanh toán, trừ tồn kho hay lọc quyền sở hữu từng đơn bên trong Controller. |
+| **Business Services** | **`07 Service`**: `AccountService` *(gồm `registerCustomer` — `D16`)*, `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService`, cùng **`Pricing Decorator Pipeline`** (`service.pricing`) và **`Payment Strategy Pipeline`** (`service.payment`) | Trung tâm toàn bộ quy tắc nghiệp vụ (`BR-01`..`BR-10`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR01`..`06`), gán cứng vai trò `CUSTOMER` khi tự đăng ký, kiểm tra sở hữu từng đơn cho `CUSTOMER` (`A-07`), khóa `PESSIMISTIC_WRITE`, thực thi chuỗi **Decorator** và **Strategy Pattern**. | Chạy với **`spring.jpa.open-in-view: false`** (`D13`); ánh xạ DTO đầy đủ bên trong `@Transactional(readOnly = true)`. |
 | **Custom Repositories** | **`04 Repository`**: `BonsaiCatalog`, `StockReceiptRepository`, `VoucherRepository`, **`OrderThresholdPolicyRepository`** (`D8`) | `BonsaiCatalog` mở rộng Salespoint `Catalog<BonsaiProduct>`; `StockReceiptRepository` (`existsByProduct`), `VoucherRepository` và `OrderThresholdPolicyRepository` lưu trữ thực thể miền *(không tạo `BonsaiOrderRepository`, `D12`)*. | Không truy cập trực tiếp từ `Controller` hay `View`. |
 | **Salespoint Framework 11.0.0** | `Catalog Module`, `Inventory Module`, `Orders Module`, `User Accounts Module`, `BusinessTime` | Cung cấp các cơ chế nền tảng đã kiểm chứng của framework; giao tiếp `Orders` → `Inventory` thông qua sự kiện miền (`OrderEvents.OrderCompleted` / `InventoryListeners.InventoryOrderEventListener`). | Tái sử dụng trực tiếp, không tự xây dựng lại. |
 | **Persistence Layer** | `Spring Data JPA / Hibernate`, `H2 File / MySQL` | Ánh xạ ORM và lưu trữ bền vững dữ liệu (`./data/bonsaicare` mặc định hoặc MySQL qua profile `mysql`). | Toàn bộ dữ liệu bảo toàn qua các lần khởi động lại (`A-09`, `NFR-04`). |
 
 ---
 
-## 3. Sequence Diagrams — Xác thực & Kiểm soát phân quyền (`UC-AUT-01`)
+## 3. Sequence Diagrams — Xác thực, Đăng ký khách hàng & Kiểm soát phân quyền (`UC-AUT-01`, `UC-AUT-02`)
 
-Luồng `UC-AUT-01` được tách thành **02 sơ đồ tuần tự** để đảm bảo độ rõ ràng khi xuất PDF (Mục 11) mà vẫn thể hiện trọn vẹn từng nhánh lỗi và lớp kiểm soát máy chủ.
+Cụm `UC-AUT-01` và `UC-AUT-02` được tách thành **03 sơ đồ tuần tự** để đảm bảo độ rõ ràng khi xuất PDF (Mục 11) mà vẫn thể hiện trọn vẹn từng nhánh lỗi và lớp kiểm soát máy chủ.
 
 ### 3.1. Sơ đồ 2a — Đăng nhập & Phân nhánh kết quả xác thực (`UC-AUT-01`)
 
@@ -355,17 +355,106 @@ deactivate sec
 > - Tương tự, **`STAFF`, `MANAGER` thuần hoặc `MANAGER + STAFF`** gọi `POST /cart/items` hoặc `POST /sales/checkout` (do **`CartController`** phụ trách — chỉ `hasRole('CUSTOMER')`, `D12`, `D15`), hay `STAFF` hoặc `CUSTOMER` gọi `POST /vouchers/threshold` (`D8`), đều bị chặn **`403 Forbidden`**; riêng `STAFF` hoặc `CUSTOMER` truy cập trực tiếp `GET /catalog/{inactiveId}` trả **`404 Not Found`** (`D6`).
 > - Tương tự, `DisabledException` ở Sơ đồ 2a được bắt bởi `AuthenticationFailureHandler` tùy chỉnh (`GAP-06` ở `T03`), còn đăng xuất `POST /logout` (có `_csrf`) chuyển hướng về `/login?logout` để tái sử dụng banner `${param.logout}` đã có trong `templates/auth/login.html`.
 
+### 3.3. Sơ đồ 2c — Đăng ký tài khoản khách hàng (`UC-AUT-02` / `D16`)
+
+Sơ đồ mô tả luồng khách hàng mới tự đăng ký tài khoản tại `/register`: kiểm tra trạng thái chưa đăng nhập, token CSRF, xác thực dữ liệu `CustomerRegistrationRequest`, kiểm tra trùng `username` (chuẩn hóa chữ thường, kể cả trùng đồng thời), băm mật khẩu BCrypt và gán cứng duy nhất vai trò `CUSTOMER` qua Salespoint `UserAccountManagement` trước khi chuyển hướng PRG `/login?registered`.
+
+<a id="t06-04"></a>
+
+![Đăng ký tài khoản khách hàng](images/t06_04.png)
+
+[Xem PNG gốc](images/t06_04.png) · [Phóng to bản SVG](images/t06_04.svg)
+
+<details>
+<summary>Xem mã PlantUML</summary>
+
+```plantuml
+@startuml
+title UC-AUT-02 Customer Account Registration Flow
+
+skinparam shadowing false
+autonumber
+
+actor "Guest" as guest
+participant ":SecurityFilterChain" as sec
+participant ":AuthController" as auth
+participant ":AccountService" as acc
+participant ":UserAccountManagement" as uam
+
+guest -> sec : GET /register
+activate sec
+sec -> auth : registerPage()
+activate auth
+alt already authenticated
+    auth --> guest : 302 Redirect (role home)
+else not authenticated
+    auth --> guest : 200 OK (auth/register.html with _csrf)
+end
+deactivate auth
+deactivate sec
+
+guest -> sec : POST /register (registrationForm, _csrf)
+activate sec
+
+alt CSRF token missing or invalid
+    sec --> guest : 403 Forbidden (error/403.html)
+else CSRF token valid
+    sec -> auth : register(CustomerRegistrationRequest)
+    activate auth
+    alt already authenticated
+        auth --> guest : 302 Redirect (role home)
+    else DTO validation failed or password mismatch
+        auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
+    else DTO valid
+        auth -> acc : registerCustomer(request)
+        activate acc
+        acc -> uam : findByUsername(normalizedUsername)
+        activate uam
+        uam --> acc : Optional<UserAccount>
+        deactivate uam
+        alt username already exists
+            acc --> auth : throw DuplicateUsernameException
+            auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
+        else username available
+            acc -> uam : create(normalizedUsername, rawPassword, normalizedEmail, Role.CUSTOMER)
+            activate uam
+            uam --> acc : UserAccount
+            deactivate uam
+            acc -> uam : save(account with firstname, lastname, enabled=true)
+            activate uam
+            alt concurrent duplicate constraint violated
+                uam --> acc : throw DataIntegrityViolationException
+                acc --> auth : throw DuplicateUsernameException
+                auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
+            else persisted cleanly
+                uam --> acc : UserAccount
+                acc --> auth : UserAccount
+                auth --> guest : 302 Redirect /login?registered
+            end
+            deactivate uam
+        end
+        deactivate acc
+    end
+    deactivate auth
+end
+deactivate sec
+
+@enduml
+```
+
+</details>
+
 ---
 
 ## 4. Sequence Diagram — Tra cứu lịch sử & chi tiết đơn hàng theo vai trò (`UC-ORD-01`)
 
 Sơ đồ dưới đây mô tả đầy đủ hai luồng con của `FR-12`: **(1) Xem danh sách lịch sử đơn hàng** (`MANAGER` và `STAFF` xem toàn cửa hàng chỉ đọc; `CUSTOMER` chỉ xem đơn mình lập — `D15`) và **(2) Xem chi tiết từng đơn hàng** (kiểm tra sở hữu đối với `CUSTOMER` theo `A-07`, trả `404` nếu không tồn tại, trả `403` nếu `CUSTOMER` xem đơn của khách khác, hoặc dựng DTO chi tiết từ `OrderItemSnapshot`, `ChargeLine` âm, `appliedVoucherSnapshot`, bản chụp thanh toán an toàn và cờ trạng thái `ACTIVE`/`INACTIVE` chỉ đọc).
 
-<a id="t06-04"></a>
+<a id="t06-05"></a>
 
-![Tra cứu lịch sử và chi tiết đơn hàng theo vai trò](images/t06_04.png)
+![Tra cứu lịch sử và chi tiết đơn hàng theo vai trò](images/t06_05.png)
 
-[Xem PNG gốc](images/t06_04.png) · [Phóng to bản SVG](images/t06_04.svg)
+[Xem PNG gốc](images/t06_05.png) · [Phóng to bản SVG](images/t06_05.svg)
 
 <details>
 <summary>Xem mã PlantUML</summary>
@@ -471,8 +560,8 @@ end
 | Hạng mục | Salespoint 11.0.0 `User Accounts` cung cấp | Nhóm tự thiết kế & phát triển | Lý do không tự xây dựng lại framework |
 | :--- | :--- | :--- | :--- |
 | **Thực thể & vai trò** | `UserAccount` (`id`, `username`, `password`, `firstname`, `lastname`, `email`, `enabled`, `roles`, `hasRole`, `add`, `remove`); `Role` (`Role.of("MANAGER")`, `Role.of("STAFF")`, `Role.of("CUSTOMER")`, `toAuthority()` tự thêm tiền tố `ROLE_`). | Quy ước 03 vai trò nghiệp vụ `MANAGER` (`ACT-01`) cùng `STAFF` (`ACT-02`) và `CUSTOMER` (`ACT-03`) kèm nguyên tắc phân tách nhiệm vụ (`MANAGER` không mặc định có quyền `STAFF`). | `UserAccount` và `Role` đã tích hợp chặt chẽ với JPA và Spring Security `GrantedAuthority`. |
-| **Lưu trữ & mã hóa mật khẩu** | `Password.UnencryptedPassword.of(String)`, `Password.EncryptedPassword`, `UserAccountManagement` (`create`, `get`, `save`, `enable`, `disable`, `changePassword`, `findByUsername`, `findAll`, `findEnabled`, `findDisabled`, `delete`). | `AccountService` (bọc các thao tác lookup/tạo tài khoản an toàn, lấy tài khoản hiện tại) và `DataInitializer` (seed lũy đẳng qua biến môi trường, không lưu mật khẩu thật vào Git). | Tránh rủi ro tự cài băm mật khẩu hoặc quản lý bảng người dùng kém an toàn. |
-| **Xác thực & tích hợp web** | `AuthenticationManagement` (`getCurrentUser`, `matches`, `updateAuthentication`, `getCurrentlyLoggedInUserAccounts`), `UserDetailsService` tích hợp Spring Security, annotation `@LoggedIn` (`LoggedInUserAccountArgumentResolver`). | `SecurityConfig` (`SecurityFilterChain`, URL rules `BR-09`, `@EnableMethodSecurity`, CSRF, session timeout, `AuthenticationSuccessHandler`, `AuthenticationFailureHandler` cho `DisabledException`), `WebMvcConfig`, `AuthController`, `GlobalExceptionHandler`, các view Thymeleaf (`auth/login.html`, `error/403.html`, `404.html`, `500.html`). | Tận dụng hoàn toàn cơ chế xác thực, băm BCrypt và phiên làm việc chuẩn của Spring Security + Salespoint. |
+| **Lưu trữ & mã hóa mật khẩu** | `Password.UnencryptedPassword.of(String)`, `Password.EncryptedPassword`, `UserAccountManagement` (`create(..., Role...)`, `create(..., email, Role...)`, `get`, `save`, `enable`, `disable`, `changePassword`, `findByUsername`, `findAll`, `findEnabled`, `findDisabled`, `delete`). | `AccountService` (bọc các thao tác lookup/tạo tài khoản an toàn, `registerCustomer` gán cứng `CUSTOMER` theo `D16`, lấy tài khoản hiện tại), `CustomerRegistrationRequest`, `DuplicateUsernameException` và `DataInitializer` (seed lũy đẳng qua biến môi trường, không lưu mật khẩu thật vào Git). | Tránh rủi ro tự cài băm mật khẩu hoặc quản lý bảng người dùng kém an toàn. |
+| **Xác thực & tích hợp web** | `AuthenticationManagement` (`getCurrentUser`, `matches`, `updateAuthentication`, `getCurrentlyLoggedInUserAccounts`), `UserDetailsService` tích hợp Spring Security, annotation `@LoggedIn` (`LoggedInUserAccountArgumentResolver`). | `SecurityConfig` (`SecurityFilterChain`, `/register` công khai kèm CSRF, URL rules `BR-09`, `@EnableMethodSecurity`, CSRF, session timeout, `AuthenticationSuccessHandler`, `AuthenticationFailureHandler` cho `DisabledException`), `WebMvcConfig`, `AuthController`, `GlobalExceptionHandler`, các view Thymeleaf (`auth/login.html`, `auth/register.html`, `error/403.html`, `404.html`, `500.html`). | Tận dụng hoàn toàn cơ chế xác thực, băm BCrypt và phiên làm việc chuẩn của Spring Security + Salespoint. |
 
 ---
 
@@ -497,8 +586,8 @@ Phần này hợp nhất cả 04 phân hệ (`Catalog` từ [`T01`](../requireme
 | Nhóm lớp (Package dự kiến) | Danh sách lớp chuẩn (Canonical Registry) | Trách nhiệm chính |
 | :--- | :--- | :--- |
 | **Cấu hình & Khởi tạo (`config`)** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` | Cấu hình phân quyền 03 lớp (`BR-09`), CSRF, handler đăng nhập/đăng xuất/lỗi `403`, view tĩnh và seed lũy đẳng **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`), SP, voucher và `OrderThresholdPolicy` mặc định (`A-09`, `D2`, `D8`, `D14`, `D15`). |
-| **Điều phối Web (`controller`, `exception`)** | **`06 Controller`**: `AuthController`, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, chỉ `CUSTOMER` — `D12`, `D15`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler` và **`InvalidPaymentException`** | Nhận request, validate DTO, chuyển hướng PRG (`302 → /orders/{orderId}`) và xử lý lỗi nghiệp vụ (`PriceChangedException`, `InvalidPaymentException`, v.v.)/`403`/`404`/`500` bằng tiếng Việt. |
-| **Dịch vụ nghiệp vụ (`service`)** | **`07 Service`**: `AccountService`, `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService` | Thực thi toàn bộ quy tắc nghiệp vụ (`BR-01`..`BR-10`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR*`), kiểm tra quyền đơn cho `CUSTOMER` (`A-07`) và khóa `PESSIMISTIC_WRITE` cho cả nhập kho & checkout. |
+| **Điều phối Web (`controller`, `exception`, `dto`)** | **`06 Controller`**: `AuthController` *(gồm `/register` — `D16`)*, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, chỉ `CUSTOMER` — `D12`, `D15`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler`, **`InvalidPaymentException`**, **`DuplicateUsernameException`** và **`CustomerRegistrationRequest`** | Nhận request, validate DTO, chuyển hướng PRG (`302 → /login?registered`, `302 → /orders/{orderId}`) và xử lý lỗi nghiệp vụ (`DuplicateUsernameException`, `PriceChangedException`, `InvalidPaymentException`, v.v.)/`403`/`404`/`500` bằng tiếng Việt. |
+| **Dịch vụ nghiệp vụ (`service`)** | **`07 Service`**: `AccountService` *(gồm `registerCustomer` — `D16`)*, `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService` | Thực thi toàn bộ quy tắc nghiệp vụ (`BR-01`..`BR-10`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR*`), kiểm tra quyền đơn cho `CUSTOMER` (`A-07`) và khóa `PESSIMISTIC_WRITE` cho cả nhập kho & checkout. |
 | **Cụm Decorator Pattern (`service.pricing`)** | `PriceCalculator`, `BaseOrderPriceCalculator`, `PricingDecorator`, `PercentageVoucherDecorator`, `FixedAmountVoucherDecorator`, `OrderThresholdDiscountDecorator`, `PricingPipelineFactory`, `PricingContext`, `PriceBreakdown`, `AppliedDiscount` | Tính tiền nhiều tầng linh hoạt (`EX-05`): giá gốc → tối đa `01` voucher (`PERCENTAGE` `1..99%` có trần hoặc `FIXED_AMOUNT`) → tối đa `01` ưu đãi tự động `OrderThresholdPolicy` đọc từ DB (bỏ dòng `0 đ`). |
 | **Cụm Strategy Pattern (`service.payment`, `D15`)** | `PaymentProcessor`, `PaymentStrategy`, `CodPaymentStrategy`, `CreditCardPaymentStrategy`, `BankTransferQrPaymentStrategy`, `PayLaterPaymentStrategy`, `PaymentRequest`, `PaymentExecutionResult`, `QrPaymentPreview` | Kiểm tra đầu vào đặc thù, che số thẻ (không lưu full card/CVV), đối chiếu mã phiên QR, kiểm tra hạn mức trả sau `5.000.000 VND`, tạo `BonsaiPaymentMethod` và `PaymentExecutionResult`. |
 | **Mô hình miền & Enum (`model`)** | `BonsaiProduct`, `StockReceipt` (`receiptNumber`), `Voucher`, `OrderThresholdPolicy`, `BonsaiOrder` (`orderCode`), `BonsaiPaymentMethod`, `OrderItemSnapshot` (`@Embeddable`), `ProductCategory`, `SaleUnit`, `ProductStatus`, `ExpiryStatus`, `PlantType`, `CarePurpose`, `DiscountType`, **`PaymentMethodType`**, **`PaymentStatus`** | Mô hình hóa thuộc tính đặc thù sản phẩm cây cảnh, phiếu nhập `append-only`, cấu hình voucher & ưu đãi ngưỡng DB, và bản chụp bất biến đơn hàng/dòng hàng/thanh toán. |
@@ -546,13 +635,13 @@ Hệ thống sử dụng **04 cơ chế tích hợp chuẩn OOP**, không ép m�
 
 ### 7.1. Bàn giao cho `T07` và `T08`
 
-- **Đã đồng bộ qua `/grill-me` và `D15` (20/12/2026):** Đã chốt gộp `POST /sales/checkout` vào `CartController` (06 Controller, chỉ `CUSTOMER`), bổ sung `OrderThresholdPolicy` + `OrderThresholdPolicyRepository` (04 Repository), bổ sung cụm **Strategy Pattern (`service.payment`)** cho 04 phương thức thanh toán mô phỏng, dùng `Bootstrap 5`, `spring.jpa.open-in-view: false`, múi giờ **`UTC+7` (`Asia/Ho_Chi_Minh`)** và định dạng **`dd/MM/yyyy HH:mm:ss`**.
+- **Đã đồng bộ qua `/grill-me`, `D15` và `D16` (20/12/2026):** Đã bổ sung luồng khách hàng tự đăng ký tài khoản `CUSTOMER` (`UC-AUT-02`, `GET`/`POST /register`, `CustomerRegistrationRequest`, `DuplicateUsernameException`, `auth/register.html`), giữ gộp `POST /sales/checkout` vào `CartController` (06 Controller, chỉ `CUSTOMER`), `OrderThresholdPolicy` + `OrderThresholdPolicyRepository` (04 Repository), cụm **Strategy Pattern (`service.payment`)** cho 04 phương thức thanh toán mô phỏng, dùng `Bootstrap 5`, `spring.jpa.open-in-view: false`, múi giờ **`UTC+7` (`Asia/Ho_Chi_Minh`)** và định dạng **`dd/MM/yyyy HH:mm:ss`**.
 
 ### 7.2. Bảng kiểm tra Tiêu chí chấp nhận (`T06`)
 
 | STT | Tiêu chí chấp nhận trong Kế hoạch `T06` (`ke_hoach_giai_doan_dau.md`) | Vị trí đáp ứng trong tài liệu | Trạng thái |
 | :---: | :--- | :--- | :---: |
-| 1 | Cả các sơ đồ **PlantUML** (Component Diagram & Sequence Phân quyền / Tra cứu đơn) viết hoàn toàn bằng tiếng Anh, tuân thủ UML 2.5, **không có `note`**, biên dịch sạch không lỗi cú pháp (`exit code 0`) | Mục 2 (1 sơ đồ), Mục 3 (2 sơ đồ `2a`/`2b`), Mục 4 (1 sơ đồ) — đã kiểm tra tự động `plantuml.jar -checkonly` | Đạt |
+| 1 | Cả các sơ đồ **PlantUML** (Component Diagram & Sequence Phân quyền / Đăng ký / Tra cứu đơn) viết hoàn toàn bằng tiếng Anh, tuân thủ UML 2.5, **không có `note`**, biên dịch sạch không lỗi cú pháp (`exit code 0`) | Mục 2 (1 sơ đồ), Mục 3 (3 sơ đồ `2a`/`2b`/`2c`), Mục 4 (1 sơ đồ) — đã kiểm tra tự động `plantuml.jar -checkonly` | Đạt |
 | 2 | Component Diagram thể hiện rõ sự phân tách trách nhiệm giữa các tầng (`NFR-05`) và ranh giới rõ ràng với 04 mô-đun Salespoint (`Catalog`, `Inventory`, `Orders`, `User Accounts`) + `BusinessTime` | Mục 2 & Mục 2.1 | Đạt |
-| 3 | Sequence Diagram thể hiện đầy đủ luồng đăng nhập/chặn truy cập trái quyền phía máy chủ (`403 Forbidden`) và luồng tra cứu lịch sử/chi tiết đơn hàng theo vai trò (`MANAGER`, `STAFF`, `CUSTOMER`, `A-07`, `403`/`404`) | Mục 3.1, Mục 3.2 & Mục 4 | Đạt |
+| 3 | Sequence Diagram thể hiện đầy đủ luồng đăng nhập/chặn truy cập trái quyền phía máy chủ (`403 Forbidden`), luồng đăng ký khách hàng (`UC-AUT-02`, `D16`) và luồng tra cứu lịch sử/chi tiết đơn hàng theo vai trò (`MANAGER`, `STAFF`, `CUSTOMER`, `A-07`, `403`/`404`) | Mục 3.1, Mục 3.2, Mục 3.3 & Mục 4 | Đạt |
 | 4 | Phân định rõ trách nhiệm Salespoint `User Accounts` và bản tổng hợp trả lời đầy đủ **05 yêu cầu của Mục 9**, khẳng định không xây dựng lại mô-đun nền tảng Salespoint đã cung cấp | Mục 5 & Mục 6 (`6.1`–`6.5`) | Đạt |

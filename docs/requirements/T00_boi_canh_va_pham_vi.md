@@ -3,16 +3,16 @@
 **Đề tài 25:** Quản lý cửa hàng sản phẩm chăm sóc cây cảnh  
 **Tên hệ thống:** BonsaiCare (OOSD-BonsaiCare)  
 **Ngày soạn:** 13/12/2026 *(cập nhật thống nhất khách hàng qua `/grill-me` và `D15`: 20/12/2026)*  
-**Phiên bản:** 2.2 — Bổ sung 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER`) và tách vai trò `STAFF` không thanh toán (`D15`).
+**Phiên bản:** 2.3 — Bổ sung yêu cầu khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`), 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`D15`) và tách vai trò `STAFF` không thanh toán.
 **Ticket:** https://bonsaicare.atlassian.net/browse/TASK-1
 
-Phạm vi gồm `FR-01`–`FR-12`, hai mở rộng `EX-04`, `EX-05`, tác nhân khách hàng mua hàng (`D14`) và 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`D15`). Xem [SRS](../SRS_BonsaiCare.md) và [nhật ký quyết định](../reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md).
+Phạm vi gồm `FR-01`–`FR-12`, hai mở rộng `EX-04`, `EX-05`, tác nhân khách hàng mua hàng (`D14`), 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`D15`) và chức năng khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`). Xem [SRS](../SRS_BonsaiCare.md) và [nhật ký quyết định](../reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md).
 
 ## 1. Bối cảnh và mục tiêu
 
 ### 1.1. Bối cảnh kinh doanh
 
-BonsaiCare phục vụ một cửa hàng bán phân bón, đất trồng, bình tưới và dụng cụ cắt tỉa. Khách hàng tự mua trên ứng dụng bằng tài khoản được cấp và chọn 01 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau`). Nhân viên bán hàng tra cứu danh mục để tư vấn và theo dõi toàn bộ đơn hàng ở chế độ chỉ đọc (`D15`).
+BonsaiCare phục vụ một cửa hàng bán phân bón, đất trồng, bình tưới và dụng cụ cắt tỉa. Khách hàng tự mua trên ứng dụng bằng tài khoản tự đăng ký (`D16`) hoặc tài khoản mẫu được cấp sẵn và chọn 01 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau`). Nhân viên bán hàng tra cứu danh mục để tư vấn và theo dõi toàn bộ đơn hàng ở chế độ chỉ đọc (`D15`).
 
 **Bối cảnh hiện trạng giả định:** cửa hàng quản lý danh mục và số lượng hàng bằng sổ hoặc bảng tính; nhân viên tra cứu giá, kiểm tra số lượng và ghi giao dịch bằng thao tác rời rạc. Cách làm này có thể gây chậm tra cứu, nhầm giá hoặc số lượng, khó đối chiếu tồn kho và khó tìm lại lịch sử bán hàng. Đây là tình huống mô phỏng phục vụ đồ án, không phải kết quả khảo sát một cửa hàng có thật.
 
@@ -43,9 +43,9 @@ Các ví dụ trên là dữ liệu đề xuất, không phải danh mục đã 
 |---|---|---|---|
 | ACT-01 | Quản lý cửa hàng | Đăng nhập/đăng xuất; xem, tìm, lọc, thêm, sửa, ngừng kinh doanh/mở bán lại sản phẩm; xem kho, nhập thêm hàng; quản lý CRUD Voucher & cấu hình `OrderThresholdPolicy`; tra cứu đơn toàn cửa hàng | **Không** có quyền lập giỏ hàng/áp voucher thanh toán/xác nhận mua hàng (`403 Forbidden`), kể cả tài khoản kiêm `MANAGER + STAFF` (`D15`). Mọi thao tác quản lý được kiểm tra quyền tại máy chủ |
 | ACT-02 | Nhân viên bán hàng | Đăng nhập/đăng xuất; xem/tìm/lọc sản phẩm đang kinh doanh (`/catalog`, chỉ đọc — loại cây, mục đích, nhóm hàng) và xem số lượng tồn để tư vấn; tra cứu **toàn bộ** lịch sử và chi tiết đơn hàng (`/orders`, chỉ đọc) để theo dõi và hỗ trợ khách | **Không** sử dụng giỏ hàng, không áp voucher, không thanh toán (`403 Forbidden` tại `/cart/**` và `POST /sales/checkout` — `D15`); không sửa danh mục, giá, tồn kho, voucher hoặc thực hiện chức năng quản lý |
-| ACT-03 | Khách hàng (`CUSTOMER`) | Đăng nhập, tìm và lọc sản phẩm đang kinh doanh, xem tồn, thêm hàng, sửa số lượng, xóa dòng, áp hoặc gỡ voucher, chọn 1 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau`), xác nhận mua hàng, xem lại đơn của mình, đăng xuất | Không truy cập chức năng quản trị hay xem đơn do khách hàng khác lập (`A-07`, `403 Forbidden`) |
+| ACT-03 | Khách hàng (`CUSTOMER`) | Tự đăng ký tài khoản `CUSTOMER` tại `/register` (`UC-AUT-02`, `D16`), đăng nhập, tìm và lọc sản phẩm đang kinh doanh, xem tồn, thêm hàng, sửa số lượng, xóa dòng, áp hoặc gỡ voucher, chọn 1 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau`), xác nhận mua hàng, xem lại đơn của mình, đăng xuất | Chỉ được tự đăng ký vai trò `CUSTOMER` (không tự cấp `MANAGER`/`STAFF`). Không truy cập chức năng quản trị hay xem đơn do khách hàng khác lập (`A-07`, `403 Forbidden`) |
 
-Theo `D14` và `D15`, `DataInitializer` khởi tạo **05 tài khoản**: một quản lý (`MANAGER`, trang đích `/products`), một nhân viên (`STAFF`, trang đích `/catalog`), một tài khoản kiêm `MANAGER + STAFF` (trang đích `/`) và **hai khách hàng** (`customer1`, `customer2`, vai trò `CUSTOMER`, trang đích `/catalog` — phục vụ kiểm thử cô lập `A-07` và bán đồng thời `BR-06`). Giỏ và voucher gắn với phiên đăng nhập. Hệ thống không hỗ trợ tự đăng ký hoặc quản trị tài khoản qua giao diện.
+Theo `D14` và `D15`, `DataInitializer` khởi tạo **05 tài khoản**: một quản lý (`MANAGER`, trang đích `/products`), một nhân viên (`STAFF`, trang đích `/catalog`), một tài khoản kiêm `MANAGER + STAFF` (trang đích `/`) và **hai khách hàng** (`customer1`, `customer2`, vai trò `CUSTOMER`, trang đích `/catalog` — phục vụ kiểm thử cô lập `A-07` và bán đồng thời `BR-06`). Giỏ và voucher gắn với phiên đăng nhập. Khách hàng có thể tự đăng ký tài khoản `CUSTOMER` trên giao diện (`/register`); hệ thống vẫn không hỗ trợ tự đăng ký vai trò nội bộ, xác thực/khôi phục mật khẩu qua email hay quản trị tài khoản qua giao diện (`/users/**`).
 
 Salespoint, cơ sở dữ liệu và cơ chế thanh toán mô phỏng là thành phần kỹ thuật nội bộ, không được liệt kê như người dùng nghiệp vụ. Nhà cung cấp và đơn vị vận chuyển không tương tác trực tiếp trong phạm vi này.
 
@@ -57,7 +57,7 @@ Giữ mã FR của mô tả đồ án để truy vết xuyên suốt tài liệu
 
 | Mã | Chức năng | Kết quả cần có |
 |---|---|---|
-| FR-01 | Đăng nhập, đăng xuất | Xác thực người dùng và kết thúc phiên truy cập |
+| FR-01 | Đăng ký khách hàng, đăng nhập, đăng xuất | Cho phép khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`), xác thực người dùng và kết thúc phiên truy cập |
 | FR-02 | Phân quyền | Quản lý, nhân viên và khách hàng. Máy chủ từ chối thao tác trái quyền |
 | FR-03 | Xem và tìm kiếm sản phẩm | Tra cứu danh mục theo mã hoặc tên |
 | FR-04 | Quản lý thông tin sản phẩm | Thêm/sửa/ngừng kinh doanh; bảo toàn dữ liệu đơn hàng cũ |
@@ -98,7 +98,7 @@ Giữ mã FR của mô tả đồ án để truy vết xuyên suốt tài liệu
 
 ### 3.4. Giới hạn phạm vi
 
-Không đưa vào phạm vi triển khai hiện tại: thanh toán trực tuyến thật, kết nối cổng ngân hàng/thẻ/ví điện tử thật, dịch vụ vận chuyển/giao hàng thật (thông tin người nhận/địa chỉ ở `COD`, mã QR ở `BANK_TRANSFER_QR`, thẻ tín dụng và hạn mức `PAY_LATER` đều chỉ ở mức mô phỏng mock — `D15`), nhiều chi nhánh, ứng dụng di động riêng, microservices, kế toán đầy đủ, mua hàng/nhà cung cấp phức tạp, đồng bộ hệ thống ngoài. Không triển khai chương trình tích điểm, quản lý lô/FEFO, báo cáo doanh thu, cảnh báo kho hoặc các mở rộng khác ngoài EX-04 và EX-05 trong bản đề xuất này.
+Không đưa vào phạm vi triển khai hiện tại: thanh toán trực tuyến thật, kết nối cổng ngân hàng/thẻ/ví điện tử thật, dịch vụ vận chuyển/giao hàng thật (thông tin người nhận/địa chỉ ở `COD`, mã QR ở `BANK_TRANSFER_QR`, thẻ tín dụng và hạn mức `PAY_LATER` đều chỉ ở mức mô phỏng mock — `D15`), nhiều chi nhánh, ứng dụng di động riêng, microservices, kế toán đầy đủ, mua hàng/nhà cung cấp phức tạp, đồng bộ hệ thống ngoài. Về tài khoản, **không** hỗ trợ tự đăng ký vai trò nội bộ (`MANAGER`/`STAFF`), xác thực email/OTP thật, quên/đặt lại mật khẩu qua email, đăng nhập mạng xã hội (OAuth2), chỉnh sửa hồ sơ/đổi mật khẩu trên web hay quản trị tài khoản qua giao diện (`/users/**`, `D1`); khách hàng chỉ được tự đăng ký tài khoản `CUSTOMER` tại `/register` (`D16`). Không triển khai chương trình tích điểm, quản lý lô/FEFO, báo cáo doanh thu, cảnh báo kho hoặc các mở rộng khác ngoài EX-04 và EX-05 trong bản đề xuất này.
 
 Các giới hạn trên không loại bỏ FR-01–FR-12. Việc nhập thêm hàng đơn giản vẫn phải làm và có thông tin đối chiếu; việc lưu lịch sử nhập bắt buộc không đồng nghĩa triển khai mô-đun audit tổng quát EX-08. Thuộc tính hạn sử dụng vẫn phải được mô hình hóa dù không triển khai quản lý nhiều lô.
 
@@ -116,7 +116,7 @@ Các giới hạn trên không loại bỏ FR-01–FR-12. Việc nhập thêm h�
 | A-06 | Sản phẩm có hạn dùng mà hết hạn không được bán (`D13`) | Ngày hết hạn là ngày cuối được bán theo **`UTC+7` (`Asia/Ho_Chi_Minh`)** — thiết lập cố định khi khởi động ứng dụng; hiển thị ngày `dd/MM/yyyy` và ngày giờ `dd/MM/yyyy HH:mm:ss` |
 | A-07 | Khách hàng (`CUSTOMER`) chỉ xem đơn do chính mình lập; Quản lý (`MANAGER`) và Nhân viên (`STAFF`) xem toàn bộ đơn hàng chỉ đọc (`D2`, `D14`, `D15`) | Lọc danh sách và kiểm tra tài khoản trên từng đơn đối với `CUSTOMER`. Trả `403` nếu khách xem đơn của khách khác |
 | A-08 | Thanh toán mô phỏng 04 phương thức (`COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER` — Strategy Pattern) có kết quả thành công/thất bại (`D9`, `D15`) | Không kết nối ngân hàng/cổng thẻ thật. Chỉ lưu 4 số cuối thẻ, không lưu CVV. Khi giả lập thất bại, lưu đơn `CANCELED` (`paymentStatus = FAILED`) kèm `cancelReason` (trong cùng transaction bằng `orderManagement.cancelOrder`, tồn ròng `= 0`), giữ nguyên `Cart` |
-| A-09 | Dữ liệu được lưu bền vững và có bộ mẫu demo (`D2`, `D8`, `D14`, `D15`) | Seed lũy đẳng **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`), sản phẩm mẫu, voucher mẫu và `OrderThresholdPolicy` mặc định (`500.000 đ` giảm `20.000 đ`, bật) |
+| A-09 | Dữ liệu được lưu bền vững và có bộ mẫu demo (`D2`, `D8`, `D14`, `D15`, `D16`) | Seed lũy đẳng **05 tài khoản mẫu** (`1 MANAGER`, `1 STAFF`, `1 MANAGER+STAFF`, `2 CUSTOMER`), sản phẩm mẫu, voucher mẫu và `OrderThresholdPolicy` mặc định (`500.000 đ` giảm `20.000 đ`, bật); các tài khoản `CUSTOMER` do khách tự đăng ký (`D16`) được lưu bền vững song song trong bảng `UserAccount` và không mất khi khởi động lại |
 | A-10 | Không giữ chỗ tồn kho khi chỉ thêm vào giỏ (`D10`) | Giỏ hàng chặn cứng sớm khi vượt tồn; luôn kiểm tra lại kèm khóa `PESSIMISTIC_WRITE` khi xác nhận đơn |
 | A-11 | Không xóa cứng sản phẩm đã xuất hiện trong giao dịch | Dùng ngừng kinh doanh và giữ thông tin lịch sử cần thiết |
 | A-12 | Loại cây và mục đích chăm sóc lấy từ danh sách chuẩn hóa (`D6` — đã chốt) | 7 loại cây, 6 mục đích; `"Dùng chung"` (`GENERAL`) **loại trừ lẫn nhau** với các loại cây cụ thể khi gán cho sản phẩm; dữ liệu sản phẩm thuần chữ (không upload ảnh) |
@@ -186,7 +186,7 @@ Hai lựa chọn đã được ghi trong mô tả ticket: **EX-04 và EX-05**. T
 ## 6. Luồng minh họa thống nhất
 
 1. Quản lý đăng nhập, khai báo sản phẩm, ghi nhận nhập thêm số lượng hợp lệ (`PN-YYYYMMDD-NNNN`), và quản lý Voucher / `OrderThresholdPolicy` tại `/vouchers`.
-2. Khách hàng đăng nhập, tìm theo mã/tên hoặc dùng `EX-04` (loại cây / mục đích / nhóm hàng), xem giá và tồn. Nhân viên cũng có thể tra cứu `/catalog` (chỉ đọc) để tư vấn khách.
+2. Khách hàng mới có thể tự đăng ký tài khoản `CUSTOMER` tại `/register` (`UC-AUT-02`, `D16`), sau đó đăng nhập; tìm theo mã/tên hoặc dùng `EX-04` (loại cây / mục đích / nhóm hàng), xem giá và tồn. Nhân viên cũng có thể tra cứu `/catalog` (chỉ đọc) để tư vấn khách.
 3. Khách hàng thêm sản phẩm, sửa số lượng hoặc xóa dòng trong giỏ. Hệ thống chặn số lượng vượt tồn hiện tại, tính lại tạm tính và ưu đãi ngưỡng tự động.
 4. Nếu sử dụng `EX-05`, hệ thống kiểm tra voucher và hiển thị tách bạch tạm tính, giảm voucher, giảm ngưỡng và tổng thanh toán.
 5. Ngay tại `/cart`, khách hàng chọn 01 trong **04 phương thức thanh toán mô phỏng** (`COD`, `Thẻ tín dụng`, `Chuyển khoản QR`, `Trả sau`), nhập/xác nhận dữ liệu tương ứng, chọn kết quả mô phỏng (Thành công mặc định / Giả lập thất bại) và nhấn xác nhận (`POST /sales/checkout` do `CartController` điều phối); máy chủ kiểm tra lại quyền (`CUSTOMER`), biến động giá (`PriceChangedException`), sản phẩm, số lượng, voucher, dữ liệu thanh toán (`PaymentProcessor` — Strategy Pattern, ném `InvalidPaymentException` `400` nếu sai) và khóa tồn `PESSIMISTIC_WRITE`.
@@ -206,7 +206,7 @@ Hai lựa chọn đã được ghi trong mô tả ticket: **EX-04 và EX-05**. T
 | Giả định bổ sung | Mục 4.1 | Đã xác nhận khách hàng (`D1`–`D13`, 20/12/2026) |
 | Thống nhất thuật ngữ | Mục 4.2 | Đã thống nhất cùng `T01`–`T08` |
 | Hai mở rộng EX-04, EX-05 | Mục 5 | Đã chốt phạm vi đầy đủ (gồm `OrderThresholdPolicy` trong DB) |
-| Thống nhất khách hàng (`/grill-me`) | Phiên 20/12/2026 | Đã hoàn tất `D1`–`D13`; `D14` (khách tự mua) và `D15` (04 phương thức thanh toán Strategy Pattern, `STAFF` không thanh toán) là yêu cầu bổ sung sau phiên này |
+| Thống nhất khách hàng (`/grill-me`) | Phiên 20/12/2026 | Đã hoàn tất `D1`–`D13`; `D14` (khách tự mua), `D15` (04 phương thức thanh toán Strategy Pattern, `STAFF` không thanh toán) và `D16` (khách hàng tự đăng ký tài khoản `CUSTOMER`) là yêu cầu bổ sung sau phiên này |
 
 **Đối chiếu phạm vi.** Các bản Word tóm tắt bối cảnh. Khi triển khai và kiểm thử, dùng `T01`–`T03` cho quy tắc chi tiết và `T08` để truy vết yêu cầu.
 
