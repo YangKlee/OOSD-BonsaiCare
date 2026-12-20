@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 4
+hide empty description
+skinparam stateBackgroundColor #E9F6F1
+skinparam stateBorderColor #357567
+skinparam ranksep 40
+state OPEN
+state PAID
+state COMPLETED #DBF5E2
+state CANCELED #FFF1D8
+OPEN : Create order and snapshots
+PAID : Record simulated payment (Strategy)
+COMPLETED : Deduct stock once
+COMPLETED : Save PaymentStatus (PAID / PENDING_COD / DEFERRED)
+COMPLETED : Save order and clear cart
+CANCELED : Save PaymentStatus FAILED and reason
+CANCELED : Keep cart, no net stock change
+[*] --> OPEN : Confirm valid cart
+OPEN --> PAID : Payment succeeds
+OPEN --> CANCELED : Payment fails
+PAID --> COMPLETED : All items in stock
+COMPLETED --> [*]
+CANCELED --> [*]
+@enduml

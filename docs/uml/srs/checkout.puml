@@ -1,0 +1,86 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 1
+hide footbox
+skinparam sequence {
+  ParticipantBackgroundColor #E1F3EC
+  ParticipantBorderColor #347769
+  ActorBorderColor #347769
+  ActorBackgroundColor #E1F3EC
+  LifeLineBorderColor #648580
+  LifeLineBackgroundColor #E1F3EC
+  GroupBackgroundColor #E6F0FF
+  GroupBorderColor #688787
+  GroupHeaderFontColor #173B3B
+  GroupFontColor #173B3B
+}
+actor "Customer" as S
+participant CartController as Cart
+participant SalesService as Sale
+participant VoucherService as V
+participant PaymentProcessor as Pay
+participant UniqueInventory as Stock
+participant OrderManagement as Orders
+S -> Cart : Confirm order\n(method & simulated result)
+activate Cart
+Cart -> Cart : Read session cart, voucher,\nqrTransferReference and CUSTOMER
+Cart -> Sale : checkout(cart, voucherCode,\npaymentRequest, user)
+activate Sale
+Sale -> Sale : Check items, expiry,\nquantities and prices
+opt Voucher entered
+  Sale -> V : Check code, time\nand subtotal
+  V --> Sale : Voucher or validation error
+end
+break Invalid cart, price change or invalid voucher
+  Sale --> Cart : Reject before creating an order
+  Cart --> S : Keep cart and show reason
+end
+Sale -> Sale : Recalculate total\nwith discounts
+Sale -> Pay : validate(paymentRequest,\npayableTotal, now)
+activate Pay
+Pay --> Sale : Valid or InvalidPaymentException
+deactivate Pay
+break Invalid payment input or over limit
+  Sale --> Cart : Return 400 with form errors
+  Cart --> S : Keep cart and form inputs
+end
+loop Each product, ordered by ID
+  Sale -> Sale : Lock stock record
+  Sale -> Stock : findByProduct(product)
+  Stock --> Sale : Available quantity
+end
+alt Insufficient stock
+  Sale --> Cart : No order or stock change
+  Cart --> S : Request cart adjustment
+else Sufficient stock
+  Sale -> Pay : process(paymentRequest,\npayableTotal, orderCode, now)
+  activate Pay
+  Pay --> Sale : PaymentExecutionResult
+  deactivate Pay
+  Sale -> Orders : Save OPEN order for CUSTOMER\nwith snapshots and payment info
+  alt Simulated payment fails
+    Sale -> Orders : cancelOrder(order, reason)
+    Orders --> Sale : CANCELED (FAILED), no net stock change
+    Sale --> Cart : Keep cart
+    Cart --> S : Show reason and allow retry
+  else Simulated payment succeeds
+    Sale -> Orders : payOrder(order)
+    Orders --> Sale : PAID
+    Sale -> Orders : completeOrder(order)
+    Orders -> Stock : Verify and deduct\nvia order event
+    Stock --> Orders : Stock updated
+    Orders --> Sale : COMPLETED (PAID / PENDING_COD / DEFERRED)
+    Sale --> Cart : Clear cart and reset QR ref after commit
+    Cart --> S : Redirect to order details
+  end
+end
+deactivate Sale
+deactivate Cart
+@enduml

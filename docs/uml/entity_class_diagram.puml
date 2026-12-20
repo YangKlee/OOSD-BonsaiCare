@@ -1,0 +1,318 @@
+@startuml
+title Entity Class Diagram - OOSD-BonsaiCare (Salespoint 11.0.0 & JPA Domain Model)
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 35
+skinparam ranksep 45
+top to bottom direction
+
+skinparam class {
+    StereotypeFontColor<<Salespoint>> #145C61
+    BackgroundColor<<Entity>> #FDFDFD
+    BorderColor<<Entity>> #2B547E
+    BackgroundColor<<MappedSuperclass>> #F4F7FA
+    BorderColor<<MappedSuperclass>> #5B7C99
+    BackgroundColor<<Embeddable>> #FFFDF2
+    BorderColor<<Embeddable>> #B7791F
+    BackgroundColor<<ValueObject>> #F5F3FF
+    BorderColor<<ValueObject>> #6B46C1
+    BackgroundColor<<enumeration>> #F0FDF4
+    BorderColor<<enumeration>> #2F855A
+}
+
+class "Product" as SP_Product <<Entity>> <<Salespoint>> {
+    - id: ProductIdentifier
+    - name: String
+    - price: MonetaryAmount
+    - categories: Set<String>
+    - metric: Metric
+    + getId(): ProductIdentifier
+    + getName(): String
+    + getPrice(): MonetaryAmount
+    + addCategory(category: String): boolean
+    + createQuantity(amount: long): Quantity
+}
+
+abstract class "InventoryItem<T>" as SP_InvItem <<MappedSuperclass>> <<Salespoint>> {
+    - inventoryItemIdentifier: InventoryItemIdentifier
+    - quantity: Quantity
+    + getId(): InventoryItemIdentifier
+    + getQuantity(): Quantity
+    + hasSufficientQuantity(quantity: Quantity): boolean
+    + increaseQuantity(quantity: Quantity): T
+    + decreaseQuantity(quantity: Quantity): T
+}
+
+class "UniqueInventoryItem" as SP_UniqueInvItem <<Entity>> <<Salespoint>> {
+    - product: Product
+    + UniqueInventoryItem(product: Product, quantity: Quantity)
+    + getProduct(): Product
+}
+
+class "Order" as SP_Order <<Entity>> <<Salespoint>> {
+    - orderIdentifier: OrderIdentifier
+    - userAccountIdentifier: UserAccountIdentifier
+    - paymentMethod: PaymentMethod
+    - dateCreated: LocalDateTime
+    - orderStatus: OrderStatus
+    - orderLines: List<OrderLine>
+    - chargeLines: List<ChargeLine>
+    + getId(): OrderIdentifier
+    + getUserAccountIdentifier(): UserAccountIdentifier
+    + getDateCreated(): LocalDateTime
+    + getOrderStatus(): OrderStatus
+    + getPaymentMethod(): PaymentMethod
+    + addChargeLine(price: MonetaryAmount, description: String): ChargeLine
+    + getTotal(): MonetaryAmount
+}
+
+class "OrderLine" as SP_OrderLine <<Entity>> <<Salespoint>> {
+    - orderLineIdentifier: OrderLineIdentifier
+    - productIdentifier: ProductIdentifier
+    - productName: String
+    - price: MonetaryAmount
+    - quantity: Quantity
+    + getId(): OrderLineIdentifier
+    + refersTo(product: Product): boolean
+}
+
+class "ChargeLine" as SP_ChargeLine <<Entity>> <<Salespoint>> {
+    - chargeLineIdentifier: ChargeLineIdentifier
+    - price: MonetaryAmount
+    - description: String
+    + getId(): ChargeLineIdentifier
+    + getPrice(): MonetaryAmount
+    + getDescription(): String
+}
+
+enum "OrderStatus" as SP_OrderStatus <<enumeration>> <<Salespoint>> {
+    OPEN
+    PAID
+    COMPLETED
+    CANCELED
+}
+
+abstract class "PaymentMethod" as SP_PaymentMethod <<ValueObject>> <<Salespoint>> {
+    - description: String
+    + getDescription(): String
+}
+
+class BonsaiPaymentMethod <<ValueObject>> {
+    - methodType: PaymentMethodType
+    - maskedSummary: String
+    + getMethodType(): PaymentMethodType
+    + getMaskedSummary(): String
+}
+
+class "UserAccount" as SP_UserAcc <<Entity>> <<Salespoint>> {
+    - id: UserAccountIdentifier
+    - username: String
+    - password: EncryptedPassword
+    - firstname: String
+    - lastname: String
+    - email: String
+    - roles: Set<Role>
+    - enabled: boolean
+    + getId(): UserAccountIdentifier
+    + getUsername(): String
+    + isEnabled(): boolean
+    + hasRole(role: Role): boolean
+    + getRoles(): Streamable<Role>
+}
+
+class "Role" as SP_Role <<Embeddable>> <<Salespoint>> {
+    - name: String
+    + {static} of(name: String): Role
+    + getName(): String
+}
+
+class BonsaiProduct <<Entity>> {
+    - productCode: String
+    - category: ProductCategory
+    - saleUnit: SaleUnit
+    - packagingSpec: String
+    - suitablePlantTypes: Set<PlantType>
+    - carePurposes: Set<CarePurpose>
+    - expiryDate: LocalDate
+    - description: String
+    - businessStatus: ProductStatus
+    + discontinue(): void
+    + reactivate(today: LocalDate): void
+    + getExpiryStatus(today: LocalDate): ExpiryStatus
+    + isExpiredOn(today: LocalDate): boolean
+    + isSellableOn(today: LocalDate): boolean
+}
+
+class StockReceipt <<Entity>> {
+    - id: Long
+    - receiptNumber: String
+    - product: BonsaiProduct
+    - productCode: String
+    - productName: String
+    - quantity: int
+    - stockBefore: int
+    - stockAfter: int
+    - performedBy: String
+    - receivedAt: LocalDateTime
+    - receiptNote: String
+}
+
+class BonsaiOrder <<Entity>> {
+    - orderCode: String
+    - creatorUsernameSnapshot: String
+    - paymentMethodType: PaymentMethodType
+    - paymentStatus: PaymentStatus
+    - paymentReference: String
+    - paymentDetailsSnapshot: String
+    - paymentDueDate: LocalDate
+    - subtotalAmount: long
+    - appliedVoucherCode: String
+    - appliedVoucherSnapshot: String
+    - totalDiscountAmount: long
+    - appliedDiscountsSummary: String
+    - completedAt: LocalDateTime
+    - cancelReason: String
+    - itemSnapshots: List<OrderItemSnapshot>
+    + addItemSnapshot(snapshot: OrderItemSnapshot): void
+    + getPayableTotal(): long
+}
+
+class OrderItemSnapshot <<Embeddable>> {
+    - productId: ProductIdentifier
+    - productCode: String
+    - productName: String
+    - packagingSpec: String
+    - saleUnit: String
+    - unitPriceAtSale: long
+    - quantity: int
+    - lineTotal: long
+}
+
+class Voucher <<Entity>> {
+    - id: Long
+    - code: String
+    - description: String
+    - discountType: DiscountType
+    - discountValue: long
+    - maxDiscountAmount: Long
+    - minOrderAmount: long
+    - validFrom: LocalDateTime
+    - validTo: LocalDateTime
+    - active: boolean
+    + isApplicable(subtotal: long, now: LocalDateTime): boolean
+}
+
+class OrderThresholdPolicy <<Entity>> {
+    - id: Long
+    - enabled: boolean
+    - minOrderAmount: long
+    - discountAmount: long
+    - label: String
+    - updatedAt: LocalDateTime
+    + isEligible(subtotal: long): boolean
+}
+
+enum ProductCategory <<enumeration>> {
+    FERTILIZER
+    SOIL
+    WATERING_CAN
+    PRUNING_TOOL
+}
+
+enum SaleUnit <<enumeration>> {
+    BAG
+    BOX
+    SACK
+    PIECE
+    SET
+}
+
+enum ProductStatus <<enumeration>> {
+    ACTIVE
+    INACTIVE
+}
+
+enum ExpiryStatus <<enumeration>> {
+    VALID
+    EXPIRED
+    NOT_APPLICABLE
+}
+
+enum PlantType <<enumeration>> {
+    BONSAI
+    INDOOR_PLANT
+    ORCHID
+    SUCCULENT_CACTUS
+    ORNAMENTAL_FRUIT
+    GARDEN_PLANT
+    GENERAL
+}
+
+enum CarePurpose <<enumeration>> {
+    NUTRITION
+    ROOT_FLOWER_BOOST
+    REPOTTING_SOIL
+    WATERING_MISTING
+    PRUNING_SHAPING
+    BASIC_PEST_CONTROL
+}
+
+enum DiscountType <<enumeration>> {
+    PERCENTAGE
+    FIXED_AMOUNT
+}
+
+enum PaymentMethodType <<enumeration>> {
+    COD
+    CREDIT_CARD
+    BANK_TRANSFER_QR
+    PAY_LATER
+}
+
+enum PaymentStatus <<enumeration>> {
+    PAID
+    PENDING_COD
+    DEFERRED
+    FAILED
+}
+
+' === Inheritance ===
+SP_UniqueInvItem --|> SP_InvItem
+BonsaiPaymentMethod --|> SP_PaymentMethod
+BonsaiProduct --|> SP_Product
+BonsaiOrder --|> SP_Order
+
+' === Salespoint JPA Associations & Compositions ===
+SP_UniqueInvItem "1" --> "1" SP_Product : <<OneToOne>> -product
+SP_Order "1" *-- "1..*" SP_OrderLine : <<OneToMany>> -orderLines
+SP_Order "1" *-- "0..*" SP_ChargeLine : <<OneToMany>> -chargeLines
+SP_Order "0..*" --> "1" SP_OrderStatus : -orderStatus
+SP_Order "0..*" --> "1" SP_PaymentMethod : -paymentMethod
+SP_UserAcc "1" *-- "0..*" SP_Role : <<ElementCollection>> -roles
+
+' === BonsaiCare JPA Associations & Compositions ===
+StockReceipt "0..*" --> "1" BonsaiProduct : <<ManyToOne>> -product
+BonsaiOrder "1" *-- "1..*" OrderItemSnapshot : <<ElementCollection>> -itemSnapshots
+
+' === Aggregate-Boundary Identifier & Immutable Snapshot References ===
+SP_Order "0..*" ..> "1" SP_UserAcc : <<id-ref>> userAccountIdentifier
+SP_OrderLine "0..*" ..> "1" SP_Product : <<id-ref>> productIdentifier
+OrderItemSnapshot "0..*" ..> "1" BonsaiProduct : <<id-ref>> productId
+StockReceipt "0..*" ..> "1" SP_UserAcc : <<snapshot>> performedBy
+BonsaiOrder "0..*" ..> "0..1" Voucher : <<snapshot>> appliedVoucherCode
+BonsaiOrder "0..*" ..> "0..1" OrderThresholdPolicy : <<snapshot>> appliedDiscountsSummary
+
+' === Enum Associations ===
+BonsaiProduct --> "1" ProductCategory : -category
+BonsaiProduct --> "1" SaleUnit : -saleUnit
+BonsaiProduct --> "1" ProductStatus : -businessStatus
+BonsaiProduct --> "1..*" PlantType : <<ElementCollection>> -suitablePlantTypes
+BonsaiProduct --> "1..*" CarePurpose : <<ElementCollection>> -carePurposes
+BonsaiProduct ..> ExpiryStatus : <<derives>>
+Voucher --> "1" DiscountType : -discountType
+BonsaiPaymentMethod --> "1" PaymentMethodType : -methodType
+BonsaiOrder --> "1" PaymentMethodType : -paymentMethodType
+BonsaiOrder --> "1" PaymentStatus : -paymentStatus
+
+@enduml

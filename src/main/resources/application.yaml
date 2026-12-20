@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: bonsaicare
+
+  # Cấu hình mặc định dùng H2 lưu file cục bộ để dữ liệu vẫn tồn tại sau khi khởi động lại ứng dụng.
+  # Để chuyển sang MySQL, kích hoạt profile "mysql": --spring.profiles.active=mysql
+  datasource:
+    url: jdbc:h2:file:./data/bonsaicare;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  data:
+    jpa:
+      repositories:
+        bootstrap-mode: deferred
+
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true
+
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8080
+
+logging:
+  level:
+    org.javamoney: WARN

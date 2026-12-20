@@ -1,0 +1,58 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 4
+skinparam linetype polyline
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #E9F6F1
+skinparam classBorderColor #357567
+skinparam ranksep 52
+skinparam nodesep 42
+interface PriceCalculator <<Component>> #FFF1D8 {
+  +calculate(context: PricingContext): PriceBreakdown
+}
+class BaseOrderPriceCalculator <<ConcreteComponent>> {
+  +calculate(context: PricingContext): PriceBreakdown
+}
+abstract class PricingDecorator <<Decorator>> #FFF1D8 {
+  #wrappedCalculator: PriceCalculator
+  +calculate(context: PricingContext): PriceBreakdown
+  #{abstract} applyDiscount(current, context): PriceBreakdown
+}
+class PercentageVoucherDecorator <<ConcreteDecorator>> {
+  -voucher: Voucher
+  #applyDiscount(current, context)
+}
+class FixedAmountVoucherDecorator <<ConcreteDecorator>> {
+  -voucher: Voucher
+  #applyDiscount(current, context)
+}
+class OrderThresholdDiscountDecorator <<ConcreteDecorator>> {
+  -minOrderAmount: long
+  -discountAmount: long
+  #applyDiscount(current, context)
+}
+class PricingPipelineFactory <<Factory>> #E6F0FF {
+  +buildCalculator(voucher: Voucher): PriceCalculator
+}
+interface OrderThresholdPolicyRepository <<Repository>> #E6F0FF
+BaseOrderPriceCalculator .up.|> PriceCalculator
+PricingDecorator .up.|> PriceCalculator : implements
+PricingDecorator o-up-> "1" PriceCalculator : delegates to
+PercentageVoucherDecorator -up-|> PricingDecorator
+FixedAmountVoucherDecorator -up-|> PricingDecorator
+OrderThresholdDiscountDecorator -up-|> PricingDecorator
+PricingPipelineFactory .up.> BaseOrderPriceCalculator : <<creates>>
+PricingPipelineFactory .up.> PercentageVoucherDecorator : <<creates>>
+PricingPipelineFactory .up.> FixedAmountVoucherDecorator : <<creates>>
+PricingPipelineFactory .up.> OrderThresholdDiscountDecorator : <<creates>>
+PricingPipelineFactory ..> OrderThresholdPolicyRepository : reads policy
+@enduml

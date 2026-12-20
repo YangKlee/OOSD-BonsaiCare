@@ -1,0 +1,53 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 14
+skinparam backgroundColor #FFFFFF
+skinparam padding 1
+hide footbox
+skinparam sequence {
+  ParticipantBackgroundColor #E1F3EC
+  ParticipantBorderColor #347769
+  ActorBorderColor #347769
+  ActorBackgroundColor #E1F3EC
+  LifeLineBorderColor #648580
+  LifeLineBackgroundColor #E1F3EC
+  GroupBackgroundColor #E6F0FF
+  GroupBorderColor #688787
+  GroupHeaderFontColor #173B3B
+  GroupFontColor #173B3B
+}
+actor "Store Manager" as M
+participant InventoryController as UI
+participant InventoryService as Inv
+participant BonsaiCatalog as Cat
+participant UniqueInventory as Stock
+participant "StockReceipt\nRepository" as R
+M -> UI : Submit quantity and note
+activate UI
+UI -> Inv : restock(productId, quantity,\nnote, user)
+activate Inv
+Inv -> Cat : findById(productId)
+Cat --> Inv : Product or missing
+Inv -> Inv : Check role, inputs,\nstatus and expiry
+alt Invalid request
+  Inv --> UI : Reject without changes
+  UI --> M : Show reason
+else Valid request
+  group Single transaction
+    Inv -> Inv : Lock record and\nread current stock
+    Inv -> Stock : Save increased quantity
+    Stock --> Inv : Updated stock
+    Inv -> R : Save receipt with before / after quantities
+    R --> Inv : Receipt number
+  end
+  Inv --> UI : Receipt and new stock
+  UI --> M : Show confirmation
+end
+deactivate Inv
+deactivate UI
+@enduml
