@@ -26,7 +26,7 @@ docs/
 | Tài liệu | Nội dung |
 |---|---|
 | [SRS_BonsaiCare.md](SRS_BonsaiCare.md) | Đặc tả yêu cầu phần mềm tổng hợp (`FR-01`–`FR-12`, `EX-04`, `EX-05`, `D15`–`D17`), ca sử dụng và 16 hình UML (`srs/requirements-class` + 15 hình từ `T04`–`T07`) |
-| [SDD_BonsaiCare.md](SDD_BonsaiCare.md) | Tài liệu thiết kế phần mềm tổng hợp (kiến trúc, 13 bảng dữ liệu + `HttpSession`, mẫu thiết kế Decorator/Strategy, Slot–Hook–Interface, hợp đồng HTTP MVC, bảo mật, `GAP-01`..`GAP-09`, `ADR-01`..`ADR-09`) |
+| [SDD_BonsaiCare.md](SDD_BonsaiCare.md) | Tài liệu thiết kế phần mềm tổng hợp (kiến trúc, 13 bảng dữ liệu + `HttpSession`, phân tích 08 nhóm Design Patterns — lý do & lợi ích tại [Mục 4.2](SDD_BonsaiCare.md#42-design-patterns), Slot–Hook–Interface, hợp đồng HTTP MVC, bảo mật, `GAP-01`..`GAP-09`, `ADR-01`..`ADR-09`) |
 | [design/README.md](design/README.md) | Thiết kế UI/UX desktop ([BonsaiCare.fig](design/BonsaiCare.fig) và prototype HTML ngoại tuyến [design/index.html](design/index.html), 11 section) |
 
 ### 2. Đề bài & kế hoạch (`project/`)
