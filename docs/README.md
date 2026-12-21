@@ -2,7 +2,7 @@
 
 Thư mục `docs/` tập trung toàn bộ hồ sơ yêu cầu, mô hình UML, tài liệu đề bài/kế hoạch và biên bản rà soát của **Đề tài 25 — Quản lý cửa hàng sản phẩm chăm sóc cây cảnh**.
 
-Quay lại [README dự án](../README.md) · Xem nhanh [Đặc tả yêu cầu phần mềm (SRS)](SRS_BonsaiCare.md)
+Quay lại [README dự án](../README.md) · Xem nhanh [Đặc tả yêu cầu phần mềm (SRS)](SRS_BonsaiCare.md) · [Tài liệu Thiết kế Phần mềm (SDD)](SDD_BonsaiCare.md)
 
 ## Cấu trúc thư mục
 
@@ -10,20 +10,24 @@ Quay lại [README dự án](../README.md) · Xem nhanh [Đặc tả yêu cầu 
 docs/
 ├── README.md                                  # Mục lục tài liệu (tệp này)
 ├── SRS_BonsaiCare.md                          # Đặc tả yêu cầu phần mềm (SRS) tổng hợp
+├── SDD_BonsaiCare.md                          # Tài liệu thiết kế phần mềm (SDD) tổng hợp
+├── design/                                    # Thiết kế UI/UX Figma (.fig) & prototype HTML ngoại tuyến
 ├── project/                                   # Đề bài gốc & kế hoạch giai đoạn đầu
 ├── requirements/                              # Phân tích yêu cầu & Use Case (T00–T03)
-├── uml/                                       # Tài liệu & sơ đồ UML (T04–T07, entity, images/, srs/)
+├── uml/                                       # Tài liệu & sơ đồ UML (T04–T07, entity, architecture/, images/, srs/)
 ├── reports/                                   # Biên bản rà soát chéo & chốt hồ sơ (T08)
 └── archive/                                   # Bản nháp Word (.docx) cũ của T00
 ```
 
 ## Mục lục tài liệu theo nhóm
 
-### 1. Tài liệu tổng hợp (`D01`)
+### 1. Tài liệu tổng hợp (`D01` / `D02`)
 
 | Tài liệu | Nội dung |
 |---|---|
 | [SRS_BonsaiCare.md](SRS_BonsaiCare.md) | Đặc tả yêu cầu phần mềm tổng hợp (`FR-01`–`FR-12`, `EX-04`, `EX-05`, `D15`–`D17`), ca sử dụng và 16 hình UML (`srs/requirements-class` + 15 hình từ `T04`–`T07`) |
+| [SDD_BonsaiCare.md](SDD_BonsaiCare.md) | Tài liệu thiết kế phần mềm tổng hợp (kiến trúc, 13 bảng dữ liệu + `HttpSession`, mẫu thiết kế Decorator/Strategy, Slot–Hook–Interface, hợp đồng HTTP MVC, bảo mật, `GAP-01`..`GAP-09`, `ADR-01`..`ADR-09`) |
+| [design/README.md](design/README.md) | Thiết kế UI/UX desktop ([BonsaiCare.fig](design/BonsaiCare.fig) và prototype HTML ngoại tuyến [design/index.html](design/index.html), 11 section) |
 
 ### 2. Đề bài & kế hoạch (`project/`)
 
@@ -46,6 +50,7 @@ docs/
 | Mã | Tài liệu | Nội dung |
 |---|---|---|
 | — | [uml/README.md](uml/README.md) | Danh mục đầy đủ 16 sơ đồ `T04`–`T07`, sơ đồ thực thể JPA và 08 sơ đồ tóm tắt `srs/` |
+| — | [Kiến trúc và thiết kế](uml/architecture/README.md) | ERD, Context Diagram, Class Diagram, Deployment Diagram và Sub-system Diagram kèm mã PlantUML, SVG và PNG |
 | `T04` | [T04_use_case_analysis_class_sequence_san_pham_catalog.md](uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md) | Use Case Diagram, Analysis Class Diagram, Sequence sản phẩm và phân định Salespoint `Catalog` |
 | `T05` | [T05_state_sequence_ban_hang_decorator_inventory_orders.md](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md) | State đơn hàng, Sequence bán hàng, Decorator Pattern (`EX-05`), Strategy Pattern (`D15`) và `Inventory`/`Orders` |
 | `T06` | [T06_component_sequence_phan_quyen_tra_cuu_salespoint.md](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md) | Component Diagram, Sequence xác thực/phân quyền/tra cứu đơn và tổng hợp 05 nội dung Salespoint |

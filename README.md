@@ -113,6 +113,8 @@ OOSD-BonsaiCare/
 ├── docs/                                    # Tài liệu quy trình phát triển OOSD
 │   ├── README.md                            # Mục lục tài liệu dự án
 │   ├── SRS_BonsaiCare.md                    # Đặc tả yêu cầu phần mềm (SRS) tổng hợp
+│   ├── SDD_BonsaiCare.md                    # Tài liệu thiết kế phần mềm (SDD) tổng hợp
+│   ├── design/                              # Thiết kế UI/UX Figma (.fig) & prototype HTML ngoại tuyến
 │   ├── project/                             # Đề bài gốc & kế hoạch giai đoạn đầu
 │   ├── requirements/                        # Phân tích yêu cầu & Use Case (T00–T03)
 │   ├── uml/                                 # Sơ đồ UML (T04–T07, entity, images/, srs/)
@@ -200,6 +202,8 @@ Sau khi khởi động thành công:
 
 Toàn bộ tài liệu phân tích, thiết kế và đánh giá của đồ án được lưu trữ tập trung trong thư mục `docs/` (xem [mục lục tài liệu](docs/README.md)):
 - [docs/SRS_BonsaiCare.md](docs/SRS_BonsaiCare.md): Đặc tả yêu cầu phần mềm (SRS) tổng hợp (`D01`).
+- [docs/SDD_BonsaiCare.md](docs/SDD_BonsaiCare.md): Tài liệu thiết kế phần mềm (SDD) tổng hợp (`D02` → `D03`, Slot–Hook–Interface, 13 bảng dữ liệu, HTTP MVC, `ADR-01`..`ADR-09`).
+- [docs/design/](docs/design/README.md): Thiết kế UI/UX desktop (`BonsaiCare.fig` và prototype HTML ngoại tuyến `index.html`).
 - [docs/project/](docs/project/): Đề bài kết thúc học phần và kế hoạch giai đoạn đầu (`T00`–`T08`).
 - [docs/requirements/](docs/requirements/): Đặc tả bối cảnh, yêu cầu chức năng, phi chức năng và quy tắc nghiệp vụ (`T00`–`T03`).
 - [docs/uml/](docs/uml/README.md): Tài liệu `T04`–`T07`, sơ đồ thực thể JPA, 16 ảnh dùng chung (`images/`) và 08 sơ đồ tóm tắt độc lập (`srs/`).
