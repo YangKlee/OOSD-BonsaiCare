@@ -1,0 +1,16 @@
+# Profile H2 lưu file cục bộ - kích hoạt bằng: .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/bonsaicare;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update
