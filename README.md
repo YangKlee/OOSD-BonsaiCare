@@ -110,8 +110,10 @@ OOSD-BonsaiCare/
 ├── pom.xml                                  # Khai báo Maven, repository & dependency Salespoint Framework
 ├── mvnw / mvnw.cmd                          # Maven Wrapper
 ├── README.md                                # Tài liệu giới thiệu dự án
+├── AGENTS.md                                # Quy tắc tra cứu tài liệu tiết kiệm token cho Agent
 ├── docs/                                    # Tài liệu quy trình phát triển OOSD
 │   ├── README.md                            # Mục lục tài liệu dự án
+│   ├── index/                               # Mục lục phân mảnh & CLI lookup tối ưu token cho Agent
 │   ├── SRS_BonsaiCare.md                    # Đặc tả yêu cầu phần mềm (SRS) tổng hợp
 │   ├── SDD_BonsaiCare.md                    # Tài liệu thiết kế phần mềm (SDD) tổng hợp
 │   ├── design/                              # Thiết kế UI/UX Figma (.fig) & prototype HTML ngoại tuyến
@@ -201,6 +203,7 @@ Sau khi khởi động thành công:
 ## 8. Tài liệu OOSD trong dự án
 
 Toàn bộ tài liệu phân tích, thiết kế và đánh giá của đồ án được lưu trữ tập trung trong thư mục `docs/` (xem [mục lục tài liệu](docs/README.md)):
+- [AGENTS.md](AGENTS.md) & [docs/index/INDEX.md](docs/index/INDEX.md): Hệ thống mục lục phân mảnh & CLI tra cứu tiết kiệm token cho AI agent (`node docs/index/docs-index.mjs lookup "<mã|từ khóa>"`).
 - [docs/SRS_BonsaiCare.md](docs/SRS_BonsaiCare.md): Đặc tả yêu cầu phần mềm (SRS) tổng hợp (`D01`).
 - [docs/SDD_BonsaiCare.md](docs/SDD_BonsaiCare.md): Tài liệu thiết kế phần mềm (SDD) tổng hợp (`D02` → `D03`, 08 nhóm Design Patterns — lý do & lợi ích, Slot–Hook–Interface, 13 bảng dữ liệu, HTTP MVC, `ADR-01`..`ADR-09`).
 - [docs/design/](docs/design/README.md): Thiết kế UI/UX desktop (`BonsaiCare.fig` và prototype HTML ngoại tuyến `index.html`).
