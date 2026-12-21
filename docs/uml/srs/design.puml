@@ -60,6 +60,7 @@ class PaymentProcessor <<Context>> #FDEEE8 {
   +process(...)
 }
 interface PaymentStrategy <<Strategy>> #E6F0FF
+class CashPaymentStrategy #E6F0FF
 class CodPaymentStrategy #E6F0FF
 class CreditCardPaymentStrategy #E6F0FF
 class BankTransferQrPaymentStrategy #E6F0FF
@@ -72,6 +73,7 @@ CartService ..> PaymentProcessor
 SalesService ..> PricingPipelineFactory
 SalesService ..> PaymentProcessor
 PaymentProcessor o--> "1..*" PaymentStrategy : delegates
+CashPaymentStrategy ..|> PaymentStrategy
 CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy

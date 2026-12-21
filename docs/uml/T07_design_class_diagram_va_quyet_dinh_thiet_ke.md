@@ -13,8 +13,8 @@
 | **Phụ trách** | Dương *(tổng hợp từ đầu ra `T04`, `T05`, `T06`; Hùng & Vương rà soát chéo ở `T08`)* |
 | **Task phụ thuộc đầu vào** | [`T04`](../uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md), [`T05`](../uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md), [`T06`](../uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md), cùng đặc tả [`T01`](../requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md), [`T02`](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md), [`T03`](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) |
 | **Sản phẩm đầu ra** | 02 sơ đồ **PlantUML** (01 **Master Design Class Diagram** toàn hệ thống + 01 **Zoom Diagram** cụm Miền lõi – Salespoint – Decorator để xuất PDF sắc nét); Ma trận nhất quán liên sơ đồ (`T04`–`T07`); Giải thích 04 nhóm quyết định thiết kế bắt buộc (Mục 8.3) kèm phân tích khả năng mở rộng (Câu hỏi bảo vệ Mục 18) |
-| **Ngày lập** | 20/12/2026 |
-| **Phiên bản** | 1.4 — Bổ sung yêu cầu khách hàng tự đăng ký tài khoản `CUSTOMER` (`D16`: `CustomerRegistrationRequest`, `DuplicateUsernameException`, `AccountService.registerCustomer`, `AuthController.registerPage`/`register`), 04 phương thức thanh toán mô phỏng theo Strategy Pattern (`service.payment`, `BonsaiPaymentMethod`, `InvalidPaymentException`) và tách vai trò `STAFF` không thanh toán (`D15`). |
+| **Ngày lập** | 21/12/2026 |
+| **Phiên bản** | 1.5 — Đồng bộ `D17`: khôi phục `STAFF` bán tại quầy (`CartController` cho `STAFF`/`CUSTOMER`), bổ sung `CashPaymentStrategy` & `PaymentRequest.cashReceived`, `PaymentProcessor.allowedMethodsFor(...)` & kiểm tra kênh trong `validate(...)` (tổng 05 chiến lược tách chặt theo kênh), `A-07` cho `STAFF` thuần & `CUSTOMER`. |
 | **Tài liệu tham chiếu** | - [Đề án quản lý bán hàng Salespoint](../project/do_an_quan_ly_ban_hang_salespoint.md) *(Mục 8.3, 8.4, 9, 11, 18)*<br>- [Kế hoạch giai đoạn đầu](../project/ke_hoach_giai_doan_dau.md) *(Chi tiết `T07`, `T08`)*<br>- Kiểm chứng chữ ký API trực tiếp từ `salespoint-framework-11.0.0-sources.jar` |
 
 ### 1.2. Quy ước kỹ thuật & Đối chiếu chữ ký Salespoint 11.0.0
@@ -248,6 +248,7 @@ enum DiscountType <<enumeration>> {
 }
 
 enum PaymentMethodType <<enumeration>> {
+    CASH
     COD
     CREDIT_CARD
     BANK_TRANSFER_QR
@@ -449,8 +450,9 @@ class AppliedDiscount {
 
 class PaymentProcessor <<Context>> {
     - strategies: Map<PaymentMethodType, PaymentStrategy>
+    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
     + resolve(methodType: PaymentMethodType): PaymentStrategy
-    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
+    + validate(request: PaymentRequest, payableTotal: long, currentUser: UserAccount, now: LocalDateTime): void
     + process(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
     + generateQrPreview(payableTotal: long, transferReference: String): QrPaymentPreview
 }
@@ -459,6 +461,10 @@ interface PaymentStrategy <<interface>> <<Strategy>> {
     + supports(): PaymentMethodType
     + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
     + execute(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
+}
+
+class CashPaymentStrategy <<ConcreteStrategy>> {
+    + supports(): PaymentMethodType
 }
 
 class CodPaymentStrategy <<ConcreteStrategy>> {
@@ -481,6 +487,7 @@ class PayLaterPaymentStrategy <<ConcreteStrategy>> {
 class PaymentRequest <<ValueObject>> {
     - methodType: PaymentMethodType
     - simulateSuccess: boolean
+    - cashReceived: Long
     - recipientName: String
     - recipientPhone: String
     - shippingAddress: String
@@ -695,6 +702,7 @@ PriceCalculator ..> PricingContext : <<uses>>
 PriceCalculator ..> PriceBreakdown : <<returns>>
 PriceBreakdown *-- "0..*" AppliedDiscount : -appliedDiscounts
 
+CashPaymentStrategy ..|> PaymentStrategy
 CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy
@@ -904,6 +912,7 @@ class BonsaiPaymentMethod <<ValueObject>> {
 }
 
 enum PaymentMethodType <<enumeration>> {
+    CASH
     COD
     CREDIT_CARD
     BANK_TRANSFER_QR
@@ -919,7 +928,8 @@ enum PaymentStatus <<enumeration>> {
 
 class PaymentProcessor <<Context>> {
     - strategies: Map<PaymentMethodType, PaymentStrategy>
-    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
+    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
+    + validate(request: PaymentRequest, payableTotal: long, currentUser: UserAccount, now: LocalDateTime): void
     + process(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
 }
 
@@ -929,6 +939,7 @@ interface PaymentStrategy <<interface>> <<Strategy>> {
     + execute(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
 }
 
+class CashPaymentStrategy <<ConcreteStrategy>>
 class CodPaymentStrategy <<ConcreteStrategy>>
 class CreditCardPaymentStrategy <<ConcreteStrategy>>
 class BankTransferQrPaymentStrategy <<ConcreteStrategy>>
@@ -1045,6 +1056,7 @@ BonsaiOrder --> "1" PaymentMethodType
 BonsaiOrder --> "1" PaymentStatus
 Z_Order --> "0..1" Z_PaymentMethod
 PaymentProcessor o--> "1..*" PaymentStrategy : -strategies
+CashPaymentStrategy ..|> PaymentStrategy
 CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy
@@ -1065,11 +1077,11 @@ Xem thêm [sơ đồ lớp thực thể và quan hệ JPA](README.md#entity).
 | Hạng mục / Lớp chuẩn | `T04` (Use Case, Analysis, Seq `3a`/`3b`/`4`) | `T05` (State, Seq `UC-SAL-01`, Decorator) | `T06` (Component, Seq `2a`/`2b`/`3`) | `T07` (Master DCD & Zoom) | Trạng thái khớp |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | **Miền Sản phẩm & Catalog** | `BonsaiProduct`, `BonsaiCatalog`, `ProductController`, `ProductService`, `discontinue()`, `getExpiryStatus(today)`, 6 enums (`ProductCategory`, `SaleUnit`, `ProductStatus`, `ExpiryStatus`, `PlantType`, `CarePurpose`) | Tham chiếu `BonsaiProduct`, `BonsaiCatalog` (`findById`) | `ProductController`, `ProductService`, `BonsaiCatalog`, `Catalog Module` | Đủ thuộc tính, phương thức, enum & kế thừa `Product` / `Catalog<BonsaiProduct>` | **100% khớp** |
-| **Miền Kho & Phiếu nhập** | `InventoryRecord` (phân tích), `StockReceipt` (`receiptNumber`), `UniqueInventory`, `UniqueInventoryItem` | `UniqueInventory`, `UniqueInventoryItem`, `InventoryManagement` (internal), `StockReceipt`, `acquirePessimisticLock` | `InventoryController`, `InventoryService`, `StockReceiptRepository`, `Inventory Module` | Đủ `receiptNumber`, `existsByProduct`, `InventoryService.acquirePessimisticLock` (`D11`, `D12`) | **100% khớp** |
-| **Tính giá và khuyến mãi (`EX-05`)** | [Sơ đồ 2](T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-02) nối giỏ và đơn với 10 lớp tính giá, `Voucher`, `OrderThresholdPolicy` và `DiscountType` | [Sơ đồ 3](T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-03) chi tiết hóa Decorator, Factory, Template Method và Value Objects | `Pricing Decorator Pipeline`, `OrderThresholdPolicyRepository`, `VoucherController`, `VoucherService`, `VoucherRepository` | `PricingPipelineFactory` tạo bộ tính. `PricingDecorator` bọc một `PriceCalculator`, gọi bộ tính bên trong rồi áp dụng `applyDiscount()`. | **Khớp** |
-| **Thanh toán mô phỏng (`FR-09`, `D15`)** | [Sơ đồ 2](T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-02) mô hình `Payment`, `PaymentMethodType`, `PaymentStatus`, cụm `PaymentProcessor`/`PaymentStrategy` | [Sơ đồ 4](T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-04) chi tiết hóa **Strategy Pattern** + `BonsaiPaymentMethod` + `InvalidPaymentException` | `Payment Strategy Pipeline` trong `Business Services`, nối từ `CartService` và `SalesService` | Đủ `PaymentProcessor`, `PaymentStrategy`, 4 Concrete Strategies, `BonsaiPaymentMethod extends PaymentMethod`, `PaymentMethodType`, `PaymentStatus`, `InvalidPaymentException` | **Khớp** |
-| **Miền Đơn hàng & Mua hàng** | `Order` (`orderCode`), `OrderLine`, `OrderItemSnapshot`, `ShoppingCart`, `CartItem`, `OrderStatus` | `BonsaiOrder` (`orderCode`, snapshot thanh toán), `OrderItemSnapshot`, `OrderStatus`, `Cart`, `OrderManagement`, `ChargeLine`, **`CartController`** *(chỉ `CUSTOMER`)*, `SalesService`, `CartService` | **`CartController`** *(chỉ `CUSTOMER`)*, `OrderController`, `OrderQueryService` (`MANAGER`/`STAFF` toàn bộ chỉ đọc, `CUSTOMER` chỉ đơn mình), `Orders Module` | Đủ `BonsaiOrder extends Order`, `CartController` (`@SessionAttributes({"cart", "appliedVoucherCode", "qrTransferReference"})`), `OrderQueryService` | **100% khớp** |
-| **Tài khoản, Bảo mật & Nền tảng** | `UserAccount`, `RoleType` (`MANAGER`/`STAFF`/`CUSTOMER`; khách tự đăng ký `CUSTOMER` — `D16`; chỉ `CUSTOMER` mua hàng) | `BusinessTime` (`UTC+7`), `PriceChangedException`, `InsufficientStockException`, `InvalidVoucherException`, **`InvalidPaymentException`**, **`DuplicateUsernameException`** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` (05 tài khoản: `1M`, `1S`, `1MS`, `2C`), `AuthController` (`registerPage`, `register`), `AccountService` (`registerCustomer`), `CustomerRegistrationRequest`, `T06` Seq `2c` (`UC-AUT-02`), `GlobalExceptionHandler`, `Bootstrap 5` | Đủ `config`, `dto` (`CustomerRegistrationRequest`), `exception` (thêm **`InvalidPaymentException`** `400`, **`DuplicateUsernameException`** `400`), `open-in-view: false` | **100% khớp** |
+| **Miền Kho & Phiếu nhập** | `InventoryRecord` (phân tích), `StockReceipt` (`receiptNumber`), `UniqueInventory`, `UniqueInventoryItem` | `UniqueInventory`, `UniqueInventoryItem`, `InventoryManagement` (internal), `StockReceipt`, `acquirePessimisticLock` | `InventoryController`, `InventoryService`, `StockReceiptRepository`, `Inventory Module` | Đủ `receiptNumber` (`GUID`), `existsByProduct`, `InventoryService.acquirePessimisticLock` (`D11`, `D12`) | **100% khớp** |
+| **Tính giá và khuyến mãi (`EX-05`)** | [T04 Sơ đồ 2](T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-02) mô hình thuần lớp miền (`Voucher`, `OrderThresholdPolicy`, `Order`) | [Sơ đồ 3](T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-03) chi tiết hóa Decorator, Factory, Template Method và Value Objects | `Pricing Decorator Pipeline`, `OrderThresholdPolicyRepository`, `VoucherController`, `VoucherService`, `VoucherRepository` | `PricingPipelineFactory` tạo bộ tính. `PricingDecorator` bọc một `PriceCalculator`, gọi bộ tính bên trong rồi áp dụng `applyDiscount()`. | **Khớp** |
+| **Thanh toán mô phỏng (`FR-09`, `D15`, `D17`)** | [T04 Sơ đồ 2](T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-02) mô hình thuần miền `Payment`, `PaymentMethodType` (gồm `CASH`), `PaymentStatus` | [Sơ đồ 4](T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-04) chi tiết hóa **Strategy Pattern** (05 chiến lược tách kênh) + `BonsaiPaymentMethod` + `InvalidPaymentException` | `Payment Strategy Pipeline` trong `Business Services`, nối từ `CartService` và `SalesService` | Đủ `PaymentProcessor` (`allowedMethodsFor`, `validate` có kiểm tra kênh), `PaymentStrategy`, **05 Concrete Strategies** (thêm `CashPaymentStrategy`), `PaymentRequest` (`cashReceived`), `BonsaiPaymentMethod extends PaymentMethod`, `InvalidPaymentException` | **Khớp** |
+| **Miền Đơn hàng & Mua hàng** | `Order` (`orderCode`), `OrderLine`, `OrderItemSnapshot`, `ShoppingCart`, `CartItem`, `OrderStatus` | `BonsaiOrder` (`orderCode` dạng `GUID`, snapshot thanh toán), `OrderItemSnapshot`, `OrderStatus`, `Cart`, `OrderManagement`, `ChargeLine`, **`CartController`** *(`STAFF` & `CUSTOMER`)*, `SalesService`, `CartService` | **`CartController`** *(`STAFF` & `CUSTOMER`)*, `OrderController`, `OrderQueryService` (`MANAGER` toàn cửa hàng; `STAFF` thuần & `CUSTOMER` chỉ đơn mình), `Orders Module` | Đủ `BonsaiOrder extends Order`, `CartController` (`@SessionAttributes({"cart", "appliedVoucherCode", "qrTransferReference"})`), `OrderQueryService` | **100% khớp** |
+| **Tài khoản, Bảo mật & Nền tảng** | `UserAccount`, `RoleType` (`MANAGER`/`STAFF`/`CUSTOMER`; khách tự đăng ký `CUSTOMER` — `D16`; `STAFF` & `CUSTOMER` mua/bán) | `BusinessTime` (`UTC+7`), `PriceChangedException`, `InsufficientStockException`, `InvalidVoucherException`, **`InvalidPaymentException`**, **`DuplicateUsernameException`** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` (**06 tài khoản**: `1M`, `2S`, `1MS`, `2C`), `AuthController` (`registerPage`, `register`), `AccountService` (`registerCustomer`), `CustomerRegistrationRequest`, `T06` Seq `2c` (`UC-AUT-02`), `GlobalExceptionHandler`, `Bootstrap 5` | Đủ `config`, `dto` (`CustomerRegistrationRequest`), `exception` (thêm **`InvalidPaymentException`** `400`, **`DuplicateUsernameException`** `400`), `open-in-view: false` | **100% khớp** |
 | **Tuyến HTTP & Quy tắc `BR-09`** | `POST /products`, `POST /products/{id}/deactivate`, `GET /catalog?keyword&category&plantType&carePurpose` | `POST /sales/checkout` (`CartController`, PRG `302`) | `GET/POST /register`, `GET/POST /login`, `POST /logout`, `POST /products`, `POST /vouchers/threshold`, `GET /orders?status&keyword&page&size`, `GET /orders/{orderId}` | Khớp toàn bộ phương thức Controller & phụ thuộc Service | **100% khớp** |
 
 ---
@@ -1081,10 +1093,10 @@ Xem thêm [sơ đồ lớp thực thể và quan hệ JPA](README.md#entity).
 1. **Nguyên tắc tách tầng MVC tinh gọn + Service mỏng (`NFR-05`, `D12`):**
    - **06 `Controller`** (`AuthController`, `ProductController`, `InventoryController`, **`CartController`** gộp `POST /sales/checkout` cùng `@SessionAttributes({"cart", "appliedVoucherCode"})`, **`VoucherController`** gộp `OrderThresholdPolicy`, `OrderController`) chỉ làm biên HTTP: nhận DTO, kiểm tra `@Valid`, gọi Service tương ứng và trả view **Bootstrap 5** / PRG redirect. **0** logic tính tiền, tồn kho hay phân quyền dữ liệu trong Controller.
    - Nghiệp vụ tách thành **07 `Service`**, **04 `Repository` tùy chỉnh** (`BonsaiCatalog`, `StockReceiptRepository`, `VoucherRepository`, `OrderThresholdPolicyRepository`); riêng `OrderQueryService` dùng thẳng `OrderManagement<BonsaiOrder>` của Salespoint (không thêm `BonsaiOrderRepository`).
-2. **Tách riêng `PricingPipelineFactory` (Decorator — `service.pricing`) và `PaymentProcessor` (Strategy — `service.payment`, `D15`):**
-   - Cả `CartService` và `SalesService` tái sử dụng `PricingPipelineFactory` (đọc động `OrderThresholdPolicy` từ DB — `D8`, bỏ qua dòng `0 VND`) và `PaymentProcessor` (tự nạp `List<PaymentStrategy>` gồm 04 chiến lược thanh toán mock; sinh `QrPaymentPreview` cho `/cart` và thực thi `validate`/`process` khi checkout).
-3. **Tách `OrderQueryService` khỏi `SalesService` & tắt `open-in-view` (`D13`, `D15`):**
-   - `OrderQueryService` thuần chỉ đọc (`@Transactional(readOnly = true)`) cho `FR-12`: `MANAGER` và `STAFF` xem toàn cửa hàng, chỉ `CUSTOMER` bị lọc/kiểm tra sở hữu `A-07`; tìm kiếm `orderCode`/`orderId`/`creatorUsernameSnapshot`, lọc `COMPLETED`/`CANCELED`, dựng DTO độc lập kèm thông tin thanh toán an toàn với `spring.jpa.open-in-view: false`.
+2. **Tách riêng `PricingPipelineFactory` (Decorator — `service.pricing`) và `PaymentProcessor` (Strategy — `service.payment`, `D15`, `D17`):**
+   - Cả `CartService` và `SalesService` tái sử dụng `PricingPipelineFactory` (đọc động `OrderThresholdPolicy` từ DB — `D8`, bỏ qua dòng `0 VND`) và `PaymentProcessor` (tự nạp `List<PaymentStrategy>` gồm **05 chiến lược thanh toán mock tách chặt theo kênh**; lọc kênh qua `allowedMethodsFor`, sinh `QrPaymentPreview` cho `/cart` và thực thi `validate`/`process` khi checkout).
+3. **Tách `OrderQueryService` khỏi `SalesService` & tắt `open-in-view` (`D13`, `D17`):**
+   - `OrderQueryService` thuần chỉ đọc (`@Transactional(readOnly = true)`) cho `FR-12`: **`MANAGER` (và `MANAGER + STAFF`)** xem toàn cửa hàng, còn **`STAFF` thuần và `CUSTOMER`** bị lọc/kiểm tra sở hữu `A-07`; tìm kiếm `orderCode`/`orderId` (riêng `MANAGER` tìm thêm `creatorUsernameSnapshot`), lọc `COMPLETED`/`CANCELED`, dựng DTO độc lập kèm thông tin thanh toán an toàn với `spring.jpa.open-in-view: false`.
 4. **Hợp tác hướng đối tượng với Salespoint thay vì kế thừa ép buộc:**
    - Chỉ kế thừa khi có quan hệ *is-a* thực sự (`BonsaiProduct extends Product`, `BonsaiOrder extends Order`, `BonsaiCatalog extends Catalog<BonsaiProduct>`). Các dịch vụ nghiệp vụ dùng **ủy quyền/kết tập (delegation/composition)** để gọi `UniqueInventory`, `OrderManagement`, `UserAccountManagement`, `AuthenticationManagement` và `BusinessTime`, giúp mã nguồn tách biệt và dễ mock khi kiểm thử đơn vị (`NFR-07`).
 
@@ -1098,10 +1110,10 @@ Toàn bộ lỗi nghiệp vụ được chuẩn hóa qua cây ngoại lệ kế 
 | **`InvalidVoucherException`** | - Mã không tồn tại, đang tắt, chưa đến hạn, hết hạn (`UTC+7`, `Asia/Ho_Chi_Minh`), chưa đạt `minOrderAmount`, cố nhập 02 mã, hoặc sửa `code` / `PERCENTAGE` ngoài `1..99` / `validTo <= validFrom` (`D8`) | `EX05-BR01`..`06` | `400` | Hiển thị đúng lý do lỗi và **chặn hoàn tất thanh toán** | **0 trừ tồn**; giữ `Cart` |
 | **`PriceChangedException`** *(mới — `D10`)* | - `MANAGER` đổi giá bán trong DB trong lúc hàng đang nằm trong `Cart` chờ thanh toán | `BR-03`, `BR-04` | `409` | Rollback transaction, cập nhật giá mới vào giỏ & đánh giá lại voucher, hiện rõ giá cũ → giá mới để người dùng xác nhận lại | **0 lưu đơn, 0 trừ tồn**; giữ `Cart` giá mới |
 | **`InsufficientStockException`** | - Chặn cứng vượt tồn ở giỏ (`FR-07`, `D10`), hoặc số lượng `> stockQuantity` / `OrderCompletionFailure` do tranh chấp đồng thời | `BR-05`, `BR-06`, `BR-07` | `409` | Liệt kê từng mặt hàng thiếu (`hiện còn X / đặt Y`) | **Rollback toàn bộ**; giữ `Cart` |
-| **`InvalidPaymentException`** *(mới — `D15`)* | - `COD` thiếu tên/địa chỉ hoặc SĐT sai định dạng<br>- `CREDIT_CARD` sai Luhn, hết hạn, CVV sai<br>- `BANK_TRANSFER_QR` chưa xác nhận hoặc sai mã phiên `qrTransferReference`<br>- `PAY_LATER` chưa chấp nhận điều khoản, kỳ hạn khác `14`/`30`, hoặc `payableTotal > 5.000.000 VND` | `PAY-BR02`, `PAY-BR03`, `PAY-BR04` | `400` | Giữ `Cart` và giữ các trường hợp lệ trên form thanh toán; báo rõ lỗi từng trường | **0 khóa kho, 0 lưu đơn, 0 trừ tồn** |
+| **`InvalidPaymentException`** *(mới — `D15`, `D17`)* | - **Sai kênh thanh toán:** `STAFF`/`MANAGER + STAFF` gửi `COD`/`PAY_LATER` hoặc `CUSTOMER` gửi `CASH`<br>- `CASH` thiếu `cashReceived` hoặc `< payableTotal`<br>- `COD` thiếu tên/địa chỉ hoặc SĐT sai định dạng<br>- `CREDIT_CARD` sai Luhn, thiếu tên chủ thẻ, hết hạn, CVV sai<br>- `BANK_TRANSFER_QR` chưa xác nhận hoặc sai mã phiên `qrTransferReference`<br>- `PAY_LATER` chưa chấp nhận điều khoản, kỳ hạn khác `14`/`30`, hoặc `payableTotal > 5.000.000 VND` | `PAY-BR01`..`PAY-BR04` | `400` | Giữ `Cart` và giữ các trường hợp lệ trên form thanh toán; báo rõ lỗi từng trường | **0 khóa kho, 0 lưu đơn, 0 trừ tồn** |
 | **`DuplicateUsernameException`** *(mới — `D16`)* | - `POST /register` có `username` đã tồn tại sau khi chuẩn hóa chữ thường (kể cả trùng hoa/thường hoặc hai yêu cầu đồng thời vi phạm ràng buộc duy nhất DB) | `FR-01`, `NFR-02`, `D16` | `400` | Render lại `auth/register.html`, báo rõ lỗi ở trường `username`, giữ `username`/`fullName`/`email` và **xóa trắng 2 ô mật khẩu** | Không tạo tài khoản trùng |
-| **Thanh toán mô phỏng thất bại (`CheckoutResult.paymentFailed`, `D9`, `D15`)** | - Dữ liệu thanh toán hợp lệ nhưng chọn giả lập thất bại (`simulateSuccess == false`); `SalesService` gọi `orderManagement.cancelOrder(savedOrder, reason)` trong cùng transaction (`OPEN → CANCELED`, `paymentStatus = FAILED`) | `BR-07`, `A-08`, `PAY-BR04` | `200` *(view `/cart`)* | Báo rõ thanh toán thất bại, kèm `orderCode` đơn **`CANCELED`** đã ghi nhận để đối chiếu tại `FR-12` | **Tồn kho ròng `= 0`**; giữ `Cart` |
-| **`AccessDeniedException` / `InvalidCsrfTokenException`** | - `STAFF` hoặc `CUSTOMER` gọi URL quản trị/kho/voucher/threshold; `CUSTOMER` xem đơn khách khác (`A-07`)<br>- **`STAFF`, `MANAGER` thuần hoặc `MANAGER + STAFF`** gọi `/cart/**` hoặc `POST /sales/checkout` (`D15`)<br>- Thiếu/sai token `_csrf` | `BR-09`, `NFR-02`, `NFR-03` | `403` | Forward `/error` → `BasicErrorController` trả `templates/error/403.html` | **0 thay đổi dữ liệu** |
+| **Thanh toán mô phỏng thất bại (`CheckoutResult.paymentFailed`, `D9`, `D15`)** | - Dữ liệu và kênh thanh toán hợp lệ nhưng chọn giả lập thất bại (`simulateSuccess == false`); `SalesService` gọi `orderManagement.cancelOrder(savedOrder, reason)` trong cùng transaction (`OPEN → CANCELED`, `paymentStatus = FAILED`) | `BR-07`, `A-08`, `PAY-BR04` | `200` *(view `/cart`)* | Báo rõ thanh toán thất bại, kèm `orderCode` đơn **`CANCELED`** đã ghi nhận để đối chiếu tại `FR-12` | **Tồn kho ròng `= 0`**; giữ `Cart` |
+| **`AccessDeniedException` / `InvalidCsrfTokenException`** | - `STAFF` hoặc `CUSTOMER` gọi URL quản trị/kho/voucher/threshold; **`STAFF` thuần hoặc `CUSTOMER` xem đơn người khác (`A-07`)**<br>- **`MANAGER` thuần** gọi `/cart/**` hoặc `POST /sales/checkout` (`D1`, `D17`)<br>- Thiếu/sai token `_csrf` | `BR-09`, `NFR-02`, `NFR-03` | `403` | Forward `/error` → `BasicErrorController` trả `templates/error/403.html` | **0 thay đổi dữ liệu** |
 | **Lỗi không tìm thấy (`ProductNotFoundException`, `OrderNotFoundException`)** | - ID sản phẩm hoặc mã đơn không tồn tại / sai định dạng; hoặc **`STAFF` hoặc `CUSTOMER` truy cập `GET /catalog/{inactiveId}` (`D6`)** | `FR-04`, `FR-12`, `EX-04` | `404` | Trả `templates/error/404.html` với thông báo tiếng Việt rõ nghĩa | Không thay đổi dữ liệu |
 
 *(Lỗi số lượng `<= 0` / không phải số nguyên ở `FR-06`/`FR-07` vi phạm `BR-01` được bắt qua Bean Validation / `BusinessRuleException` trả `400` và giữ nguyên giá trị cũ. Các giá trị tiền do client giả mạo trong request bị bỏ qua hoàn toàn vì `SalesService` và `CartService` luôn tính lại từ DB nguồn — `BR-04`.)*
@@ -1110,7 +1122,7 @@ Toàn bộ lỗi nghiệp vụ được chuẩn hóa qua cây ngoại lệ kế 
 
 1. **Một giao dịch nguyên tử duy nhất (Defense Q5 & Q6, `D9`):**
    - `SalesService.checkout(...)` đặt `@Transactional(rollbackFor = OrderCompletionFailure.class)` bao trọn toàn bộ chuỗi: xác thực `BonsaiProduct`/`PriceChangedException`/`Voucher` → tính giá Decorator (`PricingPipelineFactory`) → kiểm tra thanh toán (`PaymentProcessor.validate` — `InvalidPaymentException`) → khóa & kiểm tra tồn kho → `PaymentProcessor.process` → tạo `BonsaiOrder` + `save` (`OPEN`).
-   - Theo `D14` và `D15`, `CartController` chỉ cho **`CUSTOMER`** truy cập, đọc giỏ/mã voucher/mã phiên QR và nhận `currentUser` qua `@LoggedIn`. `SalesService` gắn ID khách vào đơn. `OrderQueryService` cho **`MANAGER` và `STAFF`** xem mọi đơn (chỉ đọc); chỉ **`CUSTOMER`** bị kiểm tra quyền sở hữu `userAccountIdentifier` (`403` nếu xem đơn khách khác).
+   - Theo `D14`, `D15` và `D17`, `CartController` cho **`STAFF` (`MANAGER + STAFF`) và `CUSTOMER`** truy cập (chặn `MANAGER` thuần `403`), đọc giỏ/mã voucher/mã phiên QR và nhận `currentUser` qua `@LoggedIn`. `SalesService` gắn ID người lập vào đơn. `OrderQueryService` cho **`MANAGER` (và `MANAGER + STAFF`)** xem mọi đơn (chỉ đọc); **`STAFF` thuần và `CUSTOMER`** bị kiểm tra quyền sở hữu `userAccountIdentifier` (`403` nếu xem đơn người khác).
    - Khi lỗi kiểm tra/đổi giá/thiếu tồn (`OrderCompletionFailure`): rollback toàn bộ (`0` đơn lưu, `0` trừ tồn, giữ `Cart`).
    - Khi thanh toán mô phỏng thất bại (`simulateSuccess == false`): gọi `orderManagement.cancelOrder(savedOrder, reason)` **trong cùng transaction** (tuyệt đối không dùng `REQUIRES_NEW` để tránh *self-deadlock* với khóa `PESSIMISTIC_WRITE`) → `Order.java:478–483` phát `OrderCompleted` (`-qty`) rồi `OrderCanceled` (`+qty`), tồn ròng **`= 0`**, commit đơn **`CANCELED`** kèm `cancelReason` và giữ `Cart`.
 2. **Ngăn chặn bán vượt đồng thời & tranh chấp nhập–xuất bằng `PESSIMISTIC_WRITE` (`D12`, Defense Q13):**
@@ -1121,10 +1133,10 @@ Toàn bộ lỗi nghiệp vụ được chuẩn hóa qua cây ngoại lệ kế 
 1. **Đóng băng bản chụp lịch sử bất biến (`BR-08`, `EX05-BR07`, Defense Q7 & Q11):**
    - **`OrderItemSnapshot` (`@Embeddable`):** Sao chép cố định `productCode`, `productName`, `packagingSpec`, `saleUnit`, `unitPriceAtSale`, `quantity`, `lineTotal` tại đúng thời điểm checkout. Đổi tên, đổi giá hoặc ngừng kinh doanh sản phẩm về sau không làm sai lệch bất kỳ đơn hàng cũ nào.
    - **Xóa mềm (`discontinue()`):** `BonsaiProduct` **không bao giờ bị xóa vật lý** (`BR-PRD-04`), giúp bảo toàn toàn vẹn tham chiếu từ `OrderLine`, `OrderItemSnapshot.productId` và `StockReceipt`. Khi tra cứu `FR-12`, `OrderQueryService` đối chiếu *chỉ đọc* để gắn nhãn phụ *"Đã ngừng kinh doanh"* nếu sản phẩm hiện ở trạng thái `INACTIVE`.
-   - **Bản chụp giảm giá, thanh toán & người lập đơn:** Mỗi khoản giảm trong `PriceBreakdown` được ghi thành một `ChargeLine` âm trên `BonsaiOrder`; đồng thời lưu `appliedVoucherCode`, `appliedVoucherSnapshot`, `appliedDiscountsSummary`, **`paymentMethodType`**, **`paymentStatus`**, **`paymentReference`**, **`paymentDetailsSnapshot`** (chỉ 4 số cuối thẻ, **không lưu full số thẻ/CVV** — `PAY-BR03`), **`paymentDueDate`** (nếu `PAY_LATER`) và `creatorUsernameSnapshot`.
+   - **Bản chụp giảm giá, thanh toán & người lập đơn:** Mỗi khoản giảm trong `PriceBreakdown` được ghi thành một `ChargeLine` âm trên `BonsaiOrder`; đồng thời lưu `appliedVoucherCode`, `appliedVoucherSnapshot`, `appliedDiscountsSummary`, **`paymentMethodType`**, **`paymentStatus`**, **`paymentReference`** (dạng `GUID`), **`paymentDetailsSnapshot`** (chỉ 4 số cuối thẻ, **không lưu full số thẻ/CVV** — `PAY-BR03`), **`paymentDueDate`** (nếu `PAY_LATER`) và `creatorUsernameSnapshot`.
 2. **Thiết kế sẵn sàng mở rộng ở mức vừa đủ (không *over-engineering*):**
    - **Thêm loại sản phẩm mới có thuộc tính đặc thù (Defense Q14):** Bổ sung giá trị vào enum `ProductCategory`, hoặc tạo lớp con kế thừa `BonsaiProduct`. Toàn bộ `BonsaiCatalog`, `UniqueInventory`, `Cart`, `BonsaiOrder` và `SalesService` hoạt động bình thường.
-   - **Thêm phương thức thanh toán thứ 5 (Defense Q10, `D15`):** Nhờ **Strategy Pattern** (`PaymentProcessor` + `PaymentStrategy` + `BonsaiPaymentMethod extends PaymentMethod`), để bổ sung ví điện tử mô phỏng chỉ cần thêm 01 enum value trong `PaymentMethodType`, 01 lớp `@Component implements PaymentStrategy` và khối form trên `templates/cart/` — Spring tự inject vào `List<PaymentStrategy>` mà **không phải sửa** `SalesService`, `PaymentProcessor`, `BonsaiOrder` hay cụm Decorator tính giá.
+   - **Thêm phương thức thanh toán thứ 6 (Defense Q10, `D15`, `D17`):** Nhờ **Strategy Pattern** (`PaymentProcessor` + `PaymentStrategy` + `BonsaiPaymentMethod extends PaymentMethod`), để bổ sung ví điện tử mô phỏng chỉ cần thêm 01 enum value trong `PaymentMethodType`, 01 lớp `@Component implements PaymentStrategy`, đăng ký kênh trong `allowedMethodsFor` và khối form trên `templates/cart/` — Spring tự inject vào `List<PaymentStrategy>` mà **không phải sửa** `SalesService`, `BonsaiOrder` hay cụm Decorator tính giá.
    - **Thêm loại khuyến mãi mới (Defense Q8):** Nhờ **Decorator Pattern** (`PricingDecorator`) kết hợp bảng cấu hình `OrderThresholdPolicy` trong DB, chỉ cần thêm lớp con mới và đăng ký trong `PricingPipelineFactory` — tuân thủ chặt chẽ nguyên tắc Đóng–Mở (OCP).
    - **Chuẩn phi chức năng (`D13`):** Giao diện dùng **Bootstrap 5** (+ CSS tối thiểu `style.css`), `spring.jpa.open-in-view: false`, múi giờ **`UTC+7` (`Asia/Ho_Chi_Minh`)** ép khi khởi động ứng dụng và định dạng hiển thị **`dd/MM/yyyy HH:mm:ss`**.
 
