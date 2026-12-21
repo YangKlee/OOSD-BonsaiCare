@@ -1,0 +1,123 @@
+@startuml
+title Requirements-Level Domain Class Diagram - BonsaiCare
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor #173B3B
+skinparam ArrowColor #416467
+skinparam ArrowFontColor #21494A
+skinparam ArrowFontSize 13
+skinparam backgroundColor #FFFFFF
+skinparam padding 4
+hide circle
+hide empty members
+skinparam classBackgroundColor #E9F6F1
+skinparam classBorderColor #357567
+skinparam nodesep 46
+skinparam ranksep 58
+
+class UserAccount {
+  username
+  fullName
+  email
+  roles
+  enabled
+}
+
+class ShoppingCart
+
+class CartItem {
+  quantity
+  unitPrice
+}
+
+class BonsaiProduct {
+  productCode
+  name
+  category
+  saleUnit
+  packagingSpec
+  suitablePlantTypes
+  carePurposes
+  expiryDate
+  price
+  status
+}
+
+class Inventory #FFF1D8 {
+  quantityOnHand
+}
+
+class StockReceipt #FFF1D8 {
+  receiptNumber
+  quantityAdded
+  stockBefore
+  stockAfter
+  receivedAt
+  note
+}
+
+class Voucher {
+  code
+  discountType
+  discountValue
+  maxDiscountAmount
+  minOrderAmount
+  validFrom
+  validTo
+  active
+}
+
+class OrderThresholdPolicy {
+  label
+  minOrderAmount
+  discountAmount
+  enabled
+}
+
+class Order #E6F0FF {
+  orderCode
+  createdAt
+  status
+  subtotalAmount
+  totalDiscountAmount
+  payableTotal
+  cancelReason
+}
+
+class OrderLine #E6F0FF {
+  productCodeAtSale
+  productNameAtSale
+  packagingSpecAtSale
+  unitPriceAtSale
+  quantity
+  lineTotal
+}
+
+class Payment #E6F0FF {
+  method
+  amount
+  status
+  reference
+  detailsSummary
+  dueDate
+  processedAt
+}
+
+UserAccount "1" -- "0..1" ShoppingCart : operates
+ShoppingCart "1" *-- "0..*" CartItem : contains
+CartItem "0..*" -- "1" BonsaiProduct : selects
+ShoppingCart "0..*" -- "0..1" Voucher : applies
+
+UserAccount "1" -- "0..*" StockReceipt : records
+BonsaiProduct "1" -- "0..*" StockReceipt : restocked by
+BonsaiProduct "1" *-- "1" Inventory : tracks stock
+
+UserAccount "1" -- "0..*" Order : creates
+Order "1" *-- "1..*" OrderLine : contains
+OrderLine "0..*" -- "1" BonsaiProduct : refers to
+Order "1" *-- "0..1" Payment : settled by
+Order "0..*" -- "0..1" Voucher : uses
+Order "0..*" -- "0..1" OrderThresholdPolicy : qualifies for
+@enduml

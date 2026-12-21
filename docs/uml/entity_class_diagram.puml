@@ -264,6 +264,7 @@ enum DiscountType <<enumeration>> {
 }
 
 enum PaymentMethodType <<enumeration>> {
+    CASH
     COD
     CREDIT_CARD
     BANK_TRANSFER_QR

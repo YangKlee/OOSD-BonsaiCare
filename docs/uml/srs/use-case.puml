@@ -31,7 +31,7 @@ rectangle "BonsaiCare" {
   usecase "View order history\nUC-ORD-01" as History
   usecase "Checkout\nUC-SAL-01" as Sell #E6F0FF
   usecase "Manage cart" as Basket #E6F0FF
-  usecase "Simulate payment\n(4 strategies)" as Pay #E6F0FF
+  usecase "Simulate payment\n(5 strategies)" as Pay #E6F0FF
   usecase "Apply a voucher" as Voucher #E6F0FF
   usecase "Check stock" as Check #E6F0FF
 }
@@ -45,6 +45,8 @@ M -- History
 Auth -- S
 Find -- S
 History -- S
+Basket -- S
+Sell --- S
 S -[hidden]- C
 Register -- C
 Auth -- C

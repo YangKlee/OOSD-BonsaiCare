@@ -21,7 +21,7 @@ skinparam sequence {
   GroupHeaderFontColor #173B3B
   GroupFontColor #173B3B
 }
-actor "Customer" as S
+actor "Sales Staff or Customer" as S
 participant CartController as Cart
 participant SalesService as Sale
 participant VoucherService as V
@@ -30,7 +30,7 @@ participant UniqueInventory as Stock
 participant OrderManagement as Orders
 S -> Cart : Confirm order\n(method & simulated result)
 activate Cart
-Cart -> Cart : Read session cart, voucher,\nqrTransferReference and CUSTOMER
+Cart -> Cart : Read session cart, voucher,\nqrTransferReference and STAFF or CUSTOMER
 Cart -> Sale : checkout(cart, voucherCode,\npaymentRequest, user)
 activate Sale
 Sale -> Sale : Check items, expiry,\nquantities and prices
@@ -43,11 +43,12 @@ break Invalid cart, price change or invalid voucher
   Cart --> S : Keep cart and show reason
 end
 Sale -> Sale : Recalculate total\nwith discounts
-Sale -> Pay : validate(paymentRequest,\npayableTotal, now)
+Sale -> Pay : validate(paymentRequest,\npayableTotal, user, now)
 activate Pay
+Pay -> Pay : verifyChannelAllowed(methodType, user)
 Pay --> Sale : Valid or InvalidPaymentException
 deactivate Pay
-break Invalid payment input or over limit
+break Invalid payment input, wrong channel or over limit
   Sale --> Cart : Return 400 with form errors
   Cart --> S : Keep cart and form inputs
 end
@@ -64,7 +65,7 @@ else Sufficient stock
   activate Pay
   Pay --> Sale : PaymentExecutionResult
   deactivate Pay
-  Sale -> Orders : Save OPEN order for CUSTOMER\nwith snapshots and payment info
+  Sale -> Orders : Save OPEN order for STAFF or CUSTOMER\nwith snapshots and payment info
   alt Simulated payment fails
     Sale -> Orders : cancelOrder(order, reason)
     Orders --> Sale : CANCELED (FAILED), no net stock change
