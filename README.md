@@ -193,10 +193,19 @@ Sau khi khởi động thành công:
 ```
 
 ### 7.4. Chạy kiểm thử
+- **Unit Test** (Surefire — `*Test`, `*Tests`, `Test*`, `*TestCase`, loại trừ `*IT*` và `*IntegrationTest*`):
 ```powershell
 .\mvnw.cmd test
 ```
-*(Test sử dụng H2 in-memory trong `src/test/resources/application.yaml` nên không ảnh hưởng dữ liệu chạy thực tế).*
+- **Integration Test** (Failsafe — `*IT`, `*ITCase`, `IT*`, `*IntegrationTest`, `*IntegrationTests`):
+```powershell
+.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify
+```
+- **Chạy đầy đủ cả Unit Test, Integration Test và đóng gói**:
+```powershell
+.\mvnw.cmd verify
+```
+*(Test sử dụng H2 in-memory trong `src/test/resources/application.yaml` nên không ảnh hưởng dữ liệu chạy thực tế. GitHub Actions CI tại `.github/workflows/ci.yml` tự động chạy song song 2 job `Unit Tests` và `Integration Tests` cho mọi Pull Request và mỗi lần push/merge vào nhánh `main` và `develop`.)*
 
 ---
 

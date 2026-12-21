@@ -2,9 +2,9 @@
   "generatedBy": "docs/index/docs-index.mjs",
   "totals": {
     "docCount": 19,
-    "docBytes": 1021888,
-    "docLines": 8613,
-    "docTokens": 319348,
+    "docBytes": 1022513,
+    "docLines": 8622,
+    "docTokens": 319543,
     "pumlCount": 14,
     "pumlBytes": 50103,
     "umlInlineCount": 16,
@@ -48,9 +48,9 @@
       "rel": "README.md",
       "role": "README",
       "priority": 5,
-      "bytes": 23044,
-      "lineCount": 214,
-      "tokens": 7202
+      "bytes": 23669,
+      "lineCount": 223,
+      "tokens": 7397
     },
     {
       "rel": "docs/requirements/T00_boi_canh_va_pham_vi.md",
@@ -1956,8 +1956,8 @@
       "title": "OOSD-BonsaiCare — Hệ thống Quản lý Cửa hàng Sản phẩm Chăm sóc Cây cảnh",
       "anchor": "",
       "startLine": 1,
-      "endLine": 214,
-      "tokens": 7202
+      "endLine": 223,
+      "tokens": 7397
     },
     {
       "file": "README.md",
@@ -2077,8 +2077,8 @@
       "title": "7. Hướng dẫn cài đặt và chạy dự án",
       "anchor": "",
       "startLine": 168,
-      "endLine": 202,
-      "tokens": 485
+      "endLine": 211,
+      "tokens": 680
     },
     {
       "file": "README.md",
@@ -2121,8 +2121,8 @@
       "title": "7.4. Chạy kiểm thử",
       "anchor": "",
       "startLine": 195,
-      "endLine": 202,
-      "tokens": 65
+      "endLine": 211,
+      "tokens": 260
     },
     {
       "file": "README.md",
@@ -2131,8 +2131,8 @@
       "level": 2,
       "title": "8. Tài liệu OOSD trong dự án",
       "anchor": "",
-      "startLine": 203,
-      "endLine": 214,
+      "startLine": 212,
+      "endLine": 223,
       "tokens": 520
     },
     {
