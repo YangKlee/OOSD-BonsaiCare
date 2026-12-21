@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #193D40
+skinparam titleFontSize 23
+skinparam titleFontColor #113F3B
+skinparam arrowColor #426568
+skinparam arrowFontColor #244B50
+skinparam arrowFontSize 14
+skinparam dpi 120
+skinparam padding 5
+skinparam componentStyle uml2
+skinparam componentBorderColor #3E756C
+skinparam componentBackgroundColor #E7F6EF
+skinparam rectangleBackgroundColor #FAFCFB
+skinparam rectangleBorderColor #87ADA7
+skinparam nodesep 55
+skinparam ranksep 60
+skinparam linetype polyline
+
+title BonsaiCare  /  Subsystem dependencies
+
+rectangle "BonsaiCare web application" {
+  component "<b>Accounts and access</b>\nAuthController, AccountService\nSpring Security, User Accounts" as Access <<subsystem>> #EAF3FE
+  component "<b>Order history</b>\nOrderController\nOrderQueryService" as History <<subsystem>> #EAF3FE
+  component "<b>Cart and checkout</b>\nCartController\nCartService, SalesService" as Sales <<subsystem>> #CBEDDE
+  component "<b>Product catalog</b>\nProductController, ProductService\nBonsaiCatalog" as Catalog <<subsystem>>
+  component "<b>Inventory and receipts</b>\nInventoryController, InventoryService\nUniqueInventory, StockReceiptRepository" as Stock <<subsystem>>
+  component "<b>Promotions and pricing</b>\nVoucherController, VoucherService\nPricingPipelineFactory" as Pricing <<subsystem>> #FFF3DA
+  component "<b>Simulated payments</b>\nPaymentProcessor\nPaymentStrategy" as Payment <<subsystem>> #FFF3DA
+  component "<b>Orders</b>\nCart, OrderManagement\nOrder events" as Orders <<Salespoint>> #EFF2F8
+
+  History .left.> Access : check owner\nand roles
+  History ..> Catalog : read current status
+  History ..> Orders : query orders
+  Sales ..> Orders : save, pay, complete\nor cancel
+  Sales ..> Catalog : check price\nand availability
+  Sales ..> Stock : check and lock stock
+  Sales ..> Pricing : evaluate discounts
+  Sales .right.> Payment : validate and\nsimulate payment
+  Catalog ..> Stock : initialize and read stock
+  Stock ..> Catalog : look up products
+  Orders ..> Stock : <<flow>>\nOrderCompleted\nOrderCanceled
+}
+
+caption Spring Security enforces role-based access. Salespoint inventory listeners handle order completion and cancellation.
+@enduml

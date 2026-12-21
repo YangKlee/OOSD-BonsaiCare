@@ -1,0 +1,407 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam defaultFontColor #193D40
+skinparam titleFontSize 23
+skinparam titleFontColor #113F3B
+skinparam arrowColor #426568
+skinparam arrowFontColor #244B50
+skinparam arrowFontSize 14
+skinparam dpi 110
+skinparam padding 2
+skinparam classAttributeIconSize 0
+skinparam genericDisplay old
+skinparam classBorderColor #497175
+skinparam classBackgroundColor #EFF9F4
+skinparam classFontStyle bold
+skinparam packageStyle rectangle
+skinparam packageBorderColor #9AB5B3
+skinparam packageBackgroundColor #FAFCFB
+skinparam packageFontSize 18
+skinparam packageFontColor #124F44
+skinparam class {
+  BackgroundColor<<Salespoint>> #EAF3FE
+  BorderColor<<Salespoint>> #527795
+  BackgroundColor<<Service>> #D8F1E6
+  BackgroundColor<<Controller>> #E2F4F1
+}
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam linetype polyline
+hide circle
+hide empty members
+
+title BonsaiCare  /  Design class diagram
+
+package "Accounts and access" {
+  class AuthController <<Controller>> {
+    + register(request: CustomerRegistrationRequest): String
+  }
+  class AccountService <<Service>> {
+    + getCurrentUser(): Optional<UserAccount>
+    + registerCustomer(request: CustomerRegistrationRequest): UserAccount
+  }
+  interface UserAccountManagement <<interface>> <<Salespoint>> {
+    + findByUsername(userName: String): Optional<UserAccount>
+    + save(userAccount: UserAccount): UserAccount
+  }
+  class UserAccount <<Salespoint>> {
+    - username: String
+    - enabled: boolean
+    + getId(): UserAccountIdentifier
+    + hasRole(role: Role): boolean
+  }
+  class Role <<Salespoint>> {
+    - name: String
+    + {static} of(name: String): Role
+    + getName(): String
+  }
+  UserAccount "1" *-- "0..*" Role
+  AuthController ..> AccountService
+  AccountService ..> UserAccountManagement
+  UserAccountManagement ..> UserAccount
+}
+
+package "Orders and history" {
+  class OrderController <<Controller>> {
+    + orderDetail(orderId: OrderIdentifier, user: UserAccount): String
+  }
+  class OrderQueryService <<Service>> {
+    - catalog: BonsaiCatalog
+    + getOrderDetail(orderId: OrderIdentifier, currentUser: UserAccount): OrderDetailView
+  }
+  interface "OrderManagement<BonsaiOrder>" as OM <<interface>> <<Salespoint>> {
+    + save(order: BonsaiOrder): BonsaiOrder
+    + payOrder(order: BonsaiOrder): boolean
+    + completeOrder(order: BonsaiOrder): void
+    + cancelOrder(order: BonsaiOrder, reason: String): boolean
+    + get(id: OrderIdentifier): Optional<BonsaiOrder>
+  }
+  class Order <<Salespoint>> {
+    - orderStatus: OrderStatus
+    - paymentMethod: PaymentMethod
+    + addChargeLine(price: MonetaryAmount, description: String): ChargeLine
+    + getUserAccountIdentifier(): UserAccountIdentifier
+    + getTotal(): MonetaryAmount
+  }
+  class BonsaiOrder <<Entity>> {
+    - orderCode: String
+    - creatorUsernameSnapshot: String
+    - subtotalAmount: long
+    - totalDiscountAmount: long
+    - paymentStatus: PaymentStatus
+    - paymentDetailsSnapshot: String
+    + addItemSnapshot(snapshot: OrderItemSnapshot): void
+    + getPayableTotal(): long
+  }
+  class OrderItemSnapshot <<Embeddable>> {
+    - productId: ProductIdentifier
+    - productCode: String
+    - unitPriceAtSale: long
+    - quantity: int
+    - lineTotal: long
+  }
+  class OrderLine <<Salespoint>> {
+    - productIdentifier: ProductIdentifier
+    - productName: String
+    - price: MonetaryAmount
+    - quantity: Quantity
+  }
+  class ChargeLine <<Salespoint>> {
+    - price: MonetaryAmount
+    - description: String
+  }
+  Order "1 " *-- "1..*" OrderLine
+  Order "1" *-- "0..*  " ChargeLine
+  OrderController ..> OrderQueryService
+  OrderQueryService ..> OM
+  OM ..> BonsaiOrder
+  BonsaiOrder -left-|> Order
+  BonsaiOrder "1" *-- "1..*" OrderItemSnapshot
+}
+
+package "Cart and checkout" {
+  class CartController <<Controller>> {
+    + viewCart(cart: Cart): String
+    + checkout(cart: Cart, appliedVoucherCode: String,\n    paymentRequest: PaymentRequest, user: UserAccount): String
+  }
+  class CartService <<Service>> {
+    - catalog: BonsaiCatalog
+    - inventory: UniqueInventory<UniqueInventoryItem>
+    - voucherService: VoucherService
+    + addItem(cart: Cart, productId: ProductIdentifier, quantity: int): CartView
+    + applyVoucher(cart: Cart, voucherCode: String): CartView
+    + recalculate(cart: Cart, qrTransferReference: String): CartView
+  }
+  class SalesService <<Service>> {
+    - catalog: BonsaiCatalog
+    - inventory: UniqueInventory<UniqueInventoryItem>
+    - voucherService: VoucherService
+    + checkout(cart: Cart, voucherCode: String,\n    paymentRequest: PaymentRequest, currentUser: UserAccount): CheckoutResult
+    - acquirePessimisticLock(product: BonsaiProduct): UniqueInventoryItem
+  }
+  class Cart <<Salespoint>> {
+    + addOrUpdateItem(product: Product, quantity: Quantity): Optional<CartItem>
+    + addItemsTo(order: Order): Order
+    + clear(): void
+  }
+  class CartItem <<Salespoint>> {
+    - id: String
+    - product: Product
+    - price: MonetaryAmount
+    - quantity: Quantity
+    + getProductName(): String
+  }
+  Cart "1" *-- "0..*" CartItem
+  CartController ..> CartService
+  CartController ..> SalesService
+  CartService ..> Cart
+  SalesService ..> Cart
+}
+
+package "Catalog and inventory" {
+  class ProductController <<Controller>> {
+    + createProduct(request: ProductCreateRequest): String
+  }
+  class ProductService <<Service>> {
+    - receipts: StockReceiptRepository
+    + createProduct(request: ProductCreateRequest): ProductDetailView
+    + discontinueProduct(id: ProductIdentifier): ProductDetailView
+  }
+  interface BonsaiCatalog <<interface>> <<Repository>> {
+    + findByProductCode(productCode: String): Optional<BonsaiProduct>
+  }
+  interface "Catalog<BonsaiProduct>" as Catalog <<interface>> <<Salespoint>> {
+    + save(entity: BonsaiProduct): BonsaiProduct
+  }
+  class Product <<Salespoint>> {
+    - name: String
+    - price: MonetaryAmount
+    + getId(): ProductIdentifier
+    + getPrice(): MonetaryAmount
+  }
+  class BonsaiProduct <<Entity>> {
+    - productCode: String
+    - category: ProductCategory
+    - businessStatus: ProductStatus
+    - expiryDate: LocalDate
+    + isSellableOn(today: LocalDate): boolean
+    + discontinue(): void
+  }
+  class InventoryController <<Controller>> {
+    + receiptHistory(keyword: String): String
+  }
+  class InventoryService <<Service>> {
+    - catalog: BonsaiCatalog
+    + restock(productId: ProductIdentifier, quantity: int,\n    note: String, performer: UserAccount): StockReceipt
+    + getReceiptHistory(keyword: String): List<StockReceipt>
+  }
+  interface "UniqueInventory<UniqueInventoryItem>" as Inventory <<interface>> <<Salespoint>> {
+    + findByProduct(product: Product): Optional<UniqueInventoryItem>
+  }
+  class UniqueInventoryItem <<Salespoint>> {
+    + getQuantity(): Quantity
+    + hasSufficientQuantity(quantity: Quantity): boolean
+    + increaseQuantity(quantity: Quantity): UniqueInventoryItem
+  }
+  interface StockReceiptRepository <<interface>> <<Repository>> {
+    + existsByProduct(product: BonsaiProduct): boolean
+  }
+  class StockReceipt <<Entity>> {
+    - receiptNumber: String
+    - quantity: int
+    - stockBefore: int
+    - stockAfter: int
+    - performedBy: String
+  }
+  ProductController ..> ProductService
+  ProductService ..> BonsaiCatalog
+  ProductService ..> Inventory
+  BonsaiCatalog --|> Catalog
+  BonsaiCatalog ..> BonsaiProduct
+  BonsaiProduct --|> Product
+  InventoryController ..> InventoryService
+  InventoryService ..> Inventory
+  InventoryService ..> StockReceiptRepository
+  StockReceiptRepository ..> StockReceipt
+  StockReceipt "0..*  " --> "1" BonsaiProduct
+  Inventory ..> UniqueInventoryItem
+  UniqueInventoryItem "1" --> "1" Product
+}
+
+package "Pricing   /   Factory, Decorator and Template Method" #FFFDF8 {
+  class VoucherController <<Controller>> {
+    + createVoucher(request: VoucherRequest): String
+  }
+  class VoucherService <<Service>> {
+    + validateAndGet(code: String, subtotal: long, now: LocalDateTime): Voucher
+    + getThresholdPolicy(): OrderThresholdPolicy
+  }
+  interface VoucherRepository <<interface>> <<Repository>> {
+    + findByCode(code: String): Optional<Voucher>
+  }
+  class Voucher <<Entity>> {
+    - code: String
+    - discountType: DiscountType
+    - discountValue: long
+    + isApplicable(subtotal: long, now: LocalDateTime): boolean
+  }
+  interface OrderThresholdPolicyRepository <<interface>> <<Repository>> {
+    + findTopByOrderByIdAsc(): Optional<OrderThresholdPolicy>
+  }
+  class OrderThresholdPolicy <<Entity>> {
+    - enabled: boolean
+    - minOrderAmount: long
+    - discountAmount: long
+    + isEligible(subtotal: long): boolean
+  }
+
+  class PricingPipelineFactory <<Factory>> #FFEABF {
+    + buildCalculator(voucher: Voucher): PriceCalculator
+  }
+  interface PriceCalculator <<interface>> <<Component>> #FFF1D6 {
+    + calculate(context: PricingContext): PriceBreakdown
+  }
+  class BaseOrderPriceCalculator <<ConcreteComponent>> #FFF1D6 {
+    + calculate(context: PricingContext): PriceBreakdown
+  }
+  abstract class PricingDecorator <<Decorator>> #FFEABF {
+    # wrappedCalculator: PriceCalculator
+    + calculate(context: PricingContext): PriceBreakdown  <<Template Method>>
+    # {abstract} applyDiscount(current: PriceBreakdown, context: PricingContext): PriceBreakdown
+  }
+  class PercentageVoucherDecorator <<ConcreteDecorator>> #FFF1D6 {
+    - voucher: Voucher
+    # applyDiscount(current: PriceBreakdown,\n    context: PricingContext): PriceBreakdown
+  }
+  class FixedAmountVoucherDecorator <<ConcreteDecorator>> #FFF1D6 {
+    - voucher: Voucher
+    # applyDiscount(current: PriceBreakdown,\n    context: PricingContext): PriceBreakdown
+  }
+  class OrderThresholdDiscountDecorator <<ConcreteDecorator>> #FFF1D6 {
+    - minOrderAmount: long
+    - discountAmount: long
+    # applyDiscount(current: PriceBreakdown,\n    context: PricingContext): PriceBreakdown
+  }
+  class PriceBreakdown <<ValueObject>> {
+    - subtotalAmount: long
+    - totalDiscountAmount: long
+    - payableTotal: long
+    + withDiscount(discount: AppliedDiscount): PriceBreakdown
+  }
+  class AppliedDiscount <<ValueObject>> {
+    - code: String
+    - label: String
+    - amount: long
+  }
+
+  VoucherController ..> VoucherService
+  VoucherService ..> VoucherRepository
+  VoucherService ..> OrderThresholdPolicyRepository
+  VoucherRepository ..> Voucher
+  OrderThresholdPolicyRepository ..> OrderThresholdPolicy
+  PricingPipelineFactory ..> OrderThresholdPolicyRepository
+  PricingPipelineFactory ..> PriceCalculator : builds
+  BaseOrderPriceCalculator .up.|> PriceCalculator
+  PricingDecorator .up.|> PriceCalculator : implements
+  PricingDecorator o-up-> "1 " PriceCalculator : wraps
+  PercentageVoucherDecorator -up-|> PricingDecorator
+  FixedAmountVoucherDecorator -up-|> PricingDecorator
+  OrderThresholdDiscountDecorator -up-|> PricingDecorator
+  class PricingContext <<ValueObject>> {
+    - subtotalAmount: long
+    - evaluatedAt: LocalDateTime
+  }
+  PriceCalculator ..> PricingContext
+  PriceCalculator ..> PriceBreakdown : returns
+  PriceBreakdown "1" *-- "0..*" AppliedDiscount
+}
+
+package "Simulated payments   /   Strategy" #FBFCFF {
+  class PaymentProcessor <<Context>> #DFE6FE {
+    - strategies: Map<PaymentMethodType, PaymentStrategy>
+    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
+    + resolve(methodType: PaymentMethodType): PaymentStrategy
+    + validate(request: PaymentRequest, payableTotal: long,\n    currentUser: UserAccount, now: LocalDateTime): void
+    + process(request: PaymentRequest, payableTotal: long,\n    orderCode: String, now: LocalDateTime): PaymentExecutionResult
+  }
+  interface PaymentStrategy <<interface>> <<Strategy>> #DFE6FE {
+    + supports(): PaymentMethodType
+    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
+    + execute(request: PaymentRequest, payableTotal: long,\n    orderCode: String, now: LocalDateTime): PaymentExecutionResult
+  }
+  class CashPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
+    + supports(): PaymentMethodType
+  }
+  class CreditCardPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
+    + supports(): PaymentMethodType
+  }
+  class BankTransferQrPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
+    + supports(): PaymentMethodType
+  }
+  class CodPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
+    + supports(): PaymentMethodType
+  }
+  class PayLaterPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
+    + {static} MAX_PAY_LATER_LIMIT: long
+    + supports(): PaymentMethodType
+  }
+  class PaymentRequest <<ValueObject>> {
+    - methodType: PaymentMethodType
+    - simulateSuccess: boolean
+    - cashReceived: Long
+    - qrTransferReference: String
+  }
+  class PaymentExecutionResult <<ValueObject>> {
+    - succeeded: boolean
+    - paymentStatus: PaymentStatus
+    - paymentReference: String
+    - paymentDetailsSnapshot: String
+  }
+  class BonsaiPaymentMethod <<ValueObject>> {
+    - methodType: PaymentMethodType
+    - maskedSummary: String
+    + getMaskedSummary(): String
+  }
+  abstract class PaymentMethod <<Salespoint>> {
+    - description: String
+    + getDescription(): String
+  }
+
+  PaymentProcessor o--> "1..*        " PaymentStrategy : delegates
+  PaymentProcessor ..> PaymentRequest
+  PaymentProcessor ..> PaymentExecutionResult
+  PaymentExecutionResult --> "1" BonsaiPaymentMethod
+  BonsaiPaymentMethod --|> PaymentMethod
+  CashPaymentStrategy .up.|> PaymentStrategy
+  CreditCardPaymentStrategy .up.|> PaymentStrategy
+  BankTransferQrPaymentStrategy .up.|> PaymentStrategy
+  CodPaymentStrategy .up.|> PaymentStrategy
+  PayLaterPaymentStrategy .up.|> PaymentStrategy
+}
+
+' Selected cross-package calls. The complete dependency list is in T07.
+OrderQueryService ..> UserAccountManagement
+SalesService ..> OM
+CartService ..> PricingPipelineFactory
+SalesService ..> PricingPipelineFactory
+CartService ..> PaymentProcessor
+SalesService ..> PaymentProcessor
+
+' Layout only
+AuthController -[hidden]right- OrderController
+OrderController -[hidden]right- CartController
+CartController -[hidden]right- ProductController
+ProductController -[hidden]right- InventoryController
+OrderItemSnapshot -[hidden]down- VoucherController
+Product -[hidden]down- PaymentProcessor
+BonsaiProduct -[hidden]right- UniqueInventoryItem
+CartItem -[hidden]down- PricingPipelineFactory
+CartItem -[hidden]down- PaymentProcessor
+VoucherController -[hidden]right- PricingPipelineFactory
+PricingPipelineFactory -[hidden]right- PaymentProcessor
+
+caption + public      # protected      - private      /      Italic names denote interfaces, abstract classes or abstract operations. Selected members are shown.
+@enduml

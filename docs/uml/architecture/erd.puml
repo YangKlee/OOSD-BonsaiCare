@@ -1,0 +1,177 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #193D40
+skinparam titleFontSize 23
+skinparam titleFontColor #113F3B
+skinparam arrowColor #426568
+skinparam arrowFontColor #244B50
+skinparam arrowFontSize 14
+skinparam dpi 115
+skinparam padding 2
+skinparam classAttributeIconSize 0
+skinparam classBorderColor #497175
+skinparam classFontStyle bold
+skinparam classBackgroundColor #EFF9F4
+skinparam nodesep 70
+skinparam ranksep 74
+skinparam linetype ortho
+hide circle
+hide empty members
+
+title BonsaiCare  /  Logical entity-relationship diagram
+
+' The plural ORDERS table includes inherited Salespoint Order attributes.
+entity "USER_ACCOUNT" as Account #EAF3FE {
+  <b>account_id : UUID</b>  <<PK>>
+  --
+  username : String  <<UK>>
+  password : Hash
+  firstname : String
+  lastname : String
+  email : String  <<UK>>
+  enabled : Boolean
+}
+entity "ACCOUNT_ROLE" as Roles #EAF3FE {
+  <b>account_id : UUID</b>  <<PK, FK>>
+  <b>role_name : Role</b>  <<PK>>
+}
+
+entity "PRODUCT" as Product {
+  <b>product_id : UUID</b>  <<PK>>
+  --
+  product_code : String  <<UK>>
+  name : String
+  price : VND
+  business_status : ProductStatus
+  category : ProductCategory
+  sale_unit : SaleUnit
+  packaging_spec : String
+  expiry_date : Date
+  description : String
+}
+entity "PRODUCT_PLANT_TYPE" as Plant {
+  <b>product_id : UUID</b>  <<PK, FK>>
+  <b>plant_type : PlantType</b>  <<PK>>
+}
+entity "PRODUCT_CARE_PURPOSE" as Purpose {
+  <b>product_id : UUID</b>  <<PK, FK>>
+  <b>care_purpose : CarePurpose</b>  <<PK>>
+}
+entity "UNIQUE_INVENTORY_ITEM" as Stock {
+  <b>inventory_item_id : UUID</b>  <<PK>>
+  --
+  product_id : UUID  <<FK, UK>>
+  quantity : Integer
+}
+entity "STOCK_RECEIPT" as Receipt {
+  <b>id : Long</b>  <<PK>>
+  --
+  receipt_number : UUID  <<UK>>
+  product_id : UUID  <<FK>>
+  product_code : String
+  product_name : String
+  quantity : Integer
+  stock_before : Integer
+  stock_after : Integer
+  performed_by : String  <<snapshot>>
+  received_at : Timestamp
+  receipt_note : String
+}
+
+entity "ORDERS" as Orders #EAF3FE {
+  <b>order_id : UUID</b>  <<PK>>
+  --
+  order_code : UUID  <<UK>>
+  account_id : UUID  <<ref>>
+  creator_username_snapshot : String
+  date_created : Timestamp
+  order_status : OrderStatus
+  completed_at : Timestamp
+  cancel_reason : String
+  -- Pricing --
+  subtotal_amount : VND
+  applied_voucher_code : String  <<snapshot>>
+  applied_voucher_snapshot : String
+  total_discount_amount : VND
+  applied_discounts_summary : String  <<snapshot>>
+  -- Payment --
+  payment_method : LOB
+  payment_method_type : PaymentMethodType
+  payment_status : PaymentStatus
+  payment_reference : UUID
+  payment_details_snapshot : String
+  payment_due_date : Date
+}
+entity "ORDER_LINE" as Line #EAF3FE {
+  <b>order_line_id : UUID</b>  <<PK>>
+  --
+  order_id : UUID  <<FK>>
+  product_id : UUID  <<ref>>
+  product_name : String
+  quantity : Integer
+  price : VND
+}
+entity "ORDER_ITEM_SNAPSHOT" as Item #EAF3FE {
+  <b>order_id : UUID</b>  <<PK, FK>>
+  <b>product_id : UUID</b>  <<PK, ref>>
+  --
+  product_code : String
+  product_name : String
+  packaging_spec : String
+  sale_unit : String
+  unit_price_at_sale : VND
+  quantity : Integer
+  line_total : VND
+}
+entity "CHARGE_LINE" as Charge #FFF4DF {
+  <b>charge_line_id : UUID</b>  <<PK>>
+  --
+  order_id : UUID  <<FK>>
+  description : String
+  price : VND
+}
+
+entity "VOUCHER" as Voucher #FFF4DF {
+  <b>id : Long</b>  <<PK>>
+  --
+  code : String  <<UK>>
+  description : String
+  discount_type : DiscountType
+  discount_value : Long
+  max_discount_amount : VND
+  min_order_amount : VND
+  valid_from : Timestamp
+  valid_to : Timestamp
+  active : Boolean
+}
+entity "ORDER_THRESHOLD_POLICY" as Policy #FFF4DF {
+  <b>id : Long</b>  <<PK>>
+  --
+  enabled : Boolean
+  min_order_amount : VND
+  discount_amount : VND
+  label : String
+  updated_at : Timestamp
+}
+
+' Associations represent business cardinality. Only FK attributes denote relational links.
+Account "1" -right- "0..*" Roles
+Account "1\n" -- "0..*" Orders
+Account "1" -left- "0..*" Receipt
+Product "1" -up- "0..*  " Receipt
+Product "1" -left- "1" Stock
+Product "1\n" -- "1..*   " Plant
+Product "1" -- "1..*" Purpose
+Orders "1" -left- "1..*" Line
+Orders "1" -- "1..*" Item
+Product "1" -right- "0..*" Line
+Product "1\n" -- "0..*" Item
+Orders "1" -right- "0..*" Charge
+Voucher "0..1" -- "0..*  " Orders
+Policy "0..1" -- "0..*" Orders
+
+caption PK = primary key     FK = logical foreign key     UK = unique key     ref = identifier only     snapshot = value copied at the time of the transaction
+@enduml
