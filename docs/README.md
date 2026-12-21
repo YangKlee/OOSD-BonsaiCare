@@ -2,7 +2,7 @@
 
 Thư mục `docs/` tập trung toàn bộ hồ sơ yêu cầu, mô hình UML, tài liệu đề bài/kế hoạch và biên bản rà soát của **Đề tài 25 — Quản lý cửa hàng sản phẩm chăm sóc cây cảnh**.
 
-Quay lại [README dự án](../README.md) · Xem nhanh [Đặc tả yêu cầu phần mềm (SRS)](SRS_BonsaiCare.md) · [Tài liệu Thiết kế Phần mềm (SDD)](SDD_BonsaiCare.md)
+Quay lại [README dự án](../README.md) · Xem nhanh [Đặc tả yêu cầu phần mềm (SRS)](SRS_BonsaiCare.md) · [Tài liệu Thiết kế Phần mềm (SDD)](SDD_BonsaiCare.md) · [Mục lục tra cứu nhanh cho Agent](index/INDEX.md)
 
 ## Cấu trúc thư mục
 
@@ -16,7 +16,8 @@ docs/
 ├── requirements/                              # Phân tích yêu cầu & Use Case (T00–T03)
 ├── uml/                                       # Tài liệu & sơ đồ UML (T04–T07, entity, architecture/, images/, srs/)
 ├── reports/                                   # Biên bản rà soát chéo & chốt hồ sơ (T08)
-└── archive/                                   # Bản nháp Word (.docx) cũ của T00
+├── archive/                                   # Bản nháp Word (.docx) cũ của T00
+└── index/                                     # Hệ thống mục lục phân mảnh & CLI tra cứu tối ưu token cho Agent
 ```
 
 ## Mục lục tài liệu theo nhóm
@@ -28,6 +29,7 @@ docs/
 | [SRS_BonsaiCare.md](SRS_BonsaiCare.md) | Đặc tả yêu cầu phần mềm tổng hợp (`FR-01`–`FR-12`, `EX-04`, `EX-05`, `D15`–`D17`), ca sử dụng và 16 hình UML (`srs/requirements-class` + 15 hình từ `T04`–`T07`) |
 | [SDD_BonsaiCare.md](SDD_BonsaiCare.md) | Tài liệu thiết kế phần mềm tổng hợp (kiến trúc, 13 bảng dữ liệu + `HttpSession`, phân tích 08 nhóm Design Patterns — lý do & lợi ích tại [Mục 4.2](SDD_BonsaiCare.md#42-design-patterns), Slot–Hook–Interface, hợp đồng HTTP MVC, bảo mật, `GAP-01`..`GAP-09`, `ADR-01`..`ADR-09`) |
 | [design/README.md](design/README.md) | Thiết kế UI/UX desktop ([BonsaiCare.fig](design/BonsaiCare.fig) và prototype HTML ngoại tuyến [design/index.html](design/index.html), 11 section) |
+| [index/INDEX.md](index/INDEX.md) | Hệ thống mục lục phân mảnh & CLI tra cứu tối ưu token cho Agent ([ids.md](index/ids.md), [code-map.md](index/code-map.md), [toc-core.md](index/toc-core.md), [toc-detail.md](index/toc-detail.md), [docs-index.mjs](index/docs-index.mjs)) |
 
 ### 2. Đề bài & kế hoạch (`project/`)
 
