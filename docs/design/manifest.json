@@ -1,0 +1,9 @@
+{
+  "name": "BonsaiCare Desktop",
+  "id": "bonsaicare-desktop-local",
+  "api": "1.0.0",
+  "main": "desktop.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}
