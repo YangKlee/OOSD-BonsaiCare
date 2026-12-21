@@ -2,6 +2,10 @@
 
 [Mục lục tài liệu](../README.md) · [SRS](../SRS_BonsaiCare.md#use-cases) dùng **16 hình**: riêng [Hình 2](../SRS_BonsaiCare.md#fig-2) dùng sơ đồ lớp mức yêu cầu tại `srs/requirements-class`, 15 hình còn lại dùng trực tiếp từ `T04`–`T07`; sơ đồ lớp phân tích `t04_02` trong `T04` được giữ nguyên để đưa vào tài liệu phân tích (`D02`). Chọn số hình để mở phần giải thích trong SRS hoặc chọn mã tài liệu để xem thiết kế và mã PlantUML. Bản SVG cho phép phóng to các sơ đồ nhiều lớp.
 
+## Sơ đồ kiến trúc và thiết kế
+
+[Xem cả 5 sơ đồ, chú giải và mã PlantUML](architecture/README.md) · [ERD](architecture/erd.svg) · [Context](architecture/context.svg) · [Class](architecture/class.svg) · [Deployment](architecture/deployment.svg) · [Sub-system](architecture/subsystem.svg)
+
 ## Sơ đồ phân tích và thiết kế
 
 | Hình trong SRS | Thiết kế | Nội dung | Ảnh |
@@ -52,4 +56,4 @@ Các tệp dưới đây là **08 sơ đồ** PlantUML rút gọn độc lập (
 
 ## Cập nhật ảnh
 
-Sau khi sửa mã nguồn, chạy [lệnh xuất ảnh ở mục 4 của T08](../reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md#export-uml) để đồng bộ các tệp PNG và SVG cho `T04`–`T07` (`images/`), `entity_class_diagram.*` và `srs/`.
+Sau khi sửa mã nguồn, chạy [lệnh xuất ảnh ở mục 4 của T08](../reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md#export-uml) để đồng bộ các tệp PNG và SVG cho `architecture/`, `T04`–`T07` (`images/`), `entity_class_diagram.*` và `srs/`.

@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #193D40
+skinparam titleFontSize 23
+skinparam titleFontColor #113F3B
+skinparam arrowColor #426568
+skinparam arrowFontColor #244B50
+skinparam arrowFontSize 14
+skinparam dpi 135
+skinparam padding 5
+skinparam actorBorderColor #22695B
+skinparam actorBackgroundColor #DBF1E7
+skinparam actorFontStyle bold
+skinparam rectangleBorderColor #23715E
+skinparam rectangleBackgroundColor #DEF4EA
+skinparam rectangleBorderThickness 2
+skinparam nodesep 65
+skinparam ranksep 55
+left to right direction
+
+title BonsaiCare  /  System context
+
+actor "Visitor" as Visitor
+actor "Store manager\n(MANAGER)" as Manager
+actor "Sales staff\n(STAFF)" as Staff
+actor "Customer\n(CUSTOMER)" as Customer
+
+rectangle "<size:22><b>BonsaiCare</b></size>\nPlant care retail system" as Store <<system>>
+
+Visitor -- Store : Sign in or register\nfor a customer account
+Manager -- Store : Manage products, vouchers and discounts\nReceive stock and review receipts\nView all store orders
+Store -- Customer : Browse products and apply a voucher\nCheck out online and view own orders\n<b>COD, card, QR or pay later</b>
+Store -- Staff : Browse products and apply a voucher\nSell at the counter and view own orders\n<b>Cash, card or QR</b>
+
+caption All payments are simulated in BonsaiCare. A manager also assigned STAFF can sell at the counter.
+@enduml

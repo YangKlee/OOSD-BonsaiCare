@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #193D40
+skinparam titleFontSize 23
+skinparam titleFontColor #113F3B
+skinparam arrowColor #426568
+skinparam arrowFontColor #244B50
+skinparam arrowFontSize 14
+skinparam dpi 135
+skinparam padding 5
+skinparam nodeBorderColor #477679
+skinparam nodeBackgroundColor #F4FAF8
+skinparam nodeFontStyle bold
+skinparam artifactBorderColor #367968
+skinparam artifactBackgroundColor #E0F3E9
+skinparam artifactFontStyle plain
+skinparam nodesep 55
+skinparam ranksep 52
+top to bottom direction
+
+title BonsaiCare  /  Deployment
+
+node "Client device" as Client <<device>> {
+  node "Web browser" as Browser <<executionEnvironment>> #E6F1FC
+}
+
+node "Application host" as Host <<device>> {
+  node "Java 25 JVM" as JVM <<executionEnvironment>> #E2F3ED {
+    artifact "<b>bonsaicare-0.0.1-SNAPSHOT.jar</b>\n<size:14>Spring Boot 4.2.0  /  Salespoint 11.0.0</size>\n<size:14>Spring MVC, Security, Thymeleaf, JPA</size>" as App <<executable>>
+  }
+
+  artifact "./data/bonsaicare.mv.db" as Data <<file>> #FFF2D9
+
+  node "MySQL 8+\n<size:14>Schema: bonsaicare</size>" as MySQL <<executionEnvironment>> #E6F1FC
+}
+
+Browser -- JVM : HTTP / TCP 8080\nHTML forms, CSS and session cookie
+App ..> Data : <<use>>\n<b>Default</b>\nEmbedded H2 via JDBC
+App ..> MySQL : <<use>>\n<b>mysql profile</b>\nJDBC / Connector/J\nlocalhost:3306
+
+caption {xor} Select one data store at startup. DB_URL can point to a different MySQL host.
+@enduml
