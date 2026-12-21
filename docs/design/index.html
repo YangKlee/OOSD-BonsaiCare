@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BonsaiCare · Giao diện desktop</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2ed;color:#203b2b;font:14px Inter,"Segoe UI",Arial,sans-serif}header{height:60px;padding:0 22px;display:flex;align-items:center;gap:12px;background:#203b2b;color:white;position:sticky;top:0;z-index:2}header a,button{color:inherit;background:transparent;border:0;text-decoration:none;font:inherit;cursor:pointer;padding:8px}header a{font-weight:600;margin-right:12px}button:hover,header a:hover{background:#457a4c;border-radius:5px}select{max-width:42vw;font:inherit;color:#203b2b;padding:7px 25px 7px 12px;border-radius:5px;border:1px solid #dae2db;background:white}#route{margin-left:auto;color:#dcefc4;white-space:nowrap;max-width:25vw;text-overflow:ellipsis;overflow:hidden}main{margin:20px auto}article{position:relative;width:1280px;transform-origin:top left;background:white;box-shadow:0 0 0 1px #dae2db;overflow:hidden}article *{position:absolute}article a{color:inherit;text-decoration:none}article a:hover,article a:focus-visible{outline:2px solid #64b37c;outline-offset:3px;border-radius:5px;z-index:1}article svg{width:100%;height:100%;pointer-events:none}.tip{text-align:center;margin:0 16px 20px;color:#52675a}header span{white-space:nowrap}button:disabled{opacity:.4;cursor:default}@media(max-width:900px){#route,header a{display:none}header{padding:0 4px;gap:5px}select{max-width:60vw;flex:1}}
+</style>
+<header><a href="#guide">BonsaiCare</a><button id="prev" aria-label="Màn hình trước">←</button><select aria-label="Chọn màn hình"></select><button id="next" aria-label="Màn hình sau">→</button><span id="route"></span><a href="#guide">Mục lục</a></header>
+<main><article></article></main>
+<div class="tip">Bản mẫu desktop với dữ liệu minh họa. Dùng phím ← → để xem từng khung hoặc chọn mục trong danh sách.</div>
+<script src="desktop.js"></script>
+<script>
+const stage=document.querySelector('article'),select=document.querySelector('select'),main=document.querySelector('main'),prev=document.querySelector('#prev'),next=document.querySelector('#next');
+for(let s of sections){
+ const g=document.createElement('optgroup');g.label=s.name;
+ for(let f of s.pages){g.append(new Option(f.number+'   '+f.name,f.id))}
+ select.append(g)
+}
+function render(a,parent,x,y){
+ const n=document.createElement(a.to?'a':'div');
+ if(a.to){n.href='#'+a.to;n.setAttribute('aria-label',a.n)}
+ const s=n.style;
+ Object.assign(s,{top:(a.y-y)+'px',left:(a.x-x)+'px',width:a.w+'px',height:a.h+'px'});
+ if(a.k==='text'){
+  Object.assign(s,{fontWeight:a.weight,fontSize:a.size+'px',color:a.c,lineHeight:a.lh+'px',textAlign:a.align,whiteSpace:'pre'});
+  n.textContent=a.str
+ }else if(a.k==='rect'){
+  Object.assign(s,{background:a.c,opacity:a.opacity,borderRadius:a.r+'px',border:a.outline?'1px solid '+a.outline:'none'})
+ }else if(a.k==='svg'){n.innerHTML=a.art}
+ else for(const child of a.items)render(child,n,a.x,a.y);
+ parent.append(n)
+}
+let current=0;
+function scale(){
+ const z=Math.min(1,(document.documentElement.clientWidth-32)/1280);
+ main.style.width=1280*z+'px';main.style.height=pages[current].h*z+'px';stage.style.transform='scale('+z+')'
+}
+function show(){
+ current=Math.max(0,pages.findIndex(f=>f.id===location.hash.slice(1)));
+ const scene=pages[current];
+ document.title=scene.name+' · BonsaiCare';document.querySelector('#route').textContent=scene.route;select.value=scene.id;
+ stage.replaceChildren();stage.style.height=scene.h+'px';scene.items.forEach(a=>render(a,stage,0,0));scale();
+ prev.disabled=current===0;next.disabled=current===pages.length-1;window.scrollTo(0,0)
+}
+select.onchange=()=>location.hash=select.value;
+prev.onclick=()=>location.hash=pages[current-1].id;next.onclick=()=>location.hash=pages[current+1].id;
+window.addEventListener('keydown',e=>{if(e.target===select||e.altKey||e.ctrlKey)return;if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click()});
+window.addEventListener('hashchange',show);window.addEventListener('resize',scale);show()
+</script>
+</html>
