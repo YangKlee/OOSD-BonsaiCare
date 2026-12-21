@@ -11,7 +11,7 @@
 | **Ngày lập** | 21/12/2026 |
 | **Tài liệu đầu vào** | [SRS_BonsaiCare.md](SRS_BonsaiCare.md) (`D01`) · [T01](requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md)–[T03](requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) · [T04](uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md)–[T07](uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md) (`D02`) · [T08](reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md) |
 
-**Mục lục nhanh:** [1. Giới thiệu](#1-introduction) · [2. Tổng quan & Kiến trúc](#2-architecture) · [3. Thiết kế Dữ liệu](#3-data-design) · [4. Thiết kế Chi tiết](#4-detailed-design) · [5. Giao tiếp & Giao diện](#5-interface-api) · [6. Phi chức năng & Dùng chung](#6-nfr-cross-cutting) · [7. Quyết định & Ràng buộc](#7-decisions-constraints)
+**Mục lục nhanh:** [1. Giới thiệu](#1-introduction) · [2. Tổng quan & Kiến trúc](#2-architecture) · [3. Thiết kế Dữ liệu](#3-data-design) · [4. Thiết kế Chi tiết](#4-detailed-design) ([4.2. Mẫu thiết kế](#42-design-patterns)) · [5. Giao tiếp & Giao diện](#5-interface-api) · [6. Phi chức năng & Dùng chung](#6-nfr-cross-cutting) · [7. Quyết định & Ràng buộc](#7-decisions-constraints)
 
 ---
 
@@ -25,7 +25,7 @@ Tài liệu **Software Design Document (SDD)** chuyển hóa toàn bộ yêu c�
 
 - Kiến trúc phân tầng, ranh giới phân hệ, góc nhìn triển khai và cơ chế tái sử dụng **Salespoint Framework 11.0.0**.
 - Thiết kế cơ sở dữ liệu quan hệ (13 thực thể/bảng), chỉ mục và lược đồ trạng thái phiên `HttpSession`.
-- Cấu trúc hướng đối tượng, các mẫu thiết kế (**Decorator**, **Template Method**, **Factory**, **Strategy**, **Repository**), luồng tương tác tuần tự và vòng đời trạng thái.
+- Cấu trúc hướng đối tượng, các mẫu thiết kế (**Decorator**, **Template Method**, **Simple Factory**, **Strategy**, cùng nhóm mẫu kiến trúc/dữ liệu **Repository**, **DTO / Value Object & Immutable Snapshot**, **Domain Events / Observer**, **Layered MVC / PRG** tại [Mục 4.2](#42-design-patterns)), luồng tương tác tuần tự và vòng đời trạng thái.
 - Đặc tả tường minh **Interface – Hook – Slot** xuyên suốt cả tầng Backend (OOP / Spring Boot / Salespoint) lẫn tầng Frontend (Thymeleaf + Layout Dialect + Spring Security Extras + Bootstrap 5).
 - Hợp đồng tuyến HTTP MVC, tham chiếu UI/UX từ bộ thiết kế `docs/design/`, bảo mật, xử lý lỗi và các quyết định kiến trúc (`ADR-01`..`ADR-09`).
 
@@ -116,7 +116,7 @@ BonsaiCare là ứng dụng web tập trung phục vụ **một cửa hàng, m�
 
 ### 2.2. Mô hình kiến trúc (Architecture Pattern)
 
-Hệ thống áp dụng **Layered Modular Monolith trên Spring Boot MVC + Salespoint Framework 11.0.0**, kết hợp **Internal Domain Events** (`OrderCompleted`/`OrderCanceled`) và các mẫu thiết kế hướng đối tượng (**Decorator**, **Template Method**, **Factory**, **Strategy**, **Repository**).
+Hệ thống áp dụng **Layered Modular Monolith trên Spring Boot MVC + Salespoint Framework 11.0.0**, kết hợp **Internal Domain Events / Observer** (`OrderCompleted`/`OrderCanceled`) và các mẫu thiết kế hướng đối tượng (**Decorator**, **Template Method**, **Simple Factory**, **Strategy**, **Repository**, **DTO / Value Object & Snapshot** — chi tiết tại [Mục 4.2](#42-design-patterns)).
 
 Luồng phụ thuộc đi một chiều từ trên xuống:
 
@@ -465,44 +465,11 @@ Hệ thống **không sử dụng Redis hay NoSQL**. Ở quy mô một cửa hà
 
 ## 4. Thiết kế Chi tiết (Detailed Design)
 
-### 4.1. Sơ đồ Lớp, Mẫu Thiết kế & Đặc tả Slot – Hook – Interface theo từng Module (Class Diagram)
+### 4.1. Sơ đồ Lớp tổng thể & Đặc tả Slot – Hook – Interface theo 07 phân hệ (Class Diagram)
 
 ![Sơ đồ lớp thiết kế tổng thể](uml/architecture/class.png)
 
 *Hình 7. Sơ đồ lớp thiết kế tổng thể (Design Class Diagram — 47 lớp, 10 interface).* [Phóng to bản SVG](uml/architecture/class.svg) · [Mã PlantUML](uml/architecture/class.puml) · [Master DCD đầy đủ DTO/Exception/Config (`T07`)](uml/images/t07_01.svg) · [Zoom View miền lõi (`T07`)](uml/images/t07_02.svg)
-
-#### 4.1.1. Cụm Tính giá & Khuyến mãi — Decorator, Template Method & Factory Pattern (`service.pricing`)
-
-![Cụm Decorator Pattern tính giá và khuyến mãi](uml/images/t05_03.png)
-
-*Hình 8. Sơ đồ lớp cụm Decorator Pattern tính giá và khuyến mãi (`EX-05`).* [Xem ảnh lớn (SVG)](uml/images/t05_03.svg) · [Đặc tả chi tiết trong T05](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-03)
-
-- **Vấn đề & lý do:** Hỗ trợ linh hoạt 0, 1 hoặc nhiều tầng giảm giá xếp chồng (voucher `%` có trần hoặc tiền cố định + ưu đãi tự động theo ngưỡng) mà không bùng nổ lớp con kế thừa tĩnh hay dồn `if-else` vào `SalesService`.
-- **Interface:** `PriceCalculator` (`calculate(PricingContext): PriceBreakdown`).
-- **Slot:** `PricingDecorator.wrappedCalculator` nhận bất kỳ `PriceCalculator` nào; `PricingPipelineFactory` đọc `OrderThresholdPolicyRepository` để lắp ghép chuỗi động lúc runtime: `BaseOrderPriceCalculator` → (`PercentageVoucherDecorator` | `FixedAmountVoucherDecorator`, tối đa `01`) → (`OrderThresholdDiscountDecorator`, nếu `enabled == true`).
-- **Hook:** `PricingDecorator.calculate(PricingContext)` đóng vai trò **Template Method**, luôn gọi `wrappedCalculator.calculate(context)` trước rồi kích hoạt hook trừu tượng `applyDiscount(current, context)` ở từng lớp con.
-- **Quy tắc số học nguyên `VND`:** Dùng `long` (`floor(subtotal × rate / 100)`), xét ngưỡng ưu đãi trên **tạm tính gốc** (`context.subtotalAmount`), kẹp không âm `max(0, subtotal − totalDiscount)` và **bỏ qua không tạo `AppliedDiscount`/`ChargeLine` nếu khoản giảm `== 0 VND`** (`D8`).
-
-#### 4.1.2. Cụm Thanh toán Mô phỏng — Strategy Pattern (`service.payment`)
-
-![Cụm Strategy Pattern thanh toán mô phỏng](uml/images/t05_04.png)
-
-*Hình 9. Sơ đồ lớp cụm Strategy Pattern thanh toán mô phỏng (05 phương thức tách chặt theo kênh).* [Xem ảnh lớn (SVG)](uml/images/t05_04.svg) · [Đặc tả chi tiết trong T05](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-04)
-
-- **Vấn đề & lý do:** Tách biệt hoàn toàn quy tắc kiểm tra dữ liệu, giới hạn kênh, tính tiền thối, che thẻ PCI và tạo bản chụp của 05 phương thức khỏi `SalesService`. Thêm phương thức thứ 6 chỉ cần thêm `01` enum value và `01` bean `@Component implements PaymentStrategy`.
-- **Interface:** `PaymentStrategy` (`supports()`, `validate(req, payableTotal, now)`, `execute(req, payableTotal, orderCode, now)`).
-- **Slot:** `PaymentProcessor.strategies` (`Map<PaymentMethodType, PaymentStrategy>`) tự nạp qua Spring DI `List<PaymentStrategy>`; thuộc tính đa hình `@Lob Order.paymentMethod` nhận `BonsaiPaymentMethod`.
-- **Hook:** `PaymentProcessor.allowedMethodsFor(currentUser)` lọc phương thức theo kênh; `PaymentProcessor.validate(...)` kiểm tra kênh trước khi ủy quyền `strategy.validate(...)` (`InvalidPaymentException` `400`, chạy **trước khi khóa kho**); `execute(...)` tạo `PaymentExecutionResult` và `BonsaiPaymentMethod` an toàn.
-
-| Concrete Strategy | Kênh hợp lệ | Quy tắc kiểm tra (`validate`) | Trạng thái khi thành công | Bản chụp an toàn (`paymentDetailsSnapshot`) |
-| :--- | :---: | :--- | :---: | :--- |
-| `CashPaymentStrategy` | Chỉ `STAFF` / `MANAGER + STAFF` | `cashReceived` nguyên VND `>= payableTotal` (máy chủ tự tính `changeAmount = cashReceived - payableTotal`) | `PAID` | `paymentReference` (`GUID`), `cashReceived`, `changeAmount` |
-| `CodPaymentStrategy` | Chỉ `CUSTOMER` | Họ tên (2–100), SĐT (10–11 số, bắt đầu `0`), địa chỉ (5–255) | `PENDING_COD` | `paymentReference` (`GUID`), người nhận, SĐT, địa chỉ |
-| `CreditCardPaymentStrategy` | Cả hai kênh | Số thẻ 16 số (Luhn), tên chủ thẻ (2–100, không toàn khoảng trắng), `MM/YY` chưa hết hạn, CVV 3–4 số | `PAID` | `paymentReference` (`GUID`), chỉ `**** **** **** XXXX`, chủ thẻ, `MM/YY` (**cấm lưu full số thẻ & CVV**) |
-| `BankTransferQrPaymentStrategy` | Cả hai kênh | Đã xác nhận đã chuyển khoản & khớp `qrTransferReference` (`GUID`) phiên | `PAID` | `paymentReference` (`GUID`), mã GD & nội dung chuyển khoản |
-| `PayLaterPaymentStrategy` | Chỉ `CUSTOMER` | Kỳ hạn `14`/`30` ngày, đồng ý điều khoản, `payableTotal <= 5.000.000 VND` | `DEFERRED` | `paymentReference` (`GUID`), kỳ hạn & `paymentDueDate` (`dd/MM/yyyy`) |
-
-#### 4.1.3. Đặc tả chi tiết theo 07 phân hệ (Interfaces, Hooks, Slots & Transaction)
 
 | Phân hệ | Interfaces / Contracts | Hooks | Slots | Phương thức & Ranh giới Transaction trọng yếu |
 | :--- | :--- | :--- | :--- | :--- |
@@ -514,9 +481,123 @@ Hệ thống **không sử dụng Redis hay NoSQL**. Ở quy mô một cửa hà
 | **6. Simulated Payments** | `PaymentStrategy` | `PaymentProcessor.allowedMethodsFor`, `validate` (chặn kênh `400`) | `PaymentProcessor.strategies` (`List<PaymentStrategy>`), `Order.paymentMethod` (`@Lob`) | `PaymentProcessor.resolve`, `validate`, `process`, `generateQrPreview`. |
 | **7. Order History** | `OrderManagement<BonsaiOrder>` | `@PreAuthorize("hasAnyRole('MANAGER','STAFF','CUSTOMER')")`, kiểm tra chủ đơn `A-07` | DTO độc lập `OrderSummaryView`, `OrderDetailView` (không lộ entity Hibernate) | `OrderQueryService.findOrders` & `getOrderDetail` (`@Transactional(readOnly = true)`, `open-in-view: false`): `MANAGER` xem toàn cửa hàng, `STAFF` thuần & `CUSTOMER` chỉ đơn mình (`403` khác chủ, `404` không tồn tại). |
 
-> **Lưu ý đồng bộ ảnh UML:** `DuplicateEmailException` là bổ sung sau quyết định đồng bộ `USER_ACCOUNT.email <<UK>>` với `erd.puml`; hai tệp sơ đồ tĩnh `t06_04` (Hình 14) và `t07_01` chưa xuất lại nên vẫn chỉ hiển thị `DuplicateUsernameException`. Mã nguồn cài đặt `D03` **bắt buộc** triển khai cả hai ngoại lệ.
+> **Đồng bộ UML & mã nguồn:** Cả sơ đồ tuần tự `t06_04` (Hình 14) và Master DCD `t07_01` đều đã đồng bộ đầy đủ cả `DuplicateUsernameException` lẫn `DuplicateEmailException` (khớp `USER_ACCOUNT.email <<UK>>` trong `erd.puml`), làm chuẩn thống nhất cho giai đoạn cài đặt `D03`.
 
-### 4.2. Sơ đồ Tuần tự (Sequence Diagrams)
+<a id="42-design-patterns"></a>
+
+### 4.2. Mẫu Thiết kế áp dụng (Design Patterns — Lựa chọn, Lý do & Lợi ích)
+
+Tuân thủ đúng tinh thần Mục 8.4 của đề bài, BonsaiCare **chỉ áp dụng các mẫu thiết kế giải quyết trực tiếp bài toán kỹ thuật và nghiệp vụ thực tế** — không áp dụng mẫu cho đủ số lượng, và **không tự xây dựng lại** các cơ chế mà Spring Boot hay Salespoint Framework 11.0.0 đã cung cấp sẵn. Toàn bộ các mẫu được phân tách rõ thành 02 nhóm: **04 mẫu GoF do nhóm tự thiết kế & cài đặt** và **04 nhóm mẫu Kiến trúc, Dữ liệu & Tích hợp Framework**.
+
+| STT | Mẫu thiết kế | Phân loại | Vị trí áp dụng | Vấn đề cốt lõi giải quyết | Cấp độ cài đặt |
+| :-: | :--- | :---: | :--- | :--- | :--- |
+| 1 | **Decorator** | GoF — Structural | `service.pricing` (`PriceCalculator`, `PricingDecorator`, 03 concrete decorators) | Xếp chồng linh hoạt `0..1` voucher (`%` có trần hoặc tiền cố định) + `0..1` ưu đãi tự động theo ngưỡng (`EX-05`, `D8`). | Nhóm tự thiết kế & cài đặt |
+| 2 | **Template Method** | GoF — Behavioral | `PricingDecorator.calculate()` + hook `applyDiscount()` | Cố định thứ tự gọi tầng trong trước khi áp công thức giảm giá của từng decorator (`EX-05`). | Nhóm tự thiết kế & cài đặt |
+| 3 | **Simple Factory** | GoF — Creational | `PricingPipelineFactory.buildCalculator(Voucher)` | Đóng gói việc đọc `OrderThresholdPolicy` từ DB và lắp ráp nhất quán chuỗi Decorator (`EX-05`, `D8`). | Nhóm tự thiết kế & cài đặt |
+| 4 | **Strategy** | GoF — Behavioral | `service.payment` (`PaymentProcessor`, `PaymentStrategy`, 05 concrete strategies) | Tách biệt quy tắc kênh, xác thực, che thẻ PCI và tạo snapshot cho 05 phương thức thanh toán mô phỏng (`FR-09`, `D15`, `D17`, `PAY-BR01`..`06`). | Nhóm tự thiết kế & cài đặt |
+| 5 | **Repository** | Data Access / DDD | `repository/` (04 custom repos) + Salespoint (`UniqueInventory`, `OrderManagement`, `UserAccountManagement`) | Tách logic nghiệp vụ khỏi SQL/JPA và CSDL vật lý (`H2 File` ↔ `MySQL 8+`) (`NFR-05`, `ADR-01`). | Mở rộng từ Spring Data & Salespoint |
+| 6 | **DTO, Value Object & Immutable Snapshot** | Enterprise / DDD | `dto/`, `service.pricing`, `service.payment`, `OrderItemSnapshot` (`@Embeddable`), `*Snapshot` | An toàn khi tắt `open-in-view`, chống mass-assignment (`D16`) và đóng băng lịch sử giá/voucher/thanh toán (`BR-08`, `D13`, `EX05-BR07`, `PAY-BR03`/`06`). | Nhóm tự thiết kế & cài đặt |
+| 7 | **Domain Event / Observer** | Behavioral (Event) | `OrderEvents.OrderCompleted` / `OrderCanceled` → `InventoryListeners` → `InventoryManagement` | Tự động trừ kho khi `COMPLETED` và hoàn kho giữ tồn ròng `= 0` khi `cancelOrder` trong cùng transaction (`FR-11`, `BR-07`, `D9`). | Tái sử dụng từ Salespoint 11.0.0 |
+| 8 | **Layered MVC / Front Controller, `@ControllerAdvice`, Composite View & PRG** | Architectural / Web | `DispatcherServlet`, 06 Thin Controllers, `GlobalExceptionHandler`, `layout.html`, `302 Redirect` | Tách tầng HTTP/nghiệp vụ (`NFR-05`), chuẩn hóa lỗi tiếng Việt không lộ stack trace (`NFR-01`), dùng chung khung UI Bootstrap 5 và chặn F5 gửi trùng đơn (`D11`). | Tích hợp Spring Boot MVC & Thymeleaf |
+
+#### 4.2.1. Decorator Pattern — Xếp chồng Khuyến mãi & Tính tiền động (`service.pricing`)
+
+![Cụm Decorator Pattern tính giá và khuyến mãi](uml/images/t05_03.png)
+
+*Hình 8. Sơ đồ lớp cụm Decorator Pattern tính giá và khuyến mãi (`EX-05`).* [Xem ảnh lớn (SVG)](uml/images/t05_03.svg) · [Đặc tả chi tiết trong T05](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-03)
+
+- **Vấn đề thiết kế & Vì sao sử dụng:** Chức năng mở rộng `EX-05` yêu cầu tính tổng thanh toán linh hoạt cho 0, 1 hoặc nhiều tầng giảm giá xếp chồng: tạm tính gốc → tối đa `01` mã voucher (`PERCENTAGE` nguyên `1..99%` có thể kèm trần `maxDiscountAmount`, hoặc `FIXED_AMOUNT`) → tối đa `01` ưu đãi tự động đạt ngưỡng từ `OrderThresholdPolicy` trong DB (`D8`), đồng thời đảm bảo `payableTotal = max(0, subtotal − totalDiscount)` và xuất từng khoản giảm tách bạch (`AppliedDiscount` → `ChargeLine` âm). Salespoint 11.0.0 không có sẵn pipeline xếp chồng khuyến mãi này. Hai phương án thay thế đều bị loại bỏ:
+  - *Chuỗi `if-else` nguyên khối trong `SalesService` / `CartService`:* làm phình to lớp điều phối, trộn công thức làm tròn/cắt trần/kẹp không âm với giao dịch kho, khó kiểm thử đơn lẻ và vi phạm nguyên tắc Đóng–Mở (OCP).
+  - *Kế thừa tĩnh tổ hợp* (ví dụ `PercentageWithThresholdCalculator`, `FixedWithThresholdCalculator`...): gây bùng nổ lớp con theo cấp số nhân (`2^n`) mỗi khi cửa hàng thêm một loại ưu đãi mới.
+- **Cấu trúc thành phần, Slot – Hook – Interface & Quy tắc số học:**
+
+| Vai trò trong Pattern | Lớp / Interface | Vai trò OOP (`Interface` / `Slot` / `Hook`) & Trách nhiệm |
+| :--- | :--- | :--- |
+| **Component** | `PriceCalculator` | **Interface:** hợp đồng `calculate(PricingContext): PriceBreakdown` dùng chung cho lõi và mọi tầng bọc. |
+| **Concrete Component** | `BaseOrderPriceCalculator` | Khởi tạo `PriceBreakdown` gốc với `subtotalAmount = context.subtotalAmount`, `totalDiscountAmount = 0`, `payableTotal = subtotalAmount`. |
+| **Abstract Decorator** | `PricingDecorator` | **Slot:** giữ tham chiếu kết tập `wrappedCalculator: PriceCalculator` (`o-->`); định nghĩa khung gọi tầng trong trước khi giảm giá. |
+| **Concrete Decorator** | `PercentageVoucherDecorator` | Áp công thức `raw = floor(subtotal × rate / 100)`, cắt trần `min(raw, maxDiscountAmount)` nếu có, chặn cuối `min(discount, current.payableTotal)`; tạo `AppliedDiscount` (`sourceType = "VOUCHER_PERCENTAGE"`). |
+| **Concrete Decorator** | `FixedAmountVoucherDecorator` | Áp công thức `discount = min(voucher.discountValue, current.payableTotal)`; tạo `AppliedDiscount` (`sourceType = "VOUCHER_FIXED"`). |
+| **Concrete Decorator** | `OrderThresholdDiscountDecorator` | Xét ngưỡng trên **tạm tính gốc** (`context.subtotalAmount >= minOrderAmount`), tính `discount = min(discountAmount, current.payableTotal)`; **chỉ thêm `AppliedDiscount`/`ChargeLine` khi `discount > 0 VND`** (`D8`, `sourceType = "ORDER_THRESHOLD"`). |
+| **Value Objects** | `PricingContext`, `PriceBreakdown`, `AppliedDiscount` | Dữ liệu bất biến (`PricingContext` mang tạm tính gốc & mốc thời gian; `PriceBreakdown.withDiscount(...)` tự kẹp `max(0, subtotal − totalDiscount)`; `AppliedDiscount` ánh xạ `1–1` sang `ChargeLine` âm của Salespoint). |
+
+- **Quy tắc số học nguyên `VND`:** Mọi phép tính dùng `long` (`floor(subtotal × rate / 100)`), tuyệt đối không dùng `float`/`double` (`A-04`), xét ngưỡng ưu đãi trên `context.subtotalAmount` gốc, kẹp không âm `max(0, subtotal − totalDiscount)` và bỏ qua không tạo `AppliedDiscount`/`ChargeLine` nếu khoản giảm `== 0 VND` (`D8`).
+- **Lợi ích cụ thể:**
+  1. **Lắp ghép động lúc chạy (*Runtime Composition*):** tự do bật/tắt 0, 1 hay nhiều tầng ưu đãi tùy voucher và cấu hình `OrderThresholdPolicy` trong DB.
+  2. **Tuân thủ nguyên tắc Đóng–Mở (OCP):** bổ sung ưu đãi mới (giảm dịp lễ, giảm riêng nhóm `FERTILIZER`) chỉ cần thêm `01` lớp con kế thừa `PricingDecorator`, không sửa `BaseOrderPriceCalculator` hay các decorator hiện hữu.
+  3. **Đơn trách nhiệm (SRP) & dễ kiểm thử đơn vị (`NFR-07`):** mỗi decorator thuần toán học số nguyên, tách khỏi DB, Security và Inventory, giúp kiểm thử độc lập các biên làm tròn/cắt trần/kẹp `0 đ` (`TC-VCH-01`..`11`).
+  4. **Đồng nhất nghiệp vụ (`BR-04`):** cả `CartService` (hiển thị giỏ) và `SalesService` (tính lại quyết định ở máy chủ khi checkout) tái sử dụng cùng một cơ chế tính giá.
+
+#### 4.2.2. Template Method Pattern — Chuẩn hóa khung áp dụng Giảm giá (`PricingDecorator`)
+
+- **Vấn đề thiết kế & Vì sao sử dụng:** Mọi lớp decorator trong cụm tính giá đều phải tuân thủ đúng một trình tự bất biến: gọi tầng trong `wrappedCalculator.calculate(context)` trước → nhận `PriceBreakdown` đã tính → áp công thức giảm giá riêng trên kết quả đó. Nếu để từng lớp con tự cài đặt lại toàn bộ `calculate(PricingContext)`, rất dễ phát sinh lặp mã khung, quên gọi tầng trong hoặc gọi sai thứ tự.
+- **Cấu trúc & Cơ chế Hook:** Phương thức `PricingDecorator.calculate(PricingContext)` đóng vai trò **Template Method** cố định luồng ủy quyền `PriceBreakdown current = wrappedCalculator.calculate(context)` rồi kích hoạt **abstract hook** `# applyDiscount(PriceBreakdown current, PricingContext context)`. Ba lớp con (`PercentageVoucherDecorator`, `FixedAmountVoucherDecorator`, `OrderThresholdDiscountDecorator`) chỉ cần cài đặt duy nhất phần công thức giảm giá bên trong `applyDiscount(...)`.
+- **Lợi ích cụ thể:**
+  1. **Bảo toàn bất biến thứ tự tính toán (IoC ở cấp lớp):** mọi khoản giảm luôn cộng dồn đúng trên `PriceBreakdown` của bước trước và đi qua cơ chế kẹp không âm tại `PriceBreakdown.withDiscount(...)`.
+  2. **Loại bỏ lặp mã (DRY) & giảm lỗi khi mở rộng:** khi viết thêm decorator mới, lập trình viên chỉ cần override đúng `01` phương thức `applyDiscount(...)`, không phải lặp lại mã gọi `wrappedCalculator`.
+
+#### 4.2.3. Simple Factory Pattern — Đóng gói lắp ráp Chuỗi tính giá động (`PricingPipelineFactory`)
+
+- **Vấn đề thiết kế & Vì sao sử dụng:** Thứ tự bọc chuỗi Decorator (`BaseOrderPriceCalculator` → `PercentageVoucherDecorator` | `FixedAmountVoucherDecorator` theo `DiscountType` → `OrderThresholdDiscountDecorator` nếu `OrderThresholdPolicy.enabled == true`) phải nhất quán tuyệt đối giữa màn hình giỏ hàng (`CartService`) và lúc chốt đơn (`SalesService`). Nếu để từng Service tự `new` trực tiếp các concrete decorator sẽ phát sinh trùng lặp logic khởi tạo, rủi ro lệch giá giữa lúc xem trước và lúc thanh toán, và tạo phụ thuộc chặt vào các lớp cụ thể.
+- **Cấu trúc & Cơ chế hoạt động:** `PricingPipelineFactory.buildCalculator(Voucher): PriceCalculator` đóng gói toàn bộ logic lựa chọn và khởi tạo decorator, đọc trực tiếp bản ghi singleton `OrderThresholdPolicy` qua `OrderThresholdPolicyRepository` (`D8`), rồi trả về kiểu trừu tượng duy nhất là interface `PriceCalculator`.
+- **Lợi ích cụ thể:**
+  1. **Một nguồn sự thật duy nhất (*Single Source of Truth*):** đảm bảo quy tắc *"áp voucher trước, xét ưu đãi ngưỡng sau"* luôn đồng bộ ở cả `CartService` và `SalesService`.
+  2. **Giảm ghép nối theo *Dependency Inversion Principle* (DIP):** tầng Service chỉ phụ thuộc `PricingPipelineFactory` và interface `PriceCalculator`, không phụ thuộc trực tiếp vào bất kỳ concrete decorator nào.
+  3. **Cập nhật chính sách động tức thì (`D8`):** do Factory đọc `OrderThresholdPolicyRepository` tại thời điểm dựng chuỗi, mọi chỉnh sửa của `MANAGER` qua `POST /vouchers/threshold` có hiệu lực ngay ở lượt tính tiếp theo mà không cần khởi động lại ứng dụng.
+
+#### 4.2.4. Strategy Pattern — 05 Phương thức Thanh toán Mô phỏng tách chặt theo kênh (`service.payment`)
+
+![Cụm Strategy Pattern thanh toán mô phỏng](uml/images/t05_04.png)
+
+*Hình 9. Sơ đồ lớp cụm Strategy Pattern thanh toán mô phỏng (05 phương thức tách chặt theo kênh).* [Xem ảnh lớn (SVG)](uml/images/t05_04.svg) · [Đặc tả chi tiết trong T05](uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#t05-04)
+
+- **Vấn đề thiết kế & Vì sao sử dụng:** Sản phẩm cần hỗ trợ **05 phương thức thanh toán mô phỏng tách chặt theo kênh** (`STAFF`/`MANAGER + STAFF`: `CASH`, `CREDIT_CARD`, `BANK_TRANSFER_QR`; `CUSTOMER`: `COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER`). Mỗi phương thức có tập trường dữ liệu form, luật kiểm tra nghiệp vụ (`cashReceived >= payableTotal` & tự tính `changeAmount`, SĐT/địa chỉ giao hàng, Luhn + `MM/YY` + CVV & che số thẻ PCI, đối chiếu `qrTransferReference` phiên, kỳ hạn `14`/`30` ngày & hạn mức `5.000.000 VND`), trạng thái `PaymentStatus` và cấu trúc `paymentDetailsSnapshot` khác nhau. Hai phương án bị loại bỏ:
+  - *Dồn `switch-case` / `if-else` vào `SalesService`:* khiến lớp điều phối chốt đơn phình to, vi phạm SRP/OCP, khó cô lập kiểm thử từng phương thức và dễ gây lỗi dây chuyền khi thêm hoặc sửa một phương thức.
+  - *Chỉ dùng duy nhất `Cash.CASH` có sẵn của Salespoint:* không đáp ứng được 05 phương thức mô phỏng tách kênh, kiểm tra Luhn/QR/trả sau và yêu cầu lưu bản chụp an toàn PCI.
+- **Cấu trúc thành phần, Slot – Hook – Interface:**
+
+| Vai trò trong Pattern | Lớp / Interface | Vai trò OOP (`Interface` / `Slot` / `Hook`) & Trách nhiệm |
+| :--- | :--- | :--- |
+| **Context** | `PaymentProcessor` | **Slot:** `strategies` (`Map<PaymentMethodType, PaymentStrategy>`) tự nạp qua Spring DI `List<PaymentStrategy>`. **Hook:** `allowedMethodsFor(currentUser)` lọc phương thức theo kênh; `validate(...)` kiểm tra kênh trước khi ủy quyền `strategy.validate(...)` (`400`, chạy **trước khi khóa kho**); `process(...)` ủy quyền thực thi; `generateQrPreview(...)` dựng payload QR cục bộ. |
+| **Strategy** | `PaymentStrategy` | **Interface:** hợp đồng `supports()`, `validate(req, payableTotal, now)`, `execute(req, payableTotal, orderCode, now)` cho từng phương thức thanh toán. |
+| **Concrete Strategy** *(×5)* | 05 bean `@Component` *(bảng dưới)* | Đóng gói trọn vẹn quy tắc kiểm tra dữ liệu, mô phỏng kết quả và dựng bản chụp an toàn riêng của từng phương thức. |
+| **Salespoint Integration** | `BonsaiPaymentMethod extends PaymentMethod` | **Slot đa hình:** giá trị `@Lob` lưu trực tiếp trên cột `Order.paymentMethod` của Salespoint (chỉ chứa `methodType`, `description`, `maskedSummary` an toàn). |
+| **Value Objects & Exception** | `PaymentRequest`, `PaymentExecutionResult`, `QrPaymentPreview`, `InvalidPaymentException` | Truyền dữ liệu đầu vào/kết quả an toàn tách khỏi entity; tách bạch lỗi nhập liệu/sai kênh (`HTTP 400`, `0` khóa kho) với nhánh giả lập thất bại (`simulateSuccess == false` → `CANCELED`, `FAILED`, tồn ròng `= 0`). |
+
+| Concrete Strategy | Kênh hợp lệ | Quy tắc kiểm tra (`validate`) | Trạng thái khi thành công | Bản chụp an toàn (`paymentDetailsSnapshot`) |
+| :--- | :---: | :--- | :---: | :--- |
+| `CashPaymentStrategy` | Chỉ `STAFF` / `MANAGER + STAFF` | `cashReceived` nguyên VND `>= payableTotal` (máy chủ tự tính `changeAmount = cashReceived - payableTotal`) | `PAID` | `paymentReference` (`GUID`), `cashReceived`, `changeAmount` |
+| `CodPaymentStrategy` | Chỉ `CUSTOMER` | Họ tên (2–100), SĐT (10–11 số, bắt đầu `0`), địa chỉ (5–255) | `PENDING_COD` | `paymentReference` (`GUID`), người nhận, SĐT, địa chỉ |
+| `CreditCardPaymentStrategy` | Cả hai kênh | Số thẻ 16 số (Luhn), tên chủ thẻ (2–100, không toàn khoảng trắng), `MM/YY` chưa hết hạn, CVV 3–4 số | `PAID` | `paymentReference` (`GUID`), chỉ `**** **** **** XXXX`, chủ thẻ, `MM/YY` (**cấm lưu full số thẻ & CVV**) |
+| `BankTransferQrPaymentStrategy` | Cả hai kênh | Đã xác nhận đã chuyển khoản & khớp `qrTransferReference` (`GUID`) phiên | `PAID` | `paymentReference` (`GUID`), mã GD & nội dung chuyển khoản |
+| `PayLaterPaymentStrategy` | Chỉ `CUSTOMER` | Kỳ hạn `14`/`30` ngày, đồng ý điều khoản, `payableTotal <= 5.000.000 VND` | `DEFERRED` | `paymentReference` (`GUID`), kỳ hạn & `paymentDueDate` (`dd/MM/yyyy`) |
+
+- **Lợi ích cụ thể:**
+  1. **Cô lập thuật toán thanh toán khỏi luồng chốt đơn (SRP):** `SalesService` chỉ gọi `PaymentProcessor`, hoàn toàn không chứa logic tiền thối, Luhn, QR hay hạn mức trả sau.
+  2. **Mở rộng theo OCP kết hợp Spring DI (Câu hỏi bảo vệ 10):** để bổ sung phương thức thứ 6 (ví dụ ví điện tử mô phỏng), chỉ cần thêm `01` giá trị `PaymentMethodType`, `01` lớp `@Component implements PaymentStrategy` (Spring tự inject vào `PaymentProcessor`), đăng ký kênh trong `allowedMethodsFor` và thêm nhánh form trên `templates/cart/` — **không sửa** `SalesService`, `BonsaiOrder` hay 05 strategy hiện hữu.
+  3. **An toàn PCI & kiểm thử đơn vị độc lập:** logic che số thẻ (`maskCardNumber` chỉ giữ `**** **** **** XXXX`, cấm lưu full số thẻ/CVV — `PAY-BR03`) và từng quy tắc nghiệp vụ được cô lập hoàn toàn để kiểm thử nhanh (`TC-PAY-01`..`10`).
+  4. **Tích hợp chuẩn Salespoint 11.0.0:** mọi strategy xuất `BonsaiPaymentMethod extends PaymentMethod`, tận dụng trực tiếp cột đa hình `@Lob paymentMethod` của `Order`.
+
+#### 4.2.5. Các mẫu thiết kế Kiến trúc, Dữ liệu & Tích hợp Framework
+
+Ngoài 04 mẫu GoF cốt lõi do nhóm trực tiếp thiết kế, sản phẩm áp dụng có chủ đích 04 nhóm mẫu kiến trúc, dữ liệu và tích hợp sau:
+
+| Mẫu thiết kế | Thành phần áp dụng trong BonsaiCare | Vì sao sử dụng | Lợi ích cụ thể |
+| :--- | :--- | :--- | :--- |
+| **Repository Pattern** *(Data Access / DDD)* | 04 custom repositories (`BonsaiCatalog extends Catalog<BonsaiProduct>`, `StockReceiptRepository`, `VoucherRepository`, `OrderThresholdPolicyRepository`) + Salespoint (`UniqueInventory<UniqueInventoryItem>`, `OrderManagement<BonsaiOrder>`, `UserAccountManagement`) | Tách tầng dịch vụ nghiệp vụ khỏi truy vấn SQL/JPA và chi tiết CSDL vật lý (`H2 File` ↔ `MySQL 8+`), đồng thời tuân thủ khuyến nghị tái sử dụng Salespoint (`ADR-01`). | Loại bỏ mã CRUD lặp lại; dễ thay thế CSDL theo Spring profile mà không đổi Service; dễ mock khi viết unit test tầng `service/` (`NFR-07`). |
+| **DTO, Value Object & Immutable Snapshot Pattern** *(Enterprise / DDD)* | Form/View DTO (`CustomerRegistrationRequest`, `ProductCreateRequest`/`ProductUpdateRequest`, `VoucherRequest`, `ThresholdPolicyRequest`, `CartView`, `OrderSummaryView`, `OrderDetailView`); Value Objects (`PricingContext`, `PriceBreakdown`, `AppliedDiscount`, `PaymentRequest`, `PaymentExecutionResult`, `QrPaymentPreview`, `BonsaiPaymentMethod`); Snapshot (`OrderItemSnapshot` `@Embeddable` và các cột `*Snapshot` trên `BonsaiOrder`/`StockReceipt`) | Tránh lộ thực thể Hibernate khi tắt `spring.jpa.open-in-view: false` (`D13`); tách dữ liệu form nhập liệu khỏi entity để chặn nhận trường nhạy cảm (`role`/`enabled`); ngăn thay đổi giá/tên SP hoặc voucher làm sai lệch đơn cũ (`BR-08`). | Triệt tiêu `LazyInitializationException`; chống *mass-assignment* bảo vệ gán cứng vai trò `CUSTOMER` khi đăng ký (`D16`); đảm bảo toàn vẹn lịch sử giao dịch, voucher và bản chụp thanh toán an toàn PCI (`EX05-BR07`, `PAY-BR03`/`06`). |
+| **Domain Event / Observer Pattern** *(tái sử dụng từ Salespoint 11.0.0)* | `OrderManagement.completeOrder` / `cancelOrder` phát `OrderEvents.OrderCompleted` và `OrderEvents.OrderCanceled` → `InventoryListeners.InventoryOrderEventListener` kích hoạt `InventoryManagement` *(package-private)* | `InventoryManagement` trong Salespoint 11.0.0 là lớp package-private nên tầng ứng dụng không gọi trực tiếp; giao tiếp qua sự kiện giúp tôn trọng đóng gói của framework (`FR-11`, `BR-07`). | Giảm ghép nối trực tiếp giữa mô-đun `Orders` và `Inventory`; tự động trừ tồn khi `COMPLETED` và phát cặp `OrderCompleted` (`-qty`) → `OrderCanceled` (`+qty`) giữ tồn ròng `= 0` khi `cancelOrder` trong cùng transaction (`D9`). |
+| **Layered MVC / Front Controller, `@ControllerAdvice`, Composite View & Post-Redirect-Get (PRG)** | `DispatcherServlet`, 06 Thin Controllers (`Auth`, `Product`, `Inventory`, `Cart`, `Voucher`, `Order`), `GlobalExceptionHandler` (`@ControllerAdvice`), Thymeleaf Layout Dialect (`layout:decorate="~{fragments/layout}"`), và chuyển hướng `302 Redirect` sau các thao tác `POST` | Phân tách rõ trách nhiệm biên HTTP, điều phối nghiệp vụ và hiển thị HTML SSR (`NFR-05`); cần thông báo lỗi tiếng Việt đồng nhất (`NFR-01`); tránh nhân bản khung header/footer/navbar và chặn người dùng nhấn F5 gửi trùng giao dịch (`D11`). | Giữ Controller mỏng, dễ bảo trì và phân quyền theo lớp; che toàn bộ stack trace trước người dùng; tái sử dụng bố cục Bootstrap 5 thống nhất; triệt tiêu lỗi đặt trùng đơn hàng, nhập trùng kho hoặc đăng ký trùng tài khoản khi reload trang. |
+
+#### 4.2.6. Nguyên tắc không lạm dụng Mẫu thiết kế (Anti-Over-Engineering — Mục 8.4)
+
+| Mẫu thiết kế không tự cài đặt | Lý do loại trừ | Cơ chế thay thế phù hợp trong BonsaiCare |
+| :--- | :--- | :--- |
+| **Singleton thủ công (`static getInstance()`)** | Tạo trạng thái toàn cục cứng, khó kiểm thử độc lập/mocking và vi phạm tinh thần Dependency Injection. | Spring IoC Container quản lý bean theo phạm vi Singleton mặc định; cấu hình ưu đãi ngưỡng dùng *singleton row* trong bảng `ORDER_THRESHOLD_POLICY` để `MANAGER` chỉnh động không cần khởi động lại (`D8`). |
+| **State Pattern tự viết cho `OrderStatus`** | Vòng đời đơn hàng gồm đúng 4 trạng thái cố định (`OPEN`, `PAID`, `COMPLETED`, `CANCELED`) đã được Salespoint `Order` và `OrderManagement` đóng gói chặt (`payOrder`, `completeOrder`, `cancelOrder`); tự bọc lại sẽ trùng lặp và dễ xung đột quy tắc framework. | Tái sử dụng trực tiếp máy trạng thái nội tại của Salespoint `OrderManagement` kết hợp bảng ràng buộc chuyển trạng thái ở [Mục 4.4](#44-state-machine). |
+| **Abstract Factory / Builder phức tạp / CQRS tách CSDL** | Quy mô bài toán là một cửa hàng, một kho duy nhất (`A-01`) với họ sản phẩm và mô hình đơn hàng ổn định; áp dụng thêm các mẫu nặng sẽ tăng số lượng lớp không cần thiết và làm khó đọc mã nguồn. | Dùng `Simple Factory` (`PricingPipelineFactory`) và tách nhẹ dịch vụ đọc `OrderQueryService` (`@Transactional(readOnly = true)`) khỏi `SalesService` ghi đơn — vừa đủ đáp ứng `NFR-05` và dễ bảo vệ đồ án. |
+
+### 4.3. Sơ đồ Tuần tự (Sequence Diagrams)
 
 #### A. Luồng bán hàng / mua hàng áp Voucher, Payment Strategy & Khóa tồn kho (`UC-SAL-01`)
 
@@ -556,7 +637,7 @@ Hệ thống **không sử dụng Redis hay NoSQL**. Ở quy mô một cửa hà
 
 *Hình 14. Trình tự đăng ký tài khoản khách hàng (`UC-AUT-02`).* [Xem ảnh lớn (SVG)](uml/images/t06_04.svg) · [Đặc tả chi tiết trong T06](uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#t06-04)
 
-> **Ghi chú đồng bộ `email <<UK>>`:** Ở bước kiểm tra trùng phía máy chủ trong `AccountService.registerCustomer(...)` (cả kiểm tra trước khi gọi `create(...)` lẫn bắt `DataIntegrityViolationException` khi hai request đồng thời), thiết kế mục tiêu kiểm tra **cả `username` (`DuplicateUsernameException`) lẫn `email` (`DuplicateEmailException`)** sau khi chuẩn hóa chữ thường. Cả hai đều trả `HTTP 400`, chỉ rõ trường lỗi, giữ lại `username`/`fullName`/`email` và xóa trắng 2 ô mật khẩu. (Ảnh tĩnh `t06_04.png` chưa vẽ lại nhánh `DuplicateEmailException`.)
+> **Ghi chú đồng bộ `email <<UK>>`:** Ở bước kiểm tra trùng phía máy chủ trong `AccountService.registerCustomer(...)` (cả kiểm tra trước khi gọi `create(...)` lẫn bắt `DataIntegrityViolationException` khi hai request đồng thời), thiết kế mục tiêu kiểm tra **cả `username` (`DuplicateUsernameException`) lẫn `email` (`DuplicateEmailException`)** sau khi chuẩn hóa chữ thường. Cả hai đều trả `HTTP 400`, chỉ rõ trường lỗi, giữ lại `username`/`fullName`/`email` và xóa trắng 2 ô mật khẩu.
 
 #### F. Tra cứu lịch sử & chi tiết đơn hàng theo vai trò (`UC-ORD-01`, `A-07`)
 
@@ -574,7 +655,9 @@ Hệ thống **không sử dụng Redis hay NoSQL**. Ở quy mô một cửa hà
 | Ngừng kinh doanh sản phẩm (xóa mềm) | `UC-PRD-01` | [PNG](uml/images/t04_04.png) · [SVG](uml/images/t04_04.svg) · [T04](uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-04) |
 | Tìm kiếm và lọc sản phẩm (`EX-04`) | `UC-PRD-02` | [PNG](uml/images/t04_05.png) · [SVG](uml/images/t04_05.svg) · [T04](uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#t04-05) |
 
-### 4.3. Sơ đồ Trạng thái (State Machine Diagram)
+<a id="44-state-machine"></a>
+
+### 4.4. Sơ đồ Trạng thái (State Machine Diagram)
 
 #### A. Vòng đời đơn hàng (`OrderStatus` Salespoint 11.0.0 × `PaymentStatus`)
 

@@ -25,7 +25,7 @@ Toàn bộ các sơ đồ UML trong `T06` mô tả **kiến trúc mục tiêu** 
 - **Khoảng cách sẽ hoàn thiện khi cài đặt (`GAP-01`..`GAP-09` đã phân tích tại [`T03` Mục 3.2.2](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md)):**
   - Chưa có quy tắc URL theo vai trò (`MANAGER` / `STAFF` / `CUSTOMER`), quyền công khai `/register` kèm CSRF (`D16`) và `@EnableMethodSecurity` / `@PreAuthorize` trong `SecurityConfig`.
   - Chưa có `AuthenticationSuccessHandler` điều hướng theo vai trò, `AuthenticationFailureHandler` bắt `DisabledException` → `/login?disabled`, `templates/auth/register.html` kèm banner `${param.registered}`, và `.logoutSuccessUrl("/login?logout")` (hiện tại `SecurityConfig.java:36` chuyển về `/`).
-  - Chưa có các `Controller`, `Service`, `Repository`, `DataInitializer`, `GlobalExceptionHandler` (gồm `DuplicateUsernameException`), trang lỗi `templates/error/403.html`, `404.html`, `500.html` và giới hạn `/h2-console/**` theo profile dev.
+  - Chưa có các `Controller`, `Service`, `Repository`, `DataInitializer`, `GlobalExceptionHandler` (gồm `DuplicateUsernameException`, `DuplicateEmailException`), trang lỗi `templates/error/403.html`, `404.html`, `500.html` và giới hạn `/h2-console/**` theo profile dev.
 
 ---
 
@@ -357,7 +357,7 @@ deactivate sec
 
 ### 3.3. Sơ đồ 2c — Đăng ký tài khoản khách hàng (`UC-AUT-02` / `D16`)
 
-Sơ đồ mô tả luồng khách hàng mới tự đăng ký tài khoản tại `/register`: kiểm tra trạng thái chưa đăng nhập, token CSRF, xác thực dữ liệu `CustomerRegistrationRequest`, kiểm tra trùng `username` (chuẩn hóa chữ thường, kể cả trùng đồng thời), băm mật khẩu BCrypt và gán cứng duy nhất vai trò `CUSTOMER` qua Salespoint `UserAccountManagement` trước khi chuyển hướng PRG `/login?registered`.
+Sơ đồ mô tả luồng khách hàng mới tự đăng ký tài khoản tại `/register`: kiểm tra trạng thái chưa đăng nhập, token CSRF, xác thực dữ liệu `CustomerRegistrationRequest`, kiểm tra trùng `username` và `email` (chuẩn hóa chữ thường, kể cả trùng đồng thời), băm mật khẩu BCrypt và gán cứng duy nhất vai trò `CUSTOMER` qua Salespoint `UserAccountManagement` trước khi chuyển hướng PRG `/login?registered`.
 
 <a id="t06-04"></a>
 
@@ -416,22 +416,31 @@ else CSRF token valid
             acc --> auth : throw DuplicateUsernameException
             auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
         else username available
-            acc -> uam : create(normalizedUsername, rawPassword, normalizedEmail, Role.CUSTOMER)
+            acc -> uam : findAll()
             activate uam
-            uam --> acc : UserAccount
+            uam --> acc : Streamable<UserAccount>
             deactivate uam
-            acc -> uam : save(account with firstname, lastname, enabled=true)
-            activate uam
-            alt concurrent duplicate constraint violated
-                uam --> acc : throw DataIntegrityViolationException
-                acc --> auth : throw DuplicateUsernameException
+            alt email already exists
+                acc --> auth : throw DuplicateEmailException
                 auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
-            else persisted cleanly
+            else username and email available
+                acc -> uam : create(normalizedUsername, rawPassword, normalizedEmail, Role.CUSTOMER)
+                activate uam
                 uam --> acc : UserAccount
-                acc --> auth : UserAccount
-                auth --> guest : 302 Redirect /login?registered
+                deactivate uam
+                acc -> uam : save(account with firstname, lastname, enabled=true)
+                activate uam
+                alt concurrent duplicate constraint violated
+                    uam --> acc : throw DataIntegrityViolationException
+                    acc --> auth : throw DuplicateUsernameException or DuplicateEmailException
+                    auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
+                else persisted cleanly
+                    uam --> acc : UserAccount
+                    acc --> auth : UserAccount
+                    auth --> guest : 302 Redirect /login?registered
+                end
+                deactivate uam
             end
-            deactivate uam
         end
         deactivate acc
     end
@@ -560,7 +569,7 @@ end
 | Hạng mục | Salespoint 11.0.0 `User Accounts` cung cấp | Nhóm tự thiết kế & phát triển | Lý do không tự xây dựng lại framework |
 | :--- | :--- | :--- | :--- |
 | **Thực thể & vai trò** | `UserAccount` (`id`, `username`, `password`, `firstname`, `lastname`, `email`, `enabled`, `roles`, `hasRole`, `add`, `remove`); `Role` (`Role.of("MANAGER")`, `Role.of("STAFF")`, `Role.of("CUSTOMER")`, `toAuthority()` tự thêm tiền tố `ROLE_`). | Quy ước 03 vai trò nghiệp vụ `MANAGER` (`ACT-01`) cùng `STAFF` (`ACT-02`) và `CUSTOMER` (`ACT-03`) kèm nguyên tắc phân tách nhiệm vụ (`MANAGER` không mặc định có quyền `STAFF`). | `UserAccount` và `Role` đã tích hợp chặt chẽ với JPA và Spring Security `GrantedAuthority`. |
-| **Lưu trữ & mã hóa mật khẩu** | `Password.UnencryptedPassword.of(String)`, `Password.EncryptedPassword`, `UserAccountManagement` (`create(..., Role...)`, `create(..., email, Role...)`, `get`, `save`, `enable`, `disable`, `changePassword`, `findByUsername`, `findAll`, `findEnabled`, `findDisabled`, `delete`). | `AccountService` (bọc các thao tác lookup/tạo tài khoản an toàn, `registerCustomer` gán cứng `CUSTOMER` theo `D16`, lấy tài khoản hiện tại), `CustomerRegistrationRequest`, `DuplicateUsernameException` và `DataInitializer` (seed lũy đẳng qua biến môi trường, không lưu mật khẩu thật vào Git). | Tránh rủi ro tự cài băm mật khẩu hoặc quản lý bảng người dùng kém an toàn. |
+| **Lưu trữ & mã hóa mật khẩu** | `Password.UnencryptedPassword.of(String)`, `Password.EncryptedPassword`, `UserAccountManagement` (`create(..., Role...)`, `create(..., email, Role...)`, `get`, `save`, `enable`, `disable`, `changePassword`, `findByUsername`, `findAll`, `findEnabled`, `findDisabled`, `delete`). | `AccountService` (bọc các thao tác lookup/tạo tài khoản an toàn, `registerCustomer` gán cứng `CUSTOMER` theo `D16`, lấy tài khoản hiện tại), `CustomerRegistrationRequest`, `DuplicateUsernameException`, `DuplicateEmailException` và `DataInitializer` (seed lũy đẳng qua biến môi trường, không lưu mật khẩu thật vào Git). | Tránh rủi ro tự cài băm mật khẩu hoặc quản lý bảng người dùng kém an toàn. |
 | **Xác thực & tích hợp web** | `AuthenticationManagement` (`getCurrentUser`, `matches`, `updateAuthentication`, `getCurrentlyLoggedInUserAccounts`), `UserDetailsService` tích hợp Spring Security, annotation `@LoggedIn` (`LoggedInUserAccountArgumentResolver`). | `SecurityConfig` (`SecurityFilterChain`, `/register` công khai kèm CSRF, URL rules `BR-09`, `@EnableMethodSecurity`, CSRF, session timeout, `AuthenticationSuccessHandler`, `AuthenticationFailureHandler` cho `DisabledException`), `WebMvcConfig`, `AuthController`, `GlobalExceptionHandler`, các view Thymeleaf (`auth/login.html`, `auth/register.html`, `error/403.html`, `404.html`, `500.html`). | Tận dụng hoàn toàn cơ chế xác thực, băm BCrypt và phiên làm việc chuẩn của Spring Security + Salespoint. |
 
 ---
@@ -586,7 +595,7 @@ Phần này hợp nhất cả 04 phân hệ (`Catalog` từ [`T01`](../requireme
 | Nhóm lớp (Package dự kiến) | Danh sách lớp chuẩn (Canonical Registry) | Trách nhiệm chính |
 | :--- | :--- | :--- |
 | **Cấu hình & Khởi tạo (`config`)** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` | Cấu hình phân quyền 03 lớp (`BR-09`), CSRF, handler đăng nhập/đăng xuất/lỗi `403`, view tĩnh và seed lũy đẳng **06 tài khoản hoạt động mẫu** (`1 MANAGER`, `2 STAFF` `staff1`/`staff2`, `1 MANAGER+STAFF`, `2 CUSTOMER` `customer1`/`customer2`), SP, voucher và `OrderThresholdPolicy` mặc định (`A-09`, `D2`, `D8`, `D14`, `D17`). |
-| **Điều phối Web (`controller`, `exception`, `dto`)** | **`06 Controller`**: `AuthController` *(gồm `/register` — `D16`)*, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, cho `STAFF` và `CUSTOMER` — `D12`, `D17`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler`, **`InvalidPaymentException`**, **`DuplicateUsernameException`** và **`CustomerRegistrationRequest`** | Nhận request, validate DTO, chuyển hướng PRG (`302 → /login?registered`, `302 → /orders/{orderId}`) và xử lý lỗi nghiệp vụ (`DuplicateUsernameException`, `PriceChangedException`, `InvalidPaymentException`, v.v.)/`403`/`404`/`500` bằng tiếng Việt. |
+| **Điều phối Web (`controller`, `exception`, `dto`)** | **`06 Controller`**: `AuthController` *(gồm `/register` — `D16`)*, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, cho `STAFF` và `CUSTOMER` — `D12`, `D17`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler`, **`InvalidPaymentException`**, **`DuplicateUsernameException`**, **`DuplicateEmailException`** và **`CustomerRegistrationRequest`** | Nhận request, validate DTO, chuyển hướng PRG (`302 → /login?registered`, `302 → /orders/{orderId}`) và xử lý lỗi nghiệp vụ (`DuplicateUsernameException`, `DuplicateEmailException`, `PriceChangedException`, `InvalidPaymentException`, v.v.)/`403`/`404`/`500` bằng tiếng Việt. |
 | **Dịch vụ nghiệp vụ (`service`)** | **`07 Service`**: `AccountService` *(gồm `registerCustomer` — `D16`)*, `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService` | Thực thi toàn bộ quy tắc nghiệp vụ (`BR-01`..`BR-10`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR*`), kiểm tra quyền đơn cho `STAFF` thuần & `CUSTOMER` (`A-07`) và khóa `PESSIMISTIC_WRITE` cho cả nhập kho & checkout. |
 | **Cụm Decorator Pattern (`service.pricing`)** | `PriceCalculator`, `BaseOrderPriceCalculator`, `PricingDecorator`, `PercentageVoucherDecorator`, `FixedAmountVoucherDecorator`, `OrderThresholdDiscountDecorator`, `PricingPipelineFactory`, `PricingContext`, `PriceBreakdown`, `AppliedDiscount` | Tính tiền nhiều tầng linh hoạt (`EX-05`): giá gốc → tối đa `01` voucher (`PERCENTAGE` `1..99%` có trần hoặc `FIXED_AMOUNT`) → tối đa `01` ưu đãi tự động `OrderThresholdPolicy` đọc từ DB (bỏ dòng `0 đ`). |
 | **Cụm Strategy Pattern (`service.payment`, `D15`, `D17`)** | `PaymentProcessor`, `PaymentStrategy`, **`CashPaymentStrategy`**, `CodPaymentStrategy`, `CreditCardPaymentStrategy`, `BankTransferQrPaymentStrategy`, `PayLaterPaymentStrategy`, `PaymentRequest` *(kèm `cashReceived`)*, `PaymentExecutionResult`, `QrPaymentPreview` | Kiểm tra kênh và đầu vào đặc thù, tính tiền thối `changeAmount` (`CASH`), che số thẻ (không lưu full card/CVV), đối chiếu mã phiên QR, kiểm tra hạn mức trả sau `5.000.000 VND`, tạo `BonsaiPaymentMethod` và `PaymentExecutionResult`. |
@@ -635,7 +644,7 @@ Hệ thống sử dụng **04 cơ chế tích hợp chuẩn OOP**, không ép m�
 
 ### 7.1. Bàn giao cho `T07` và `T08`
 
-- **Đã đồng bộ qua `/grill-me`, `D15`, `D16` và `D17` (20–21/12/2026):** Đã bổ sung luồng khách hàng tự đăng ký tài khoản `CUSTOMER` (`UC-AUT-02`, `GET`/`POST /register`, `CustomerRegistrationRequest`, `DuplicateUsernameException`, `auth/register.html`), giữ gộp `POST /sales/checkout` vào `CartController` (06 Controller, cho `STAFF`/`MANAGER + STAFF`/`CUSTOMER`), `OrderThresholdPolicy` + `OrderThresholdPolicyRepository` (04 Repository), cụm **Strategy Pattern (`service.payment`)** cho **05 phương thức thanh toán mô phỏng tách chặt theo kênh** (bổ sung `CashPaymentStrategy` với `cashReceived`/`changeAmount`), `06` tài khoản hoạt động mẫu, `A-07` cho `STAFF` thuần & `CUSTOMER`, dùng `Bootstrap 5`, `spring.jpa.open-in-view: false`, múi giờ **`UTC+7` (`Asia/Ho_Chi_Minh`)** và định dạng **`dd/MM/yyyy HH:mm:ss`**.
+- **Đã đồng bộ qua `/grill-me`, `D15`, `D16` và `D17` (20–21/12/2026):** Đã bổ sung luồng khách hàng tự đăng ký tài khoản `CUSTOMER` (`UC-AUT-02`, `GET`/`POST /register`, `CustomerRegistrationRequest`, `DuplicateUsernameException`, `DuplicateEmailException`, `auth/register.html`), giữ gộp `POST /sales/checkout` vào `CartController` (06 Controller, cho `STAFF`/`MANAGER + STAFF`/`CUSTOMER`), `OrderThresholdPolicy` + `OrderThresholdPolicyRepository` (04 Repository), cụm **Strategy Pattern (`service.payment`)** cho **05 phương thức thanh toán mô phỏng tách chặt theo kênh** (bổ sung `CashPaymentStrategy` với `cashReceived`/`changeAmount`), `06` tài khoản hoạt động mẫu, `A-07` cho `STAFF` thuần & `CUSTOMER`, dùng `Bootstrap 5`, `spring.jpa.open-in-view: false`, múi giờ **`UTC+7` (`Asia/Ho_Chi_Minh`)** và định dạng **`dd/MM/yyyy HH:mm:ss`**.
 
 ### 7.2. Bảng kiểm tra Tiêu chí chấp nhận (`T06`)
 
