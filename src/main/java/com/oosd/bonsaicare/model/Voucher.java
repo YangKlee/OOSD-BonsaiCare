@@ -89,8 +89,8 @@ public class Voucher {
 			throw new IllegalArgumentException("Mô tả voucher không được để trống");
 		}
 		String trimmedDesc = description.trim();
-		if (trimmedDesc.length() > 200) {
-			throw new IllegalArgumentException("Mô tả voucher tối đa 200 ký tự");
+		if (trimmedDesc.length() < 2 || trimmedDesc.length() > 200) {
+			throw new IllegalArgumentException("Mô tả voucher phải từ 2 đến 200 ký tự");
 		}
 		Objects.requireNonNull(discountType, "Loại giảm giá không được để trống");
 		Objects.requireNonNull(validFrom, "Thời điểm bắt đầu hiệu lực không được để trống");

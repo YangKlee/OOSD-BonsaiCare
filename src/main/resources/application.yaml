@@ -13,9 +13,9 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        format_sql: true
+        "[format_sql]": true
         jdbc:
-          time_zone: Asia/Ho_Chi_Minh
+          "[time_zone]": Asia/Ho_Chi_Minh
 
   data:
     jpa:
@@ -35,4 +35,4 @@ server:
 
 logging:
   level:
-    org.javamoney: WARN
+    "[org.javamoney]": WARN
