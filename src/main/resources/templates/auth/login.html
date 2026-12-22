@@ -7,21 +7,30 @@
 	<title>Đăng nhập</title>
 </head>
 <body>
-<section layout:fragment="content" class="card auth-card">
-	<h1>Đăng nhập hệ thống</h1>
-	<p th:if="${param.error}" class="alert-error">Tên đăng nhập hoặc mật khẩu không chính xác.</p>
-	<p th:if="${param.logout}" class="alert-info">Bạn đã đăng xuất thành công.</p>
-	<form th:action="@{/login}" method="post" class="form-stack">
-		<label>
-			Tên đăng nhập
-			<input type="text" name="username" required autofocus>
-		</label>
-		<label>
-			Mật khẩu
-			<input type="password" name="password" required>
-		</label>
-		<button type="submit" class="btn-primary">Đăng nhập</button>
-	</form>
+<section layout:fragment="content">
+	<div class="bonsai-auth-card p-4 p-sm-5">
+		<h1 class="h4 fw-bold mb-1" style="color: var(--bonsai-ink);">Đăng nhập</h1>
+		<p class="text-muted small mb-4">Nhập thông tin tài khoản BonsaiCare của bạn.</p>
+
+		<div th:if="${param.error}" class="alert alert-danger" role="alert">
+			Tên đăng nhập hoặc mật khẩu không chính xác.
+		</div>
+		<div th:if="${param.logout}" class="alert bonsai-alert-success" role="status">
+			Bạn đã đăng xuất thành công.
+		</div>
+
+		<form th:action="@{/login}" method="post" class="d-grid gap-3">
+			<div>
+				<label for="username" class="form-label fw-medium">Tên đăng nhập</label>
+				<input id="username" type="text" name="username" class="form-control" required autofocus>
+			</div>
+			<div>
+				<label for="password" class="form-label fw-medium">Mật khẩu</label>
+				<input id="password" type="password" name="password" class="form-control" required>
+			</div>
+			<button type="submit" class="btn btn-primary w-100 py-2 mt-1">Đăng nhập</button>
+		</form>
+	</div>
 </section>
 </body>
 </html>
