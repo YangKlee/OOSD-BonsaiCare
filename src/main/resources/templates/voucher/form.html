@@ -26,13 +26,16 @@
 			      th:object="${form}">
 				<div class="row g-3">
 					<div class="col-md-6">
-						<label for="voucherCode" class="form-label small fw-medium">Mã voucher *</label>
+						<label for="voucherCode" class="form-label small fw-medium">
+							Mã voucher *
+							<span th:if="${isEdit}" class="text-secondary fw-normal">(khóa bất biến)</span>
+						</label>
 						<input id="voucherCode"
 						       type="text"
 						       class="form-control"
 						       th:field="*{code}"
 						       th:readonly="${isEdit}"
-						       th:classappend="${#fields.hasErrors('code')} ? ' is-invalid' : ''"
+						       th:classappend="${(isEdit ? ' bg-light text-secondary' : '') + (#fields.hasErrors('code') ? ' is-invalid' : '')}"
 						       placeholder="Ví dụ: XANH15"
 						       required>
 						<div class="form-text" th:if="${isEdit}">Mã voucher là bất biến và không thể thay đổi.</div>
@@ -70,6 +73,7 @@
 						<input id="discountValue"
 						       type="number"
 						       min="1"
+						       step="1"
 						       class="form-control"
 						       th:field="*{discountValue}"
 						       th:classappend="${#fields.hasErrors('discountValue')} ? ' is-invalid' : ''"
@@ -83,7 +87,7 @@
 						<input id="maxDiscountAmount"
 						       type="number"
 						       min="1"
-						       step="1000"
+						       step="1"
 						       class="form-control"
 						       th:field="*{maxDiscountAmount}"
 						       th:classappend="${#fields.hasErrors('maxDiscountAmount')} ? ' is-invalid' : ''"
@@ -96,7 +100,7 @@
 						<input id="minOrderAmount"
 						       type="number"
 						       min="0"
-						       step="1000"
+						       step="1"
 						       class="form-control"
 						       th:field="*{minOrderAmount}"
 						       th:classappend="${#fields.hasErrors('minOrderAmount')} ? ' is-invalid' : ''"
@@ -112,7 +116,10 @@
 							       type="checkbox"
 							       role="switch"
 							       th:field="*{active}">
-							<label class="form-check-label" for="voucherActive">Đang bật áp dụng</label>
+							<label id="voucherActiveLabel"
+							       class="form-check-label"
+							       for="voucherActive"
+							       th:text="*{active} ? 'Đang bật' : 'Đã tắt'">Đang bật</label>
 						</div>
 					</div>
 
@@ -156,9 +163,10 @@
 				<p class="small text-secondary mb-2">
 					Mỗi đơn chỉ áp dụng một mã voucher. Đơn hàng có thể được giảm thêm nếu đạt ngưỡng ưu đãi tự động.
 				</p>
-				<p class="small text-secondary mb-0">
+				<p class="small text-secondary mb-3">
 					Mọi thay đổi chỉ áp dụng cho giao dịch mới và không làm thay đổi số tiền các đơn hàng đã chốt trước đó.
 				</p>
+				<p class="small fw-medium text-success mb-0">Giờ Việt Nam (UTC+7)</p>
 			</div>
 		</div>
 	</div>
@@ -172,10 +180,13 @@
 			var maxInput = document.getElementById('maxDiscountAmount');
 			var valueLabel = document.getElementById('discountValueLabel');
 			var valueHint = document.getElementById('discountValueHint');
-			if (!typeSelect || !maxGroup) {
-				return;
-			}
+			var activeToggle = document.getElementById('voucherActive');
+			var activeLabel = document.getElementById('voucherActiveLabel');
+
 			function syncDiscountFields() {
+				if (!typeSelect || !maxGroup) {
+					return;
+				}
 				var isPercentage = typeSelect.value === 'PERCENTAGE';
 				maxGroup.style.display = isPercentage ? '' : 'none';
 				if (!isPercentage && maxInput) {
@@ -190,8 +201,21 @@
 						: 'Nhập số tiền giảm cố định lớn hơn 0 VND.';
 				}
 			}
-			typeSelect.addEventListener('change', syncDiscountFields);
-			syncDiscountFields();
+
+			function syncActiveLabel() {
+				if (activeToggle && activeLabel) {
+					activeLabel.textContent = activeToggle.checked ? 'Đang bật' : 'Đã tắt';
+				}
+			}
+
+			if (typeSelect) {
+				typeSelect.addEventListener('change', syncDiscountFields);
+				syncDiscountFields();
+			}
+			if (activeToggle) {
+				activeToggle.addEventListener('change', syncActiveLabel);
+				syncActiveLabel();
+			}
 		})();
 	</script>
 </th:block>

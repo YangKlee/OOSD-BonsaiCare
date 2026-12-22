@@ -29,7 +29,10 @@
 					       type="checkbox"
 					       role="switch"
 					       th:field="*{enabled}">
-					<label class="form-check-label fw-medium" for="thresholdEnabled">Bật ưu đãi</label>
+					<label id="thresholdEnabledLabel"
+					       class="form-check-label fw-medium"
+					       for="thresholdEnabled"
+					       th:text="*{enabled} ? 'Bật' : 'Tắt'">Bật</label>
 				</div>
 			</div>
 
@@ -37,7 +40,7 @@
 				Lỗi cấu hình ưu đãi ngưỡng.
 			</div>
 
-			<div class="row g-3 align-items-end">
+			<div class="row g-3 align-items-start">
 				<div class="col-lg-5">
 					<label for="thresholdLabel" class="form-label small fw-medium text-secondary mb-1">Tên ưu đãi</label>
 					<input id="thresholdLabel"
@@ -54,7 +57,7 @@
 					<input id="thresholdMinOrder"
 					       type="number"
 					       min="0"
-					       step="1000"
+					       step="1"
 					       class="form-control bg-white"
 					       th:field="*{minOrderAmount}"
 					       th:classappend="${#fields.hasErrors('minOrderAmount')} ? ' is-invalid' : ''"
@@ -67,7 +70,7 @@
 					<input id="thresholdDiscount"
 					       type="number"
 					       min="0"
-					       step="1000"
+					       step="1"
 					       class="form-control bg-white"
 					       th:field="*{discountAmount}"
 					       th:classappend="${#fields.hasErrors('discountAmount')} ? ' is-invalid' : ''"
@@ -75,8 +78,9 @@
 					<div class="invalid-feedback" th:errors="*{discountAmount}">Lỗi số tiền giảm</div>
 				</div>
 
-				<div class="col-md-4 col-lg-3 d-grid">
-					<button type="submit" class="btn btn-outline-secondary bg-white fw-medium">Lưu thay đổi</button>
+				<div class="col-md-4 col-lg-3">
+					<span class="form-label small d-none d-md-block invisible mb-1" aria-hidden="true">Lưu</span>
+					<button type="submit" class="btn btn-outline-secondary bg-white fw-medium w-100">Lưu thay đổi</button>
 				</div>
 			</div>
 		</form>
@@ -118,9 +122,11 @@
 				</td>
 
 				<td class="text-nowrap text-secondary">
-					<span th:if="${voucher.maxDiscountAmount != null}"
+					<span th:if="${voucher.discountType.name() == 'FIXED_AMOUNT'}" class="text-muted">&mdash;</span>
+					<span th:if="${voucher.discountType.name() == 'PERCENTAGE' and voucher.maxDiscountAmount != null}"
 					      th:text="${#numbers.formatInteger(voucher.maxDiscountAmount, 1, 'POINT') + ' VND'}">50.000 VND</span>
-					<span th:unless="${voucher.maxDiscountAmount != null}" class="text-muted">Không giới hạn</span>
+					<span th:if="${voucher.discountType.name() == 'PERCENTAGE' and voucher.maxDiscountAmount == null}"
+					      class="text-muted">Không giới hạn</span>
 				</td>
 
 				<td class="text-nowrap text-secondary"
@@ -132,6 +138,10 @@
 					     th:class="${now != null and now.isAfter(voucher.validTo)} ? 'text-danger fw-medium' : 'text-secondary'">
 						31/12/2026 23:59:59
 					</div>
+					<span th:if="${now != null and now.isBefore(voucher.validFrom)}"
+					      class="badge rounded-pill text-bg-light text-secondary border mt-1">Chưa đến hạn</span>
+					<span th:if="${now != null and now.isAfter(voucher.validTo)}"
+					      class="badge rounded-pill text-bg-danger bg-opacity-10 text-danger mt-1">Hết hạn</span>
 				</td>
 
 				<td class="text-center text-nowrap">
@@ -139,7 +149,7 @@
 						<button type="submit"
 						        class="btn btn-sm rounded-pill px-3 fw-medium"
 						        th:classappend="${voucher.active} ? ' btn-success' : ' btn-outline-secondary'"
-						        th:text="${voucher.active} ? 'Đang bật' : 'Đang tắt'">Đang bật</button>
+						        th:text="${voucher.active} ? 'Đang bật' : 'Đã tắt'">Đang bật</button>
 					</form>
 				</td>
 
@@ -152,5 +162,22 @@
 		</table>
 	</div>
 </section>
+
+<th:block layout:fragment="scripts">
+	<script>
+		(function () {
+			var toggle = document.getElementById('thresholdEnabled');
+			var label = document.getElementById('thresholdEnabledLabel');
+			if (!toggle || !label) {
+				return;
+			}
+			function syncLabel() {
+				label.textContent = toggle.checked ? 'Bật' : 'Tắt';
+			}
+			toggle.addEventListener('change', syncLabel);
+			syncLabel();
+		})();
+	</script>
+</th:block>
 </body>
 </html>
