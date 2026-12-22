@@ -38,6 +38,7 @@ import com.oosd.bonsaicare.repository.StockReceiptRepository;
 class InventoryQueryUnitTest {
 
 	private static final LocalDateTime FIXED_NOW = LocalDateTime.of(2026, 12, 22, 10, 0, 0);
+	private static final LocalDate TODAY = FIXED_NOW.toLocalDate();
 
 	@Mock
 	private BonsaiCatalog catalog;
@@ -130,6 +131,70 @@ class InventoryQueryUnitTest {
 	}
 
 	@Test
+	void listInventoryEvaluatesInactiveProductAndExactExpiryDateBoundaries() {
+		BonsaiProduct inactiveTool = new BonsaiProduct(
+				"DC-OLD",
+				"Kéo tỉa lá đời cũ",
+				BonsaiCurrencies.vnd(120_000L),
+				ProductCategory.PRUNING_TOOL,
+				SaleUnit.PIECE,
+				"Kéo 15 cm",
+				Set.of(PlantType.GENERAL),
+				Set.of(CarePurpose.PRUNING_SHAPING),
+				null,
+				"Đã ngừng kinh doanh");
+		inactiveTool.discontinue();
+
+		BonsaiProduct expiresToday = new BonsaiProduct(
+				"PB-TODAY",
+				"Phân bón hết hạn hôm nay",
+				BonsaiCurrencies.vnd(80_000L),
+				ProductCategory.FERTILIZER,
+				SaleUnit.BAG,
+				"Túi 500 g",
+				Set.of(PlantType.BONSAI),
+				Set.of(CarePurpose.NUTRITION),
+				TODAY,
+				"Biên hợp lệ expiryDate == today");
+
+		BonsaiProduct expiredYesterday = new BonsaiProduct(
+				"PB-YEST",
+				"Phân bón hết hạn hôm qua",
+				BonsaiCurrencies.vnd(80_000L),
+				ProductCategory.FERTILIZER,
+				SaleUnit.BAG,
+				"Túi 500 g",
+				Set.of(PlantType.BONSAI),
+				Set.of(CarePurpose.NUTRITION),
+				TODAY.minusDays(1),
+				"Biên hết hạn expiryDate == today - 1");
+
+		when(businessTime.getTime()).thenReturn(FIXED_NOW);
+		when(catalog.findAll()).thenReturn(Streamable.of(inactiveTool, expiresToday, expiredYesterday));
+		when(inventory.findAll()).thenReturn(Streamable.of(
+				new UniqueInventoryItem(inactiveTool, Quantity.of(6)),
+				new UniqueInventoryItem(expiresToday, Quantity.of(4)),
+				new UniqueInventoryItem(expiredYesterday, Quantity.of(3))));
+
+		List<InventoryStockView> result = inventoryService.listInventory("all", null);
+
+		assertThat(result).extracting(InventoryStockView::productCode)
+				.containsExactly("DC-OLD", "PB-TODAY", "PB-YEST");
+
+		InventoryStockView inactiveView = result.get(0);
+		assertThat(inactiveView.businessStatus()).isEqualTo(ProductStatus.INACTIVE);
+		assertThat(inactiveView.isRestockAllowed()).isFalse();
+
+		InventoryStockView todayView = result.get(1);
+		assertThat(todayView.expiryStatus()).isEqualTo(ExpiryStatus.VALID);
+		assertThat(todayView.isRestockAllowed()).isTrue();
+
+		InventoryStockView yesterdayView = result.get(2);
+		assertThat(yesterdayView.expiryStatus()).isEqualTo(ExpiryStatus.EXPIRED);
+		assertThat(yesterdayView.isRestockAllowed()).isFalse();
+	}
+
+	@Test
 	void listInventoryFiltersByInStockOutOfStockAndFallsBackToAll() {
 		when(businessTime.getTime()).thenReturn(FIXED_NOW);
 		when(catalog.findAll()).thenReturn(Streamable.of(soilProduct, wateringCanProduct, expiredFertilizer));
@@ -173,23 +238,23 @@ class InventoryQueryUnitTest {
 	}
 
 	@Test
-	void listReceiptsReturnsAllOrderedNewestFirstWhenKeywordIsBlank() {
+	void listReceiptsReturnsAllOrderedNewestFirstWithIdTieBreakerWhenKeywordIsBlank() {
 		StockReceipt newer = new StockReceipt(soilProduct, 20, 8, "manager", FIXED_NOW, "Đợt 2");
 		StockReceipt older = new StockReceipt(wateringCanProduct, 10, 0, "manager", FIXED_NOW.minusHours(2), "Đợt 1");
-		when(stockReceiptRepository.findAllByOrderByReceivedAtDesc()).thenReturn(List.of(newer, older));
+		when(stockReceiptRepository.findAllByOrderByReceivedAtDescIdDesc()).thenReturn(List.of(newer, older));
 
 		List<StockReceipt> receipts = inventoryService.listReceipts("   ");
 
 		assertThat(receipts).containsExactly(newer, older);
-		verify(stockReceiptRepository).findAllByOrderByReceivedAtDesc();
+		verify(stockReceiptRepository).findAllByOrderByReceivedAtDescIdDesc();
 		verifyNoMoreInteractions(stockReceiptRepository);
 	}
 
 	@Test
-	void listReceiptsTrimsKeywordAndSearchesByProductCodeOrName() {
+	void listReceiptsTrimsKeywordAndSearchesByProductCodeOrNameWithIdTieBreaker() {
 		StockReceipt match = new StockReceipt(soilProduct, 15, 13, "manager", FIXED_NOW, "Nhập bổ sung");
 		when(stockReceiptRepository
-				.findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDesc(
+				.findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDescIdDesc(
 						"Akadama", "Akadama"))
 				.thenReturn(List.of(match));
 
@@ -197,7 +262,7 @@ class InventoryQueryUnitTest {
 
 		assertThat(receipts).containsExactly(match);
 		verify(stockReceiptRepository)
-				.findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDesc(
+				.findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDescIdDesc(
 						"Akadama", "Akadama");
 	}
 

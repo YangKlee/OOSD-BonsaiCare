@@ -68,9 +68,9 @@
 
 				<td>
 					<span th:if="${item.expiryDate() != null}"
-					      th:text="${#temporals.format(item.expiryDate(), 'dd/MM/yyyy')}"
 					      th:class="${item.expiryStatus().name() == 'EXPIRED'} ? 'text-danger fw-medium' : 'text-secondary'">
-						30/09/2027
+						<span th:text="${#temporals.format(item.expiryDate(), 'dd/MM/yyyy')}">30/09/2027</span>
+						<span th:if="${item.expiryStatus().name() == 'EXPIRED'}" class="small"> (Quá hạn)</span>
 					</span>
 					<span th:if="${item.expiryDate() == null}" class="text-secondary">Không áp dụng</span>
 				</td>
@@ -83,11 +83,13 @@
 
 				<td class="text-center text-nowrap">
 					<span th:if="${item.businessStatus().name() == 'INACTIVE'}"
-					      class="badge rounded-pill text-bg-secondary fw-medium px-3 py-2">Ngừng bán</span>
+					      class="badge rounded-pill fw-medium px-3 py-2"
+					      style="background-color: #eef1ee; color: #52606d;">Ngừng bán</span>
 					<span th:if="${item.businessStatus().name() == 'ACTIVE' and item.expiryStatus().name() == 'EXPIRED'}"
 					      class="badge rounded-pill text-bg-danger bg-opacity-10 text-danger fw-medium px-3 py-2">Quá hạn</span>
 					<span th:if="${item.businessStatus().name() == 'ACTIVE' and item.expiryStatus().name() != 'EXPIRED' and item.outOfStock}"
-					      class="badge rounded-pill text-bg-light text-secondary border fw-medium px-3 py-2">Hết hàng</span>
+					      class="badge rounded-pill fw-medium px-3 py-2"
+					      style="background-color: #eef1ee; color: #52606d;">Hết hàng</span>
 					<span th:if="${item.businessStatus().name() == 'ACTIVE' and item.expiryStatus().name() != 'EXPIRED' and !item.outOfStock}"
 					      class="badge rounded-pill fw-medium px-3 py-2"
 					      style="background-color: #dcefc4; color: #1e3323;">Còn hàng</span>
