@@ -2,6 +2,7 @@ package com.oosd.bonsaicare.config;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import org.salespointframework.useraccount.UserAccountManagement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
+import org.springframework.data.util.Streamable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,10 +56,13 @@ import com.oosd.bonsaicare.repository.VoucherRepository;
  *   <li>{@value #ENV_CUSTOMER2_PASSWORD} — tài khoản {@code customer2} ({@code CUSTOMER})</li>
  * </ul>
  *
- * <p>Chỉ khi toàn bộ profile đang kích hoạt thuộc nhóm môi trường cục bộ/dev/test
- * ({@code dev}, {@code test}, {@code h2}, {@code local}, {@code mysql}, {@code default})
- * và biến môi trường chưa được đặt thì hệ thống mới dùng chuỗi giả lập {@code <username>-dev-only}.
- * Với mọi profile khác (vd. {@code prod}, {@code staging}), thiếu biến môi trường sẽ ném
+ * <p>Chỉ khi toàn bộ profile đang kích hoạt thuộc nhóm môi trường cục bộ/dev/test/demo
+ * ({@code dev}, {@code test}, {@code h2}, {@code local}, {@code demo}) — hoặc khi người vận hành
+ * bật tường minh {@value #PROP_ALLOW_DEMO_PASSWORDS}={@code true}
+ * ({@value #ENV_ALLOW_DEMO_PASSWORDS}={@code true}) ngoài nhóm {@code prod}/{@code production}/
+ * {@code staging}/{@code stage} — và biến môi trường chưa được đặt thì hệ thống mới dùng chuỗi
+ * giả lập {@code <username>-dev-only}. Với các profile còn lại (bao gồm {@code mysql},
+ * {@code default}, {@code prod}, {@code staging}), thiếu biến môi trường sẽ ném
  * {@link IllegalStateException}. Không bao giờ ghi log giá trị mật khẩu.
  */
 @Component
@@ -86,8 +91,17 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 	/** Biến môi trường mật khẩu cho tài khoản {@code customer2} (CUSTOMER). */
 	public static final String ENV_CUSTOMER2_PASSWORD = "BONSAICARE_SEED_CUSTOMER2_PASSWORD";
 
+	/** Thuộc tính Spring bật tường minh mật khẩu demo cục bộ (vd. khi chạy profile {@code mysql} ở máy dev). */
+	public static final String PROP_ALLOW_DEMO_PASSWORDS = "bonsaicare.seed.allow-demo-passwords";
+
+	/** Biến môi trường bật tường minh mật khẩu demo cục bộ (vd. khi chạy profile {@code mysql} ở máy dev). */
+	public static final String ENV_ALLOW_DEMO_PASSWORDS = "BONSAICARE_SEED_ALLOW_DEMO_PASSWORDS";
+
 	private static final Set<String> LOCAL_FALLBACK_PROFILES = Set.of(
-			"dev", "test", "h2", "local", "mysql", "default");
+			"dev", "test", "h2", "local", "demo");
+
+	private static final Set<String> BLOCKED_DEMO_PROFILES = Set.of(
+			"prod", "production", "staging", "stage");
 
 	private static final String SEED_RECEIPT_PERFORMER = "manager";
 	private static final String SEED_RECEIPT_NOTE = "Nhập kho khởi tạo dữ liệu mẫu";
@@ -184,8 +198,20 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 	}
 
 	private void seedAccounts() {
+		Set<String> existingEmails = null;
 		for (AccountSeedSpec spec : ACCOUNT_SEEDS) {
 			if (userAccountManagement.findByUsername(spec.username()).isPresent()) {
+				continue;
+			}
+			if (existingEmails == null) {
+				existingEmails = loadExistingEmails();
+			}
+			String normalizedEmail = normalizeEmail(spec.email());
+			if (existingEmails.contains(normalizedEmail)) {
+				LOG.info(
+						"Bỏ qua khởi tạo tài khoản mẫu '{}' vì email '{}' đã thuộc về một tài khoản hiện có.",
+						spec.username(),
+						spec.email());
 				continue;
 			}
 			String rawPassword = resolveSeedPassword(spec);
@@ -198,8 +224,27 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 			account.setLastname(spec.lastname());
 			account.setEnabled(true);
 			userAccountManagement.save(account);
+			existingEmails.add(normalizedEmail);
 			LOG.info("Đã khởi tạo tài khoản mẫu '{}' với vai trò {}.", spec.username(), spec.roles());
 		}
+	}
+
+	private Set<String> loadExistingEmails() {
+		Set<String> emails = new HashSet<>();
+		Streamable<UserAccount> allAccounts = userAccountManagement.findAll();
+		if (allAccounts == null) {
+			return emails;
+		}
+		for (UserAccount account : allAccounts) {
+			if (account != null && account.getEmail() != null && !account.getEmail().isBlank()) {
+				emails.add(normalizeEmail(account.getEmail()));
+			}
+		}
+		return emails;
+	}
+
+	private static String normalizeEmail(String email) {
+		return email.trim().toLowerCase(Locale.ROOT);
 	}
 
 	private String resolveSeedPassword(AccountSeedSpec spec) {
@@ -220,7 +265,10 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 					: spec.primaryEnvVar() + " (hoặc " + spec.aliasEnvVar() + ")";
 			throw new IllegalStateException(
 					"Thiếu biến môi trường bắt buộc " + envHint + " để khởi tạo tài khoản mẫu '"
-							+ spec.username() + "' trên môi trường hiện tại.");
+							+ spec.username() + "' trên môi trường hiện tại. "
+							+ "Với môi trường local/demo (như profile mysql/default), hãy đặt biến môi trường "
+							+ "hoặc bật rõ " + PROP_ALLOW_DEMO_PASSWORDS + "=true ("
+							+ ENV_ALLOW_DEMO_PASSWORDS + "=true).");
 		}
 
 		LOG.warn(
@@ -242,6 +290,32 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 		return value;
 	}
 
+	private Boolean readOptionalBooleanFlag(String propertyKey, String envKey) {
+		String value = readOptionalTrimmedFlag(propertyKey);
+		if (value == null) {
+			value = readOptionalTrimmedFlag(envKey);
+		}
+		if (value == null) {
+			return null;
+		}
+		if ("true".equalsIgnoreCase(value)) {
+			return Boolean.TRUE;
+		}
+		if ("false".equalsIgnoreCase(value)) {
+			return Boolean.FALSE;
+		}
+		throw new IllegalArgumentException(
+				"Giá trị cấu hình " + propertyKey + " / " + envKey + " chỉ chấp nhận 'true' hoặc 'false'.");
+	}
+
+	private String readOptionalTrimmedFlag(String key) {
+		String value = environment.getProperty(key);
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		return value.trim();
+	}
+
 	private boolean isLocalFallbackAllowed() {
 		String[] activeProfiles = environment.getActiveProfiles();
 		String[] effectiveProfiles = activeProfiles.length > 0
@@ -250,12 +324,24 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 		if (effectiveProfiles.length == 0) {
 			return false;
 		}
+		boolean allLocalFallback = true;
 		for (String profile : effectiveProfiles) {
-			if (profile == null || !LOCAL_FALLBACK_PROFILES.contains(profile.trim().toLowerCase(Locale.ROOT))) {
+			if (profile == null) {
 				return false;
 			}
+			String normalized = profile.trim().toLowerCase(Locale.ROOT);
+			if (BLOCKED_DEMO_PROFILES.contains(normalized)) {
+				return false;
+			}
+			if (!LOCAL_FALLBACK_PROFILES.contains(normalized)) {
+				allLocalFallback = false;
+			}
 		}
-		return true;
+		Boolean explicitFlag = readOptionalBooleanFlag(PROP_ALLOW_DEMO_PASSWORDS, ENV_ALLOW_DEMO_PASSWORDS);
+		if (explicitFlag != null) {
+			return explicitFlag;
+		}
+		return allLocalFallback;
 	}
 
 	private void seedProductsAndInventory(LocalDate today, LocalDateTime now) {

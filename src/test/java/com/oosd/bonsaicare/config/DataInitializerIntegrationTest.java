@@ -1,12 +1,18 @@
 package com.oosd.bonsaicare.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -37,13 +43,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import com.oosd.bonsaicare.BonsaicareApplication;
+import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiProduct;
+import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.DiscountType;
 import com.oosd.bonsaicare.model.ExpiryStatus;
 import com.oosd.bonsaicare.model.OrderThresholdPolicy;
 import com.oosd.bonsaicare.model.PlantType;
 import com.oosd.bonsaicare.model.ProductCategory;
 import com.oosd.bonsaicare.model.ProductStatus;
+import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.model.Voucher;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
@@ -372,19 +381,7 @@ class DataInitializerIntegrationTest {
 			JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
 
 			// Xóa sạch 10 bảng seed theo thứ tự khóa ngoại để mô phỏng DB trống sau Hibernate DDL
-			for (String table : List.of(
-					"stock_receipt",
-					"unique_inventory_item",
-					"product_categories",
-					"product_plant_type",
-					"product_care_purpose",
-					"product",
-					"user_account_roles",
-					"user_account",
-					"voucher",
-					"order_threshold_policy")) {
-				jdbcTemplate.update("DELETE FROM " + table);
-			}
+			clearSeedTables(jdbcTemplate);
 
 			ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
 					new FileSystemResource(Path.of("seed-data.sql")));
@@ -478,12 +475,28 @@ class DataInitializerIntegrationTest {
 						assertThat(receipt.getPerformedBy()).isEqualTo("manager");
 					});
 
-			// 04 voucher + singleton OrderThresholdPolicy
+			// 04 voucher + singleton OrderThresholdPolicy (kiểm tra cả khoảng hiệu lực tương đối)
 			LocalDateTime now = time.getTime();
+			LocalDate today = now.toLocalDate();
+			for (String datedCode : List.of("PB-BS01", "PB-GN01", "DT-HC01")) {
+				assertThat(catalog.findByProductCode(datedCode).orElseThrow().getExpiryDate()).isAfter(today);
+			}
+
 			assertThat(vouchers.count()).isEqualTo(4);
-			assertThat(vouchers.findByCode("BONSAI10").orElseThrow().isApplicable(200_000L, now)).isTrue();
-			assertThat(vouchers.findByCode("GIAM30K").orElseThrow().isApplicable(150_000L, now)).isTrue();
-			assertThat(vouchers.findByCode("OLD2025").orElseThrow().isApplicable(200_000L, now)).isFalse();
+			Voucher bonsai10 = vouchers.findByCode("BONSAI10").orElseThrow();
+			assertThat(bonsai10.getValidFrom()).isBefore(now);
+			assertThat(bonsai10.getValidTo()).isAfter(now.plusMonths(5));
+			assertThat(bonsai10.isApplicable(200_000L, now)).isTrue();
+
+			Voucher giam30k = vouchers.findByCode("GIAM30K").orElseThrow();
+			assertThat(giam30k.getValidFrom()).isBefore(now);
+			assertThat(giam30k.getValidTo()).isAfter(now.plusMonths(5));
+			assertThat(giam30k.isApplicable(150_000L, now)).isTrue();
+
+			Voucher old2025 = vouchers.findByCode("OLD2025").orElseThrow();
+			assertThat(old2025.getValidTo()).isBefore(now);
+			assertThat(old2025.isApplicable(200_000L, now)).isFalse();
+
 			assertThat(vouchers.findByCode("OFF50K").orElseThrow().isApplicable(300_000L, now)).isFalse();
 
 			assertThat(policies.count()).isEqualTo(1);
@@ -503,6 +516,245 @@ class DataInitializerIntegrationTest {
 			assertThat(receipts.count()).isEqualTo(7);
 			assertThat(vouchers.count()).isEqualTo(4);
 			assertThat(policies.count()).isEqualTo(1);
+		}
+	}
+
+	@Test
+	void seedDataSqlPreservesEditedRolesTagsAndExistingZeroStockProducts(@TempDir Path tempDir) {
+		String dbPath = tempDir.resolve("bonsaicare-sql-preserve-it").toAbsolutePath().toString().replace('\\', '/');
+		String jdbcUrl = "jdbc:h2:file:" + dbPath + ";AUTO_SERVER=FALSE";
+
+		String[] args = {
+				"--spring.profiles.active=h2",
+				"--spring.datasource.url=" + jdbcUrl,
+				"--spring.h2.console.enabled=false",
+				"--spring.jpa.hibernate.ddl-auto=update"
+		};
+
+		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(BonsaicareApplication.class)
+				.web(WebApplicationType.NONE)
+				.run(args)) {
+			DataSource dataSource = context.getBean(DataSource.class);
+			JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+			UserAccountManagement accounts = context.getBean(UserAccountManagement.class);
+			BonsaiCatalog catalog = context.getBean(BonsaiCatalog.class);
+			@SuppressWarnings("unchecked")
+			UniqueInventory<UniqueInventoryItem> inv = context.getBean(UniqueInventory.class);
+			StockReceiptRepository receipts = context.getBean(StockReceiptRepository.class);
+			BusinessTime time = context.getBean(BusinessTime.class);
+
+			ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
+					new FileSystemResource(Path.of("seed-data.sql")));
+			populator.setSqlScriptEncoding("UTF-8");
+
+			// Trường hợp 1: Đã seed rồi chỉnh sửa quyền owner & tag PB-GN01, chạy lại SQL phải giữ nguyên
+			clearSeedTables(jdbcTemplate);
+			populator.execute(dataSource);
+
+			UserAccount owner = accounts.findByUsername("owner").orElseThrow();
+			assertThat(owner.remove(Role.of("MANAGER"))).isTrue();
+			accounts.save(owner);
+			assertExactRoles(accounts.findByUsername("owner").orElseThrow(), Role.of("STAFF"));
+
+			BonsaiProduct pbGn01 = catalog.findByProductCode("PB-GN01").orElseThrow();
+			pbGn01.setSuitablePlantTypes(Set.of(PlantType.BONSAI));
+			pbGn01.setCarePurposes(Set.of(CarePurpose.ROOT_FLOWER_BOOST));
+			catalog.save(pbGn01);
+
+			populator.execute(dataSource);
+
+			assertExactRoles(accounts.findByUsername("owner").orElseThrow(), Role.of("STAFF"));
+			BonsaiProduct pbGn01After = catalog.findByProductCode("PB-GN01").orElseThrow();
+			assertThat(pbGn01After.getSuitablePlantTypes()).containsExactly(PlantType.BONSAI);
+			assertThat(pbGn01After.getCarePurposes()).containsExactly(CarePurpose.ROOT_FLOWER_BOOST);
+
+			// Trường hợp 2: Tài khoản owner (UUID khác, chỉ STAFF) và PB-BS01 (tồn 0, không phiếu nhập) đã tồn tại trước khi chạy SQL
+			clearSeedTables(jdbcTemplate);
+
+			accounts.create(
+					"owner",
+					UnencryptedPassword.of("CustomOwner#1"),
+					"owner@bonsaicare.local",
+					Role.of("STAFF"));
+
+			BonsaiProduct preExistingPbBs01 = catalog.save(new BonsaiProduct(
+					"PB-BS01",
+					"Phân hữu cơ vi sinh hiện có",
+					BonsaiCurrencies.vnd(80_000L),
+					ProductCategory.FERTILIZER,
+					SaleUnit.BAG,
+					"Túi 1 kg",
+					Set.of(PlantType.BONSAI),
+					Set.of(CarePurpose.NUTRITION),
+					time.getTime().toLocalDate().plusMonths(12),
+					"Sản phẩm đã tồn tại với tồn bằng 0"));
+			inv.save(new UniqueInventoryItem(preExistingPbBs01, Quantity.of(0)));
+
+			populator.execute(dataSource);
+
+			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			assertExactRoles(accounts.findByUsername("owner").orElseThrow(), Role.of("STAFF"));
+
+			assertThat(catalog.count()).isEqualTo(8);
+			assertThat(inv.count()).isEqualTo(8);
+
+			BonsaiProduct reloadedPbBs01 = catalog.findByProductCode("PB-BS01").orElseThrow();
+			assertThat(inv.findByProduct(reloadedPbBs01).orElseThrow().getQuantity().getAmount().intValueExact())
+					.isZero();
+			assertThat(receipts.existsByProduct(reloadedPbBs01)).isFalse();
+
+			BonsaiProduct bt02 = catalog.findByProductCode("BT-02").orElseThrow();
+			assertThat(inv.findByProduct(bt02).orElseThrow().getQuantity().getAmount().intValueExact()).isZero();
+			assertThat(receipts.existsByProduct(bt02)).isFalse();
+
+			Map<String, Integer> newlySeededStock = Map.of(
+					"PB-GN01", 18,
+					"DT-01", 15,
+					"DT-HC01", 20,
+					"BT-01", 12,
+					"DC-01", 10,
+					"DC-02", 8);
+			for (Map.Entry<String, Integer> entry : newlySeededStock.entrySet()) {
+				BonsaiProduct product = catalog.findByProductCode(entry.getKey()).orElseThrow();
+				assertThat(inv.findByProduct(product).orElseThrow().getQuantity().getAmount().intValueExact())
+						.isEqualTo(entry.getValue());
+				assertThat(receipts.existsByProduct(product)).isTrue();
+			}
+			assertThat(receipts.findAllByOrderByReceivedAtDesc()).hasSize(6);
+		}
+	}
+
+	@Test
+	void mysqlProfileRequiresEnvPasswordsUnlessDemoModeExplicitlyEnabled(@TempDir Path tempDir) throws Exception {
+		String dbPath = tempDir.resolve("bonsaicare-mysql-profile-it").toAbsolutePath().toString().replace('\\', '/');
+		String jdbcUrl = "jdbc:h2:file:" + dbPath + ";AUTO_SERVER=FALSE";
+
+		String[] missingConfigArgs = {
+				"--spring.profiles.active=mysql",
+				"--spring.datasource.url=" + jdbcUrl,
+				"--spring.datasource.driver-class-name=org.h2.Driver",
+				"--spring.datasource.username=sa",
+				"--spring.datasource.password=",
+				"--spring.h2.console.enabled=false",
+				"--spring.jpa.hibernate.ddl-auto=update",
+				"--" + DataInitializer.ENV_MANAGER_PASSWORD + "=",
+				"--" + DataInitializer.ENV_STAFF1_PASSWORD + "=",
+				"--" + DataInitializer.ENV_STAFF2_PASSWORD + "=",
+				"--" + DataInitializer.ENV_OWNER_PASSWORD + "=",
+				"--" + DataInitializer.ENV_MANAGER_STAFF_PASSWORD + "=",
+				"--" + DataInitializer.ENV_CUSTOMER1_PASSWORD + "=",
+				"--" + DataInitializer.ENV_CUSTOMER2_PASSWORD + "=",
+				"--" + DataInitializer.ENV_ALLOW_DEMO_PASSWORDS + "=",
+				"--" + DataInitializer.PROP_ALLOW_DEMO_PASSWORDS + "="
+		};
+
+		assertThatThrownBy(() -> new SpringApplicationBuilder(BonsaicareApplication.class)
+				.web(WebApplicationType.NONE)
+				.run(missingConfigArgs))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD)
+				.hasMessageContaining(DataInitializer.PROP_ALLOW_DEMO_PASSWORDS);
+
+		try (Connection connection = DriverManager.getConnection(jdbcUrl, "sa", "");
+				Statement statement = connection.createStatement();
+				ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM user_account")) {
+			assertThat(rs.next()).isTrue();
+			assertThat(rs.getInt(1)).isZero();
+		}
+
+		String[] demoEnabledArgs = {
+				"--spring.profiles.active=mysql",
+				"--spring.datasource.url=" + jdbcUrl,
+				"--spring.datasource.driver-class-name=org.h2.Driver",
+				"--spring.datasource.username=sa",
+				"--spring.datasource.password=",
+				"--spring.h2.console.enabled=false",
+				"--spring.jpa.hibernate.ddl-auto=update",
+				"--" + DataInitializer.ENV_MANAGER_PASSWORD + "=",
+				"--" + DataInitializer.ENV_STAFF1_PASSWORD + "=",
+				"--" + DataInitializer.ENV_STAFF2_PASSWORD + "=",
+				"--" + DataInitializer.ENV_OWNER_PASSWORD + "=",
+				"--" + DataInitializer.ENV_MANAGER_STAFF_PASSWORD + "=",
+				"--" + DataInitializer.ENV_CUSTOMER1_PASSWORD + "=",
+				"--" + DataInitializer.ENV_CUSTOMER2_PASSWORD + "=",
+				"--" + DataInitializer.ENV_ALLOW_DEMO_PASSWORDS + "=",
+				"--" + DataInitializer.PROP_ALLOW_DEMO_PASSWORDS + "=true"
+		};
+
+		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(BonsaicareApplication.class)
+				.web(WebApplicationType.NONE)
+				.run(demoEnabledArgs)) {
+			UserAccountManagement accounts = context.getBean(UserAccountManagement.class);
+			AuthenticationManagement auth = context.getBean(AuthenticationManagement.class);
+
+			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			UserAccount manager = accounts.findByUsername("manager").orElseThrow();
+			assertThat(auth.matches(UnencryptedPassword.of("manager-dev-only"), manager.getPassword())).isTrue();
+		}
+	}
+
+	@Test
+	void restartingWithRenamedUsernameAndDuplicateEmailPreservesExistingAccount(@TempDir Path tempDir) {
+		String dbPath = tempDir.resolve("bonsaicare-dup-email-it").toAbsolutePath().toString().replace('\\', '/');
+		String jdbcUrl = "jdbc:h2:file:" + dbPath + ";AUTO_SERVER=FALSE";
+
+		String[] args = {
+				"--spring.profiles.active=h2",
+				"--spring.datasource.url=" + jdbcUrl,
+				"--spring.h2.console.enabled=false",
+				"--spring.jpa.hibernate.ddl-auto=update"
+		};
+
+		String originalHash;
+		try (ConfigurableApplicationContext firstBoot = new SpringApplicationBuilder(BonsaicareApplication.class)
+				.web(WebApplicationType.NONE)
+				.run(args)) {
+			UserAccountManagement firstAccounts = firstBoot.getBean(UserAccountManagement.class);
+			UserAccount customer1 = firstAccounts.findByUsername("customer1").orElseThrow();
+			originalHash = customer1.getPassword().toString();
+			customer1.setUsername("customer1_renamed");
+			firstAccounts.save(customer1);
+
+			assertThat(firstAccounts.findByUsername("customer1")).isEmpty();
+			assertThat(firstAccounts.findByUsername("customer1_renamed"))
+					.isPresent()
+					.get()
+					.extracting(UserAccount::getEmail)
+					.isEqualTo("customer1@bonsaicare.local");
+		}
+
+		try (ConfigurableApplicationContext secondBoot = new SpringApplicationBuilder(BonsaicareApplication.class)
+				.web(WebApplicationType.NONE)
+				.run(args)) {
+			UserAccountManagement secondAccounts = secondBoot.getBean(UserAccountManagement.class);
+			org.salespointframework.core.DataInitializer secondInitializer =
+					secondBoot.getBean("dataInitializer", org.salespointframework.core.DataInitializer.class);
+
+			secondInitializer.initialize();
+
+			assertThat(secondAccounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(secondAccounts.findByUsername("customer1")).isEmpty();
+
+			UserAccount renamed = secondAccounts.findByUsername("customer1_renamed").orElseThrow();
+			assertThat(renamed.getEmail()).isEqualTo("customer1@bonsaicare.local");
+			assertThat(renamed.getPassword().toString()).isEqualTo(originalHash);
+			assertExactRoles(renamed, Role.of("CUSTOMER"));
+		}
+	}
+
+	private static void clearSeedTables(JdbcTemplate jdbcTemplate) {
+		for (String table : List.of(
+				"stock_receipt",
+				"unique_inventory_item",
+				"product_categories",
+				"product_plant_type",
+				"product_care_purpose",
+				"product",
+				"user_account_roles",
+				"user_account",
+				"voucher",
+				"order_threshold_policy")) {
+			jdbcTemplate.update("DELETE FROM " + table);
 		}
 	}
 
