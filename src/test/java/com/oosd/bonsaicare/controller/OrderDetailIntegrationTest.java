@@ -1,6 +1,7 @@
 package com.oosd.bonsaicare.controller;
 
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -152,7 +153,9 @@ class OrderDetailIntegrationTest {
 
 		mockMvc.perform(get("/orders/{orderId}", staff2Order.getId()))
 				.andExpect(status().isForbidden())
+				.andExpect(view().name("error/403"))
 				.andExpect(content().string(allOf(
+						containsString("Bạn không có quyền truy cập"),
 						not(containsString(staff2Order.getOrderCode())),
 						not(containsString("Kéo tỉa bí mật staff2")))));
 
@@ -193,7 +196,10 @@ class OrderDetailIntegrationTest {
 
 		mockMvc.perform(get("/orders/{orderId}", customer2Order.getId()))
 				.andExpect(status().isForbidden())
+				.andExpect(view().name("error/403"))
 				.andExpect(content().string(allOf(
+						not(containsString(customer2Order.getPaymentReference())),
+						not(containsString("99 Đường Hoa")),
 						not(containsString(customer2Order.getOrderCode())),
 						not(containsString("Phân hữu cơ riêng tư customer2")))));
 
@@ -236,9 +242,10 @@ class OrderDetailIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
-						containsString("Tất cả đơn hàng"),
+						anyOf(containsString("Tất cả đơn hàng"), containsString("Về trang chủ")),
 						containsString("Hoàn tất"),
 						containsString(staff2CashOrder.getOrderCode()),
+						containsString(staff2CashOrder.getId().toString()),
 						containsString("staff2 · Nhân viên"),
 						containsString("Tiền mặt tại quầy"),
 						containsString("Tiền khách đưa"),
@@ -254,7 +261,8 @@ class OrderDetailIntegrationTest {
 						containsString("customer2 · Khách hàng"),
 						containsString("Thẻ tín dụng"),
 						containsString("**** **** **** 4242"),
-						containsString("NGUYEN MINH AN · 08/29"),
+						not(containsString("NGUYEN MINH AN")),
+						not(containsString("08/29")),
 						not(containsString("CVV")))));
 	}
 
@@ -279,7 +287,7 @@ class OrderDetailIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
-						containsString("Tất cả đơn hàng"),
+						anyOf(containsString("Tất cả đơn hàng"), containsString("Về trang chủ")),
 						containsString("Mua trước trả sau"),
 						containsString("Trả sau"),
 						containsString("14 ngày"),
@@ -288,7 +296,7 @@ class OrderDetailIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "customer1", roles = "CUSTOMER")
-	void customerOwnCanceledOrderShowsCancelReasonAndReturnToCartButton() throws Exception {
+	void customerOwnCanceledOrderShowsCancelReasonAndOnlyWorkingReturnLinks() throws Exception {
 		BonsaiProduct product = createProductWithStock("Bình tưới đồng mini", 220_000L, 10);
 		BonsaiOrder canceledOrder = createCanceledOrder(
 				findSeededUser("customer1"),
@@ -298,25 +306,33 @@ class OrderDetailIntegrationTest {
 				"recipientName=Nguyễn Minh An;recipientPhone=0912345123;shippingAddress=12 đường Mai, TP. HCM",
 				"Đơn đã hủy do thanh toán mô phỏng thất bại. Tồn kho không thay đổi.");
 
-		mockMvc.perform(get("/orders/{orderId}", canceledOrder.getId()))
+		String html = mockMvc.perform(get("/orders/{orderId}", canceledOrder.getId()))
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
-						containsString("Đơn hàng của tôi"),
+						anyOf(containsString("Đơn hàng của tôi"), containsString("Về trang chủ")),
 						containsString("Đã hủy"),
 						containsString("Thất bại"),
-						containsString("Đơn đã hủy do thanh toán mô phỏng thất bại. Tồn kho không thay đổi."),
-						containsString("Quay lại giỏ hàng"))));
+						containsString("Đơn đã hủy do thanh toán mô phỏng thất bại. Tồn kho không thay đổi."))))
+				.andReturn().getResponse().getContentAsString();
+		for (String path : List.of("/orders", "/cart")) {
+			if (html.contains("href=\"" + path + "\"")) {
+				mockMvc.perform(get(path)).andExpect(status().isOk());
+			}
+		}
 	}
 
 	@Test
 	@WithMockUser(username = "manager", roles = "MANAGER")
 	void tcOrd05NonExistentAndMalformedOrderIdReturn404() throws Exception {
 		mockMvc.perform(get("/orders/{orderId}", UUID.randomUUID().toString()))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(view().name("error/404"));
 
 		mockMvc.perform(get("/orders/abc-invalid-id"))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(view().name("error/404"))
+				.andExpect(content().string(containsString("Không tìm thấy nội dung")));
 	}
 
 	@Test

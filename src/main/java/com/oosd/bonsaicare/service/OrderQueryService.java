@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.order.ChargeLine;
@@ -71,14 +72,11 @@ public class OrderQueryService {
 	 * chỉ xem đơn do chính mình lập (khác chủ ném {@link AccessDeniedException} 403, không tồn tại ném
 	 * {@link OrderNotFoundException} 404).
 	 */
-	public OrderDetailView getOrderDetail(OrderIdentifier orderId, UserAccount currentUser) {
+	public OrderDetailView getOrderDetail(String rawOrderId, UserAccount currentUser) {
 		if (currentUser == null) {
 			throw new AccessDeniedException("Bạn cần đăng nhập để xem chi tiết đơn hàng.");
 		}
-		if (orderId == null) {
-			throw new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu.");
-		}
-
+		OrderIdentifier orderId = parseOrderIdentifier(rawOrderId);
 		BonsaiOrder order = orderManagement.get(orderId)
 				.orElseThrow(() -> new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu."));
 
@@ -109,7 +107,7 @@ public class OrderQueryService {
 				&& (currentUser.hasRole(ROLE_STAFF) || currentUser.hasRole(ROLE_CUSTOMER));
 
 		return new OrderDetailView(
-				order.getId() != null ? order.getId().toString() : orderId.toString(),
+				orderId.toString(),
 				order.getOrderCode(),
 				status,
 				resolveOrderStatusLabel(status),
@@ -136,6 +134,21 @@ public class OrderQueryService {
 				voucherChangedOrInactive,
 				isManager,
 				canReturnToCart);
+	}
+
+	private static OrderIdentifier parseOrderIdentifier(String rawOrderId) {
+		if (rawOrderId == null || rawOrderId.length() != 36) {
+			throw new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu.");
+		}
+		try {
+			String canonical = UUID.fromString(rawOrderId).toString();
+			if (!canonical.equalsIgnoreCase(rawOrderId)) {
+				throw new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu.");
+			}
+			return OrderIdentifier.of(canonical);
+		} catch (IllegalArgumentException ex) {
+			throw new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu.", ex);
+		}
 	}
 
 	private List<LineItem> mapLineItems(BonsaiOrder order) {

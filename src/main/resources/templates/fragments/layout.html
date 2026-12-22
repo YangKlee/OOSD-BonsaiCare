@@ -55,7 +55,7 @@
 						   th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/vouchers')} ? ' active' : ''">Khuyến mãi</a>
 					</li>
 
-					<li class="nav-item" sec:authorize="hasAnyRole('MANAGER','STAFF','CUSTOMER')">
+					<li class="nav-item" th:if="${orderListAvailable != false}" sec:authorize="hasAnyRole('MANAGER','STAFF','CUSTOMER')">
 						<a class="nav-link"
 						   th:href="@{/orders}"
 						   th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/orders')} ? ' active' : ''">Đơn hàng</a>
@@ -84,6 +84,7 @@
 
 					<th:block sec:authorize="isAuthenticated()">
 						<a class="bonsai-cart-link d-inline-flex align-items-center gap-2"
+						   th:if="${cartAvailable != false}"
 						   sec:authorize="hasAnyRole('STAFF','CUSTOMER')"
 						   th:href="@{/cart}">
 							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -97,7 +98,7 @@
 							      th:text="${cartItemCount}">0</span>
 						</a>
 
-						<span class="bonsai-nav-divider" sec:authorize="hasAnyRole('STAFF','CUSTOMER')" aria-hidden="true"></span>
+						<span class="bonsai-nav-divider" th:if="${cartAvailable != false}" sec:authorize="hasAnyRole('STAFF','CUSTOMER')" aria-hidden="true"></span>
 
 						<div class="d-flex flex-column text-start">
 							<span class="bonsai-user-name" sec:authentication="name">user</span>

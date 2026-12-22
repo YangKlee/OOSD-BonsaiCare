@@ -492,6 +492,7 @@ body {
 }
 
 .bonsai-order-kv-row dd {
+	overflow-wrap: anywhere;
 	margin: 0;
 	color: var(--bonsai-ink);
 	font-weight: 500;
@@ -551,6 +552,7 @@ body {
 
 .bonsai-order-summary-row {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: baseline;
 	gap: 1rem;
@@ -559,6 +561,7 @@ body {
 }
 
 .bonsai-order-summary-label {
+	overflow-wrap: anywhere;
 	color: var(--bonsai-muted);
 }
 
@@ -582,6 +585,7 @@ body {
 }
 
 .bonsai-order-promo-note {
+	overflow-wrap: anywhere;
 	font-size: 0.85rem;
 	color: var(--bonsai-muted);
 	line-height: 1.5;
