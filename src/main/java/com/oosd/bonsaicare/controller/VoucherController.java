@@ -26,8 +26,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 /**
- * Controller quản trị Voucher và chính sách ưu đãi ngưỡng đơn hàng (chỉ dành
- * cho {@code MANAGER}).
+ * Controller quản trị mã giảm giá (Voucher) và chính sách ưu đãi ngưỡng đơn hàng (chỉ dành cho {@code MANAGER}).
  */
 @Controller
 @RequestMapping("/vouchers")
@@ -77,7 +76,7 @@ public class VoucherController {
 			return REDIRECT_VOUCHERS;
 		} catch (IllegalArgumentException ex) {
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			model.addAttribute("errorMessage", ex.getMessage());
+			bindVoucherBusinessError(bindingResult, model, ex.getMessage());
 			populateFormModel(model, false, null);
 			return "voucher/form";
 		}
@@ -101,9 +100,7 @@ public class VoucherController {
 			RedirectAttributes redirectAttributes) {
 		Voucher existing = findVoucherOr404(id);
 		if (bindingResult.hasErrors()) {
-			if (form.getCode() == null || form.getCode().isBlank()) {
-				form.setCode(existing.getCode());
-			}
+			form.setCode(existing.getCode());
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			populateFormModel(model, true, id);
 			return "voucher/form";
@@ -116,8 +113,9 @@ public class VoucherController {
 					"Đã cập nhật mã voucher " + updated.getCode() + " thành công.");
 			return REDIRECT_VOUCHERS;
 		} catch (IllegalArgumentException ex) {
+			form.setCode(existing.getCode());
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			model.addAttribute("errorMessage", ex.getMessage());
+			bindVoucherBusinessError(bindingResult, model, ex.getMessage());
 			populateFormModel(model, true, id);
 			return "voucher/form";
 		}
@@ -158,7 +156,7 @@ public class VoucherController {
 			return REDIRECT_VOUCHERS;
 		} catch (IllegalArgumentException ex) {
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			model.addAttribute("thresholdError", ex.getMessage());
+			bindThresholdBusinessError(bindingResult, model, ex.getMessage());
 			populateListModel(model, voucherService.getThresholdPolicy(), thresholdForm);
 			return "voucher/list";
 		}
@@ -186,6 +184,66 @@ public class VoucherController {
 		model.addAttribute("thresholdPolicy", policy);
 		model.addAttribute("thresholdForm", thresholdForm);
 		model.addAttribute("now", voucherService.currentBusinessTime());
+	}
+
+	private static void bindVoucherBusinessError(BindingResult bindingResult, Model model, String message) {
+		String field = resolveVoucherErrorField(message);
+		if (field != null) {
+			bindingResult.rejectValue(field, "businessRule", message);
+		}
+		model.addAttribute("errorMessage", message);
+	}
+
+	private static String resolveVoucherErrorField(String message) {
+		if (message == null) {
+			return null;
+		}
+		if (message.contains("Mã voucher")) {
+			return "code";
+		}
+		if (message.contains("Mô tả voucher")) {
+			return "description";
+		}
+		if (message.contains("trần giảm")) {
+			return "maxDiscountAmount";
+		}
+		if (message.contains("phần trăm") || message.contains("Giá trị giảm")) {
+			return "discountValue";
+		}
+		if (message.contains("đơn tối thiểu")) {
+			return "minOrderAmount";
+		}
+		if (message.contains("kết thúc")) {
+			return "validTo";
+		}
+		if (message.contains("bắt đầu")) {
+			return "validFrom";
+		}
+		return null;
+	}
+
+	private static void bindThresholdBusinessError(BindingResult bindingResult, Model model, String message) {
+		String field = resolveThresholdErrorField(message);
+		if (field != null) {
+			bindingResult.rejectValue(field, "businessRule", message);
+		}
+		model.addAttribute("thresholdError", message);
+	}
+
+	private static String resolveThresholdErrorField(String message) {
+		if (message == null) {
+			return null;
+		}
+		if (message.contains("số tiền giảm") || message.contains("Số tiền giảm")) {
+			return "discountAmount";
+		}
+		if (message.contains("Ngưỡng đơn tối thiểu")) {
+			return "minOrderAmount";
+		}
+		if (message.contains("Nhãn hiển thị")) {
+			return "label";
+		}
+		return null;
 	}
 
 }
