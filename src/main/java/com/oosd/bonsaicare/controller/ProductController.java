@@ -1,11 +1,13 @@
 package com.oosd.bonsaicare.controller;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -30,6 +33,7 @@ import com.oosd.bonsaicare.exception.ProductNotFoundException;
 import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.PlantType;
 import com.oosd.bonsaicare.model.ProductCategory;
+import com.oosd.bonsaicare.model.ProductStatus;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.service.ProductService;
 
@@ -38,7 +42,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 /**
- * Controller quản lý thêm mới và cập nhật sản phẩm chăm sóc cây cảnh (US-03, chỉ dành cho {@code MANAGER}).
+ * Controller quản lý danh sách, chi tiết, thêm mới và cập nhật sản phẩm chăm sóc cây cảnh (chỉ dành cho {@code MANAGER}).
  */
 @ConditionalOnWebApplication
 @Controller
@@ -46,6 +50,8 @@ import jakarta.validation.Valid;
 @PreAuthorize("hasRole('MANAGER')")
 public class ProductController {
 
+	private static final String VIEW_MANAGE = "catalog/manage";
+	private static final String VIEW_DETAIL = "catalog/detail";
 	private static final String VIEW_FORM = "catalog/form";
 	private static final String REDIRECT_PRODUCTS = "redirect:/products";
 
@@ -55,6 +61,51 @@ public class ProductController {
 	public ProductController(ProductService productService, @Qualifier("mvcValidator") Validator validator) {
 		this.productService = productService;
 		this.validator = validator;
+	}
+
+	@GetMapping
+	public String listProducts(
+			@RequestParam(name = "keyword", required = false) String keyword,
+			@RequestParam(name = "category", required = false) String rawCategory,
+			@RequestParam(name = "plantType", required = false) String rawPlantType,
+			@RequestParam(name = "carePurpose", required = false) String rawCarePurpose,
+			@RequestParam(name = "status", required = false) String rawStatus,
+			Model model) {
+		String trimmedKeyword = keyword == null ? "" : keyword.trim();
+		boolean[] hasInvalidFilter = { false };
+
+		ProductCategory category = parseEnumSafely(ProductCategory.class, rawCategory, hasInvalidFilter);
+		PlantType plantType = parseEnumSafely(PlantType.class, rawPlantType, hasInvalidFilter);
+		CarePurpose carePurpose = parseEnumSafely(CarePurpose.class, rawCarePurpose, hasInvalidFilter);
+		ProductStatus status = parseEnumSafely(ProductStatus.class, rawStatus, hasInvalidFilter);
+
+		List<ProductDetailView> products = productService.searchProductsForManager(
+				trimmedKeyword, category, plantType, carePurpose, status);
+
+		model.addAttribute("products", products);
+		model.addAttribute("keyword", trimmedKeyword);
+		model.addAttribute("selectedCategory", category);
+		model.addAttribute("selectedPlantType", plantType);
+		model.addAttribute("selectedCarePurpose", carePurpose);
+		model.addAttribute("selectedStatus", status);
+		model.addAttribute("categories", ProductCategory.values());
+		model.addAttribute("plantTypes", PlantType.values());
+		model.addAttribute("carePurposes", CarePurpose.values());
+		model.addAttribute("statuses", ProductStatus.values());
+		if (hasInvalidFilter[0]) {
+			model.addAttribute("filterWarning", "Một số tiêu chí lọc không hợp lệ đã được bỏ qua.");
+		}
+		return VIEW_MANAGE;
+	}
+
+	@GetMapping("/{id}")
+	public String showProductDetail(@PathVariable("id") String rawId, Model model) {
+		ProductDetailView detail = findProductOr404(rawId);
+		model.addAttribute("product", detail);
+		model.addAttribute("fieldsLocked", detail.fieldsLocked());
+		model.addAttribute("stockQuantity", detail.stockQuantity());
+		model.addAttribute("isManagerView", true);
+		return VIEW_DETAIL;
 	}
 
 	@GetMapping("/new")
@@ -85,11 +136,17 @@ public class ProductController {
 							+ " (tồn kho ban đầu: 0). Bạn có thể nhập hàng để bắt đầu bán.");
 			return REDIRECT_PRODUCTS;
 		} catch (DuplicateProductCodeException ex) {
-			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			bindingResult.rejectValue("productCode", "businessRule", ex.getMessage());
-			model.addAttribute("errorMessage", ex.getMessage());
-			populateCreateModel(model);
-			return VIEW_FORM;
+			return renderDuplicateCodeError(form, bindingResult, model, response, ex.getMessage());
+		} catch (DataIntegrityViolationException ex) {
+			// Phòng thủ lớp ngoài ranh giới @Transactional khi CSDL ném lỗi unique lúc commit.
+			if (ProductService.isDuplicateProductCodeViolation(ex)) {
+				String normalizedCode = form.getProductCode() == null
+						? ""
+						: form.getProductCode().trim().toUpperCase(Locale.ROOT);
+				String message = ProductService.duplicateProductCodeMessage(normalizedCode);
+				return renderDuplicateCodeError(form, bindingResult, model, response, message);
+			}
+			throw ex;
 		} catch (InvalidExpiryDateException ex) {
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			bindingResult.rejectValue("expiryDate", "businessRule", ex.getMessage());
@@ -144,17 +201,19 @@ public class ProductController {
 		} catch (ProductNotFoundException ex) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
 		} catch (InvalidExpiryDateException ex) {
+			ProductDetailView latest = findProductOr404(rawId);
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			bindingResult.rejectValue("expiryDate", "businessRule", ex.getMessage());
 			model.addAttribute("errorMessage", ex.getMessage());
-			restoreLockedDisplayValues(form, existing);
-			populateEditModel(model, existing);
+			restoreLockedDisplayValues(form, latest);
+			populateEditModel(model, latest);
 			return VIEW_FORM;
 		} catch (InvalidProductException ex) {
+			ProductDetailView latest = findProductOr404(rawId);
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			bindInvalidProductError(bindingResult, model, ex);
-			restoreLockedDisplayValues(form, existing);
-			populateEditModel(model, existing);
+			restoreLockedDisplayValues(form, latest);
+			populateEditModel(model, latest);
 			return VIEW_FORM;
 		}
 	}
@@ -206,6 +265,34 @@ public class ProductController {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm");
 		}
 		return ProductIdentifier.of(rawId.trim());
+	}
+
+	private String renderDuplicateCodeError(
+			ProductCreateRequest form,
+			BindingResult bindingResult,
+			Model model,
+			HttpServletResponse response,
+			String message) {
+		response.setStatus(HttpStatus.BAD_REQUEST.value());
+		bindingResult.rejectValue("productCode", "businessRule", message);
+		model.addAttribute("errorMessage", message);
+		populateCreateModel(model);
+		return VIEW_FORM;
+	}
+
+	private static <E extends Enum<E>> E parseEnumSafely(
+			Class<E> enumType,
+			String rawValue,
+			boolean[] hasInvalidFilter) {
+		if (rawValue == null || rawValue.isBlank()) {
+			return null;
+		}
+		try {
+			return Enum.valueOf(enumType, rawValue.trim().toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException ex) {
+			hasInvalidFilter[0] = true;
+			return null;
+		}
 	}
 
 	private static void bindInvalidProductError(
