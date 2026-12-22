@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.salespointframework.time.BusinessTime;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.oosd.bonsaicare.dto.ThresholdPolicyRequest;
 import com.oosd.bonsaicare.dto.VoucherRequest;
@@ -52,7 +53,7 @@ class VoucherServiceUnitTest {
 	void createVoucherNormalizesCodeAndAcceptsValidPercentageBoundaries() {
 		when(voucherRepository.existsByCode("BONSAI10")).thenReturn(false);
 		when(voucherRepository.existsByCode("MAX99")).thenReturn(false);
-		when(voucherRepository.save(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(voucherRepository.saveAndFlush(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		VoucherRequest minPercent = buildPercentageRequest("  bonsai10  ", 1L, 50_000L, 200_000L, FROM, TO);
 		Voucher createdMin = voucherService.createVoucher(minPercent);
@@ -68,16 +69,29 @@ class VoucherServiceUnitTest {
 	}
 
 	@Test
-	void createVoucherRejectsDuplicateCodeAndInvalidBoundaries() {
+	void createVoucherRejectsDuplicateCodeConcurrentConstraintAndInvalidBoundaries() {
 		when(voucherRepository.existsByCode("DUP10")).thenReturn(true);
 		assertThatThrownBy(() -> voucherService.createVoucher(
 				buildPercentageRequest("dup10", 10L, 50_000L, 100_000L, FROM, TO)))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("đã tồn tại");
 
+		when(voucherRepository.existsByCode("RACE10")).thenReturn(false);
+		when(voucherRepository.saveAndFlush(any(Voucher.class)))
+				.thenThrow(new DataIntegrityViolationException("uk_voucher_code"));
+		assertThatThrownBy(() -> voucherService.createVoucher(
+				buildPercentageRequest("race10", 10L, 50_000L, 100_000L, FROM, TO)))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("đã tồn tại");
+
 		when(voucherRepository.existsByCode(any())).thenReturn(false);
 
-		// PERCENTAGE = 0% và 100%
+		VoucherRequest shortDesc = buildPercentageRequest("SHORT1", 10L, 50_000L, 100_000L, FROM, TO);
+		shortDesc.setDescription("A");
+		assertThatThrownBy(() -> voucherService.createVoucher(shortDesc))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("từ 2 đến 200");
+
 		assertThatThrownBy(() -> voucherService.createVoucher(
 				buildPercentageRequest("ZERO0", 0L, 50_000L, 100_000L, FROM, TO)))
 				.isInstanceOf(IllegalArgumentException.class);
@@ -115,7 +129,8 @@ class VoucherServiceUnitTest {
 
 	@Test
 	void updateVoucherLocksImmutableCodeAndUpdatesValidFields() {
-		Voucher existing = new Voucher("BONSAI10", "Mô tả cũ", DiscountType.PERCENTAGE, 10L, 50_000L, 200_000L, FROM, TO, true);
+		Voucher existing = new Voucher("BONSAI10", "Mô tả cũ", DiscountType.PERCENTAGE, 10L, 50_000L, 200_000L, FROM,
+				TO, true);
 		when(voucherRepository.findById(1L)).thenReturn(Optional.of(existing));
 		when(voucherRepository.save(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -138,7 +153,8 @@ class VoucherServiceUnitTest {
 
 	@Test
 	void toggleActiveFlipsVoucherStatus() {
-		Voucher existing = new Voucher("GIAM30K", "Giảm 30k", DiscountType.FIXED_AMOUNT, 30_000L, null, 150_000L, FROM, TO, true);
+		Voucher existing = new Voucher("GIAM30K", "Giảm 30k", DiscountType.FIXED_AMOUNT, 30_000L, null, 150_000L, FROM,
+				TO, true);
 		when(voucherRepository.findById(2L)).thenReturn(Optional.of(existing));
 		when(voucherRepository.save(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -150,46 +166,55 @@ class VoucherServiceUnitTest {
 	}
 
 	@Test
-	void validateAndGetEnforcesAllFiveInvalidRulesAndExactBoundaryTimestamps() {
-		Voucher activeVoucher = new Voucher("BONSAI10", "Giảm 10%", DiscountType.PERCENTAGE, 10L, 50_000L, 200_000L, FROM, TO, true);
-		Voucher inactiveVoucher = new Voucher("OFF50K", "Đã tắt", DiscountType.FIXED_AMOUNT, 50_000L, null, 200_000L, FROM, TO, false);
+	void validateAndGetEnforcesAllInvalidRulesMultipleCodesAndExactBoundaryTimestamps() {
+		Voucher activeVoucher = new Voucher("BONSAI10", "Giảm 10%", DiscountType.PERCENTAGE, 10L, 50_000L, 200_000L,
+				FROM, TO, true);
+		Voucher inactiveVoucher = new Voucher("OFF50K", "Đã tắt", DiscountType.FIXED_AMOUNT, 50_000L, null, 200_000L,
+				FROM, TO, false);
 
 		when(voucherRepository.findByCode("UNKNOWN")).thenReturn(Optional.empty());
 		when(voucherRepository.findByCode("OFF50K")).thenReturn(Optional.of(inactiveVoucher));
 		when(voucherRepository.findByCode("BONSAI10")).thenReturn(Optional.of(activeVoucher));
 
-		// 1. Không tồn tại
+		assertThatThrownBy(() -> voucherService.validateAndGet("BONSAI10, GIAM30K", 300_000L, NOW))
+				.isInstanceOf(InvalidVoucherException.class)
+				.hasMessageContaining("tối đa 01 mã voucher")
+				.extracting(ex -> ((InvalidVoucherException) ex).getErrorCode())
+				.isEqualTo(InvalidVoucherException.ERROR_CODE);
+
+		assertThatThrownBy(() -> voucherService.validateAndGet("BONSAI10;GIAM30K", 300_000L, NOW))
+				.isInstanceOf(InvalidVoucherException.class)
+				.hasMessageContaining("tối đa 01 mã voucher");
+
 		assertThatThrownBy(() -> voucherService.validateAndGet("unknown", 300_000L, NOW))
 				.isInstanceOf(InvalidVoucherException.class)
 				.hasMessageContaining("không tồn tại");
 
-		// 2. Đang tắt
 		assertThatThrownBy(() -> voucherService.validateAndGet("off50k", 300_000L, NOW))
 				.isInstanceOf(InvalidVoucherException.class)
 				.hasMessageContaining("tạm ngừng");
 
-		// 3. Chưa đến hạn
 		assertThatThrownBy(() -> voucherService.validateAndGet("bonsai10", 300_000L, FROM.minusSeconds(1)))
 				.isInstanceOf(InvalidVoucherException.class)
-				.hasMessageContaining("chưa đến");
+				.hasMessageContaining("chưa đến")
+				.hasMessageContaining("01/12/2026 00:00:00");
 
-		// 4. Hết hạn
 		assertThatThrownBy(() -> voucherService.validateAndGet("bonsai10", 300_000L, TO.plusSeconds(1)))
 				.isInstanceOf(InvalidVoucherException.class)
-				.hasMessageContaining("hết hạn");
+				.hasMessageContaining("hết hạn")
+				.hasMessageContaining("31/12/2026 23:59:59");
 
-		// 5. Dưới đơn tối thiểu
 		assertThatThrownBy(() -> voucherService.validateAndGet("bonsai10", 199_999L, NOW))
 				.isInstanceOf(InvalidVoucherException.class)
-				.hasMessageContaining("tối thiểu");
+				.hasMessageContaining("tối thiểu")
+				.hasMessageContaining("199.999 VND");
 
-		// 2 mốc biên hợp lệ: now == validFrom và now == validTo
 		assertThat(voucherService.validateAndGet("  bonsai10 ", 200_000L, FROM)).isSameAs(activeVoucher);
 		assertThat(voucherService.validateAndGet("BONSAI10", 200_000L, TO)).isSameAs(activeVoucher);
 	}
 
 	@Test
-	void updateThresholdPolicyValidatesEnabledDiscountAndAllowsDisabling() {
+	void updateThresholdPolicyValidatesEnabledDiscountMinLabelAndAllowsDisabling() {
 		when(businessTime.getTime()).thenReturn(NOW);
 		OrderThresholdPolicy existing = OrderThresholdPolicy.defaultPolicy(NOW.minusDays(1));
 		when(thresholdPolicyRepository.findTopByOrderByIdAsc()).thenReturn(Optional.of(existing));
@@ -204,6 +229,16 @@ class VoucherServiceUnitTest {
 		assertThatThrownBy(() -> voucherService.updateThresholdPolicy(invalidEnabled))
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("lớn hơn 0");
+
+		ThresholdPolicyRequest shortLabel = new ThresholdPolicyRequest();
+		shortLabel.setEnabled(true);
+		shortLabel.setMinOrderAmount(500_000L);
+		shortLabel.setDiscountAmount(20_000L);
+		shortLabel.setLabel("A");
+
+		assertThatThrownBy(() -> voucherService.updateThresholdPolicy(shortLabel))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("từ 2 đến 150");
 
 		ThresholdPolicyRequest disableRequest = new ThresholdPolicyRequest();
 		disableRequest.setEnabled(false);
