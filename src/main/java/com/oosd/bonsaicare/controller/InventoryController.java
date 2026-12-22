@@ -3,6 +3,7 @@ package com.oosd.bonsaicare.controller;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.useraccount.UserAccount;
@@ -106,6 +107,17 @@ public class InventoryController {
 			selectedProduct = inventoryService.getRestockTarget(productId);
 		}
 
+		OptionalInt parsedQuantity = OptionalInt.empty();
+		if (!bindingResult.hasFieldErrors("quantity")) {
+			parsedQuantity = form.parseQuantity();
+			if (parsedQuantity.isEmpty()) {
+				bindingResult.rejectValue(
+						"quantity",
+						InventoryRestockException.CODE_STOCK_OVERFLOW,
+						"Số lượng nhập vượt quá giới hạn tồn kho cho phép.");
+			}
+		}
+
 		if (bindingResult.hasErrors()) {
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			populateRestockModel(model, selectedProduct);
@@ -113,7 +125,12 @@ public class InventoryController {
 		}
 
 		try {
-			StockReceipt receipt = executeRestock(productId, form, currentUser, authentication);
+			StockReceipt receipt = executeRestock(
+					productId,
+					parsedQuantity.getAsInt(),
+					form.getNote(),
+					currentUser,
+					authentication);
 			String unitName = selectedProduct.saleUnit().getDisplayName().toLowerCase(Locale.ROOT);
 			redirectAttributes.addFlashAttribute(
 					"flashSuccess",
@@ -129,21 +146,25 @@ public class InventoryController {
 			} else {
 				model.addAttribute("errorMessage", ex.getMessage());
 			}
-			populateRestockModel(model, selectedProduct);
+			InventoryStockView latestProduct = productId != null
+					? inventoryService.getRestockTarget(productId)
+					: selectedProduct;
+			populateRestockModel(model, latestProduct);
 			return "inventory/restock";
 		}
 	}
 
 	private StockReceipt executeRestock(
 			ProductIdentifier productId,
-			RestockRequest form,
+			int quantity,
+			String note,
 			Optional<UserAccount> currentUser,
 			Authentication authentication) {
 		if (currentUser != null && currentUser.isPresent()) {
-			return inventoryService.restock(productId, form.getQuantity(), form.getNote(), currentUser.get());
+			return inventoryService.restock(productId, quantity, note, currentUser.get());
 		}
 		String performedBy = authentication != null ? authentication.getName() : null;
-		return inventoryService.restock(productId, form.getQuantity(), form.getNote(), performedBy);
+		return inventoryService.restock(productId, quantity, note, performedBy);
 	}
 
 	private void populateRestockModel(Model model, InventoryStockView selectedProduct) {

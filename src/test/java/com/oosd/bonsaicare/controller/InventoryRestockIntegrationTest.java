@@ -19,32 +19,52 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.quantity.Quantity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import com.oosd.bonsaicare.exception.InventoryRestockException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiProduct;
 import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.PlantType;
 import com.oosd.bonsaicare.model.ProductCategory;
+import com.oosd.bonsaicare.model.ProductStatus;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
 import com.oosd.bonsaicare.service.InventoryService;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 @SpringBootTest
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class InventoryRestockIntegrationTest {
 
 	@Autowired
@@ -61,6 +81,12 @@ class InventoryRestockIntegrationTest {
 
 	@Autowired
 	private InventoryService inventoryService;
+
+	@Autowired
+	private TransactionTemplate transactionTemplate;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	private final List<String> createdProductCodes = new ArrayList<>();
 	private final List<UniqueInventoryItem> createdInventoryItems = new ArrayList<>();
@@ -90,7 +116,8 @@ class InventoryRestockIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "manager", roles = "MANAGER")
-	void tcInv02ManagerRestocksActiveProductAtomicallyAndIgnoresSpoofedClientFields() throws Exception {
+	void tcInv02ManagerRestocksActiveProductAtomicallyAndIgnoresSpoofedClientFields(CapturedOutput output)
+			throws Exception {
 		String suffix = uniqueSuffix();
 		BonsaiProduct fertilizer = createProductWithStock(
 				"PB-RS-" + suffix,
@@ -147,6 +174,12 @@ class InventoryRestockIntegrationTest {
 
 		Object flashMessage = postResult.getFlashMap().get("flashSuccess");
 		assertThat(String.valueOf(flashMessage)).contains(savedReceipt.getReceiptNumber());
+		assertThat(output.getOut())
+				.contains("INFO")
+				.contains(savedReceipt.getReceiptNumber())
+				.contains(savedReceipt.getProductCode())
+				.contains("quantity=50")
+				.contains("performedBy=manager");
 	}
 
 	@Test
@@ -195,7 +228,9 @@ class InventoryRestockIntegrationTest {
 				false,
 				15);
 
-		for (String invalidQty : List.of("0", "-5", "2.5", "abc", "")) {
+		for (String invalidQty : List.of(
+				"0", "-5", "2.5", "abc", "", "   ",
+				"1 2", "0x10", "0xFF", "#10", "+5", "010", "1e2")) {
 			mockMvc.perform(post("/inventory/restock")
 					.with(csrf())
 					.param("productId", soil.getId().toString())
@@ -207,6 +242,15 @@ class InventoryRestockIntegrationTest {
 							containsString("Số lượng phải là số nguyên lớn hơn 0."),
 							not(containsString("Failed to convert")))));
 		}
+
+		mockMvc.perform(post("/inventory/restock")
+				.with(csrf())
+				.param("productId", soil.getId().toString())
+				.param("quantity", "99999999999")
+				.param("note", "Tràn số nguyên"))
+				.andExpect(status().isBadRequest())
+				.andExpect(view().name("inventory/restock"))
+				.andExpect(content().string(containsString("vượt quá giới hạn tồn kho")));
 
 		assertThat(inventory.findByProduct(soil).orElseThrow().getQuantity().getAmount().intValueExact()).isEqualTo(15);
 		assertThat(stockReceiptRepository
@@ -380,6 +424,187 @@ class InventoryRestockIntegrationTest {
 		assertThat(stockReceiptRepository
 				.findByProductCodeContainingIgnoreCaseOrderByReceivedAtDesc(soil.getProductCode()))
 				.isEmpty();
+	}
+
+	@Test
+	void restockWaitsForLockAndRejectsWhenConcurrentTransactionDiscontinuesProduct() throws Exception {
+		String suffix = uniqueSuffix();
+		BonsaiProduct soil = createProductWithStock(
+				"DT-LCK-" + suffix,
+				"Đất khóa đồng thời " + suffix,
+				ProductCategory.SOIL,
+				SaleUnit.SACK,
+				"Bao 5 lít",
+				null,
+				false,
+				10);
+
+		CountDownLatch txALockedAndDiscontinued = new CountDownLatch(1);
+		CountDownLatch allowTxACommit = new CountDownLatch(1);
+		CountDownLatch txBStarted = new CountDownLatch(1);
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<?> txAFuture = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+				entityManager.createQuery(
+						"SELECT i FROM UniqueInventoryItem i WHERE i.product.id = :productId",
+						UniqueInventoryItem.class)
+						.setParameter("productId", soil.getId())
+						.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+						.getSingleResult();
+
+				BonsaiProduct managedProduct = catalog.findById(soil.getId()).orElseThrow();
+				managedProduct.discontinue();
+				catalog.save(managedProduct);
+				entityManager.flush();
+
+				txALockedAndDiscontinued.countDown();
+				try {
+					assertThat(allowTxACommit.await(5, TimeUnit.SECONDS)).isTrue();
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException(ex);
+				}
+			}));
+
+			assertThat(txALockedAndDiscontinued.await(5, TimeUnit.SECONDS)).isTrue();
+
+			Future<Throwable> txBFuture = executor.submit(() -> withManagerSecurityContext(() -> {
+				txBStarted.countDown();
+				try {
+					inventoryService.restock(soil.getId(), 5, "Nhập đồng thời", "manager");
+					return null;
+				} catch (Throwable ex) {
+					return ex;
+				}
+			}));
+
+			assertThat(txBStarted.await(5, TimeUnit.SECONDS)).isTrue();
+			Thread.sleep(200);
+			assertThat(txBFuture.isDone())
+					.as("restock phải chờ khóa PESSIMISTIC_WRITE trước khi đọc trạng thái sản phẩm")
+					.isFalse();
+
+			allowTxACommit.countDown();
+			txAFuture.get(5, TimeUnit.SECONDS);
+
+			Throwable txBError = txBFuture.get(5, TimeUnit.SECONDS);
+			assertThat(txBError)
+					.isInstanceOf(InventoryRestockException.class)
+					.hasMessageContaining("đã ngừng kinh doanh")
+					.satisfies(ex -> assertThat(((InventoryRestockException) ex).getErrorCode())
+							.isEqualTo(InventoryRestockException.CODE_PRODUCT_NOT_SELLABLE));
+
+			assertThat(catalog.findById(soil.getId()).orElseThrow().getBusinessStatus())
+					.isEqualTo(ProductStatus.INACTIVE);
+			assertThat(inventory.findByProduct(soil).orElseThrow().getQuantity().getAmount().intValueExact())
+					.isEqualTo(10);
+			assertThat(stockReceiptRepository
+					.findByProductCodeContainingIgnoreCaseOrderByReceivedAtDesc(soil.getProductCode()))
+					.isEmpty();
+		} finally {
+			allowTxACommit.countDown();
+			executor.shutdownNow();
+		}
+	}
+
+	@Test
+	void restockWaitsForLockAndRejectsWhenConcurrentTransactionExpiresProduct() throws Exception {
+		String suffix = uniqueSuffix();
+		BonsaiProduct fertilizer = createProductWithStock(
+				"PB-LCK-" + suffix,
+				"Phân bón khóa HSD " + suffix,
+				ProductCategory.FERTILIZER,
+				SaleUnit.BAG,
+				"Túi 1 kg",
+				LocalDate.now().plusMonths(6),
+				false,
+				0);
+
+		CountDownLatch txALockedAndExpired = new CountDownLatch(1);
+		CountDownLatch allowTxACommit = new CountDownLatch(1);
+		CountDownLatch txBStarted = new CountDownLatch(1);
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<?> txAFuture = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+				entityManager.createQuery(
+						"SELECT i FROM UniqueInventoryItem i WHERE i.product.id = :productId",
+						UniqueInventoryItem.class)
+						.setParameter("productId", fertilizer.getId())
+						.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+						.getSingleResult();
+
+				BonsaiProduct managedProduct = catalog.findById(fertilizer.getId()).orElseThrow();
+				managedProduct.updateClassificationAndExpiry(
+						managedProduct.getCategory(),
+						managedProduct.getSaleUnit(),
+						managedProduct.getPackagingSpec(),
+						LocalDate.now().minusDays(1));
+				catalog.save(managedProduct);
+				entityManager.flush();
+
+				txALockedAndExpired.countDown();
+				try {
+					assertThat(allowTxACommit.await(5, TimeUnit.SECONDS)).isTrue();
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException(ex);
+				}
+			}));
+
+			assertThat(txALockedAndExpired.await(5, TimeUnit.SECONDS)).isTrue();
+
+			Future<Throwable> txBFuture = executor.submit(() -> withManagerSecurityContext(() -> {
+				txBStarted.countDown();
+				try {
+					inventoryService.restock(fertilizer.getId(), 5, "Nhập đồng thời HSD", "manager");
+					return null;
+				} catch (Throwable ex) {
+					return ex;
+				}
+			}));
+
+			assertThat(txBStarted.await(5, TimeUnit.SECONDS)).isTrue();
+			Thread.sleep(200);
+			assertThat(txBFuture.isDone())
+					.as("restock phải chờ khóa PESSIMISTIC_WRITE trước khi kiểm tra hạn sử dụng")
+					.isFalse();
+
+			allowTxACommit.countDown();
+			txAFuture.get(5, TimeUnit.SECONDS);
+
+			Throwable txBError = txBFuture.get(5, TimeUnit.SECONDS);
+			assertThat(txBError)
+					.isInstanceOf(InventoryRestockException.class)
+					.hasMessageContaining("đã hết hạn sử dụng");
+
+			assertThat(inventory.findByProduct(fertilizer).orElseThrow().getQuantity().getAmount().intValueExact())
+					.isEqualTo(0);
+			assertThat(stockReceiptRepository
+					.findByProductCodeContainingIgnoreCaseOrderByReceivedAtDesc(fertilizer.getProductCode()))
+					.isEmpty();
+		} finally {
+			allowTxACommit.countDown();
+			executor.shutdownNow();
+		}
+	}
+
+	private static <T> T withManagerSecurityContext(Callable<T> action) {
+		SecurityContext previous = SecurityContextHolder.getContext();
+		SecurityContext context = SecurityContextHolder.createEmptyContext();
+		context.setAuthentication(new UsernamePasswordAuthenticationToken(
+				"manager",
+				"n/a",
+				List.of(new SimpleGrantedAuthority("ROLE_MANAGER"))));
+		SecurityContextHolder.setContext(context);
+		try {
+			return action.call();
+		} catch (Exception ex) {
+			throw new RuntimeException(ex);
+		} finally {
+			SecurityContextHolder.setContext(previous);
+		}
 	}
 
 	private BonsaiProduct createProductWithStock(
