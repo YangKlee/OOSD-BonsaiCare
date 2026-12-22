@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>Khuyến mãi</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+		<h1 class="h3 fw-bold mb-0">Khuyến mãi</h1>
+		<a class="btn btn-primary px-4" th:href="@{/vouchers/new}">+ Tạo voucher</a>
+	</div>
+
+	<!-- Khối cấu hình Ưu đãi tự động theo giá trị đơn hàng (D8) -->
+	<div class="rounded-3 p-4 mb-5" style="background-color: #eef7e6; border: 1px solid #d7e8ca;">
+		<form th:action="@{/vouchers/threshold}" method="post" th:object="${thresholdForm}">
+			<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+				<div>
+					<h2 class="h5 fw-bold mb-1">Ưu đãi tự động theo giá trị đơn hàng</h2>
+					<p class="small text-secondary mb-0">
+						Xét trên tạm tính trước khi trừ voucher. Mỗi đơn có thể hưởng cả hai ưu đãi.
+					</p>
+				</div>
+				<div class="form-check form-switch mb-0">
+					<input id="thresholdEnabled"
+					       class="form-check-input"
+					       type="checkbox"
+					       role="switch"
+					       th:field="*{enabled}">
+					<label id="thresholdEnabledLabel"
+					       class="form-check-label fw-medium"
+					       for="thresholdEnabled"
+					       th:text="*{enabled} ? 'Bật' : 'Tắt'">Bật</label>
+				</div>
+			</div>
+
+			<div th:if="${thresholdError != null}" class="alert alert-danger py-2 mb-3" role="alert" th:text="${thresholdError}">
+				Lỗi cấu hình ưu đãi ngưỡng.
+			</div>
+
+			<div class="row g-3 align-items-start">
+				<div class="col-lg-5">
+					<label for="thresholdLabel" class="form-label small fw-medium text-secondary mb-1">Tên ưu đãi</label>
+					<input id="thresholdLabel"
+					       type="text"
+					       class="form-control bg-white"
+					       th:field="*{label}"
+					       th:classappend="${#fields.hasErrors('label')} ? ' is-invalid' : ''"
+					       required>
+					<div class="invalid-feedback" th:errors="*{label}">Lỗi tên ưu đãi</div>
+				</div>
+
+				<div class="col-md-4 col-lg-2">
+					<label for="thresholdMinOrder" class="form-label small fw-medium text-secondary mb-1">Đơn tối thiểu (VND)</label>
+					<input id="thresholdMinOrder"
+					       type="number"
+					       min="0"
+					       step="1"
+					       class="form-control bg-white"
+					       th:field="*{minOrderAmount}"
+					       th:classappend="${#fields.hasErrors('minOrderAmount')} ? ' is-invalid' : ''"
+					       required>
+					<div class="invalid-feedback" th:errors="*{minOrderAmount}">Lỗi đơn tối thiểu</div>
+				</div>
+
+				<div class="col-md-4 col-lg-2">
+					<label for="thresholdDiscount" class="form-label small fw-medium text-secondary mb-1">Số tiền giảm (VND)</label>
+					<input id="thresholdDiscount"
+					       type="number"
+					       min="0"
+					       step="1"
+					       class="form-control bg-white"
+					       th:field="*{discountAmount}"
+					       th:classappend="${#fields.hasErrors('discountAmount')} ? ' is-invalid' : ''"
+					       required>
+					<div class="invalid-feedback" th:errors="*{discountAmount}">Lỗi số tiền giảm</div>
+				</div>
+
+				<div class="col-md-4 col-lg-3">
+					<span class="form-label small d-none d-md-block invisible mb-1" aria-hidden="true">Lưu</span>
+					<button type="submit" class="btn btn-outline-secondary bg-white fw-medium w-100">Lưu thay đổi</button>
+				</div>
+			</div>
+		</form>
+	</div>
+
+	<!-- Danh sách voucher -->
+	<h2 class="h5 fw-bold mb-3">Danh sách voucher</h2>
+
+	<div th:if="${#lists.isEmpty(vouchers)}" class="border rounded-3 p-5 text-center text-secondary">
+		<p class="mb-3">Chưa có mã voucher nào trong hệ thống.</p>
+		<a class="btn btn-sm btn-primary px-3" th:href="@{/vouchers/new}">+ Tạo voucher đầu tiên</a>
+	</div>
+
+	<div th:unless="${#lists.isEmpty(vouchers)}" class="table-responsive">
+		<table class="table align-middle mb-0">
+			<thead>
+			<tr class="small text-secondary">
+				<th scope="col">Mã voucher</th>
+				<th scope="col">Mức giảm</th>
+				<th scope="col">Giảm tối đa</th>
+				<th scope="col">Đơn tối thiểu</th>
+				<th scope="col">Thời gian hiệu lực</th>
+				<th scope="col" class="text-center">Bật / tắt</th>
+				<th scope="col" class="text-end">Thao tác</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="voucher : ${vouchers}">
+				<td>
+					<div class="fw-bold" th:text="${voucher.code}">BONSAI10</div>
+					<div class="small text-secondary" th:text="${voucher.description}">Mô tả voucher</div>
+				</td>
+
+				<td class="text-nowrap fw-medium">
+					<span th:if="${voucher.discountType.name() == 'PERCENTAGE'}"
+					      th:text="${voucher.discountValue + '%'}">10%</span>
+					<span th:unless="${voucher.discountType.name() == 'PERCENTAGE'}"
+					      th:text="${#numbers.formatInteger(voucher.discountValue, 1, 'POINT') + ' VND'}">30.000 VND</span>
+				</td>
+
+				<td class="text-nowrap text-secondary">
+					<span th:if="${voucher.discountType.name() == 'FIXED_AMOUNT'}" class="text-muted">&mdash;</span>
+					<span th:if="${voucher.discountType.name() == 'PERCENTAGE' and voucher.maxDiscountAmount != null}"
+					      th:text="${#numbers.formatInteger(voucher.maxDiscountAmount, 1, 'POINT') + ' VND'}">50.000 VND</span>
+					<span th:if="${voucher.discountType.name() == 'PERCENTAGE' and voucher.maxDiscountAmount == null}"
+					      class="text-muted">Không giới hạn</span>
+				</td>
+
+				<td class="text-nowrap text-secondary"
+				    th:text="${#numbers.formatInteger(voucher.minOrderAmount, 1, 'POINT') + ' VND'}">200.000 VND</td>
+
+				<td class="small text-nowrap">
+					<div th:text="${#temporals.format(voucher.validFrom, 'dd/MM/yyyy HH:mm:ss')}">01/12/2026 00:00:00</div>
+					<div th:text="${#temporals.format(voucher.validTo, 'dd/MM/yyyy HH:mm:ss')}"
+					     th:class="${now != null and now.isAfter(voucher.validTo)} ? 'text-danger fw-medium' : 'text-secondary'">
+						31/12/2026 23:59:59
+					</div>
+					<span th:if="${now != null and now.isBefore(voucher.validFrom)}"
+					      class="badge rounded-pill text-bg-light text-secondary border mt-1">Chưa đến hạn</span>
+					<span th:if="${now != null and now.isAfter(voucher.validTo)}"
+					      class="badge rounded-pill text-bg-danger bg-opacity-10 text-danger mt-1">Hết hạn</span>
+				</td>
+
+				<td class="text-center text-nowrap">
+					<form th:action="@{/vouchers/{id}/toggle(id=${voucher.id})}" method="post" class="d-inline">
+						<button type="submit"
+						        class="btn btn-sm rounded-pill px-3 fw-medium"
+						        th:classappend="${voucher.active} ? ' btn-success' : ' btn-outline-secondary'"
+						        th:text="${voucher.active} ? 'Đang bật' : 'Đã tắt'">Đang bật</button>
+					</form>
+				</td>
+
+				<td class="text-end text-nowrap">
+					<a class="link-success text-decoration-none fw-medium"
+					   th:href="@{/vouchers/{id}/edit(id=${voucher.id})}">Chỉnh sửa</a>
+				</td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<th:block layout:fragment="scripts">
+	<script>
+		(function () {
+			var toggle = document.getElementById('thresholdEnabled');
+			var label = document.getElementById('thresholdEnabledLabel');
+			if (!toggle || !label) {
+				return;
+			}
+			function syncLabel() {
+				label.textContent = toggle.checked ? 'Bật' : 'Tắt';
+			}
+			toggle.addEventListener('change', syncLabel);
+			syncLabel();
+		})();
+	</script>
+</th:block>
+</body>
+</html>
