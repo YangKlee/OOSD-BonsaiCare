@@ -48,7 +48,9 @@
 			<tbody>
 			<tr th:each="receipt : ${receipts}">
 				<td>
-					<div class="small fw-medium text-success font-monospace" th:text="${receipt.receiptNumber}">receipt-guid</div>
+					<div class="small fw-medium font-monospace"
+					     style="color: var(--bonsai-primary, #457a4c);"
+					     th:text="${receipt.receiptNumber}">receipt-guid</div>
 					<div class="small text-secondary"
 					     th:text="${#temporals.format(receipt.receivedAt, 'dd/MM/yyyy HH:mm:ss')}">21/12/2026 11:26:31</div>
 				</td>
@@ -60,7 +62,7 @@
 
 				<td class="text-end text-secondary text-nowrap" th:text="${receipt.stockBefore}">0</td>
 
-				<td class="text-end fw-semibold text-success text-nowrap">
+				<td class="text-end fw-semibold text-nowrap" style="color: var(--bonsai-primary, #457a4c);">
 					+<span th:text="${receipt.quantity}">0</span>
 				</td>
 

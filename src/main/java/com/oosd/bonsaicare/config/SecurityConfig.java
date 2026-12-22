@@ -26,6 +26,7 @@ public class SecurityConfig {
 				.headers(headers -> headers.frameOptions(FrameOptionsConfig::sameOrigin))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/", "/login", "/error", "/css/**", "/js/**", "/images/**", "/h2-console/**").permitAll()
+						.requestMatchers("/inventory/**").hasRole("MANAGER")
 						.anyRequest().authenticated())
 				.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
 				.formLogin(login -> login
