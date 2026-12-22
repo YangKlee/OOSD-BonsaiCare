@@ -112,7 +112,7 @@ Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` 
   - L280-289 (~211) 6.3. Xác nhận đồng thuận nội bộ trước khi cài…
 - L290-296 (~421) 7. Bảng kiểm tra Tiêu chí chấp nhận (T08)
 
-## `README.md` (214L · 22.5 KB · ~7.2k tok)
+## `README.md` (223L · 23.1 KB · ~7.4k tok)
 
 - L9-20 (~693) 1. Bối cảnh bài toán
 - L21-31 (~273) 2. Thông tin đề tài đặc thù (Đề tài 25)
@@ -124,9 +124,9 @@ Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` 
   - L72-93 (~213) 4.2. Tương tác giữa các tầng
 - L94-105 (~294) 5. Công nghệ sử dụng
 - L106-167 (~1.6k) 6. Cấu trúc thư mục (Chuẩn Spring Boot MVC)
-- L168-202 (~485) 7. Hướng dẫn cài đặt và chạy dự án
+- L168-211 (~680) 7. Hướng dẫn cài đặt và chạy dự án
   - L170-174 (~110) 7.1. Yêu cầu môi trường
   - L175-188 (~188) 7.2. Chạy ứng dụng (Mặc định dùng H2 lưu file…
   - L189-194 (~106) 7.3. Chạy ứng dụng với MySQL
-  - L195-202 (~65) 7.4. Chạy kiểm thử
-- L203-214 (~520) 8. Tài liệu OOSD trong dự án
+  - L195-211 (~260) 7.4. Chạy kiểm thử
+- L212-223 (~520) 8. Tài liệu OOSD trong dự án

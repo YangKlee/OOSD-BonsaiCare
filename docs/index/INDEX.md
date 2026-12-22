@@ -1,7 +1,7 @@
 <!-- Tự sinh bởi docs/index/docs-index.mjs — không sửa tay. Chạy `node docs/index/docs-index.mjs build` sau khi cập nhật tài liệu. -->
 # Mục lục trung tâm tài liệu `OOSD-BonsaiCare` (`INDEX.md`)
 
-Kho tài liệu gốc: **19 tệp** (997.9 KB, ~319.3k tok) + 14 `.puml` + 31 thư mục UI (109 PNG).
+Kho tài liệu gốc: **19 tệp** (998.5 KB, ~319.5k tok) + 14 `.puml` + 31 thư mục UI (109 PNG).
 Bộ 5 shard Markdown trong `docs/index/`: **59.3 KB (~19.0k tok)** — chỉ đọc đúng 1 shard hoặc chạy `lookup` rồi `read_file` theo khoảng dòng.
 
 ## 1. Quy trình tra cứu 3 bước
