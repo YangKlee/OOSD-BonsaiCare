@@ -17,6 +17,8 @@ import org.salespointframework.quantity.Metric;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
 import org.salespointframework.useraccount.UserAccount;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,7 @@ import jakarta.persistence.LockModeType;
 @Service
 public class InventoryService {
 
+	private static final Logger LOG = LoggerFactory.getLogger(InventoryService.class);
 	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final int MAX_RECEIPT_NOTE_LENGTH = 255;
 
@@ -111,7 +114,9 @@ public class InventoryService {
 		if (lockedItems.isEmpty()) {
 			throw new ResourceNotFoundException("Không tìm thấy bản ghi tồn kho cho sản phẩm đã chọn.");
 		}
-		return lockedItems.get(0);
+		UniqueInventoryItem lockedItem = lockedItems.get(0);
+		entityManager.refresh(lockedItem, LockModeType.PESSIMISTIC_WRITE);
+		return lockedItem;
 	}
 
 	@PreAuthorize("hasRole('MANAGER')")
@@ -156,14 +161,20 @@ public class InventoryService {
 		if (performedBy == null || performedBy.isBlank()) {
 			throw new IllegalArgumentException("Không xác định được tài khoản người thực hiện nhập hàng.");
 		}
-
-		BonsaiProduct product = findProductOrThrow(productId);
+		if (productId == null) {
+			throw new ResourceNotFoundException("Không tìm thấy sản phẩm cần nhập hàng.");
+		}
 		validateRestockInputs(quantity, note);
+
+		// Lấy khóa ghi PESSIMISTIC_WRITE trên tồn kho trước khi đọc trạng thái và hạn sử dụng
+		// sản phẩm để đồng bộ thứ tự khóa với ProductService (D4, D12) và tránh đọc dữ liệu cũ.
+		UniqueInventoryItem lockedItem = acquirePessimisticLock(productId);
+		BonsaiProduct product = findProductOrThrow(productId);
+		entityManager.refresh(product);
 
 		LocalDateTime now = businessTime.getTime();
 		validateProductRestockable(product, now.toLocalDate());
 
-		UniqueInventoryItem lockedItem = acquirePessimisticLock(product.getId());
 		int stockBefore = lockedItem.getQuantity().getAmount().intValueExact();
 		validateNoStockOverflow(stockBefore, quantity);
 
@@ -177,7 +188,14 @@ public class InventoryService {
 				performedBy,
 				now,
 				note);
-		return stockReceiptRepository.save(receipt);
+		StockReceipt savedReceipt = stockReceiptRepository.save(receipt);
+		LOG.info(
+				"Nhập hàng thành công: receiptNumber={}, productCode={}, quantity={}, performedBy={}",
+				savedReceipt.getReceiptNumber(),
+				savedReceipt.getProductCode(),
+				savedReceipt.getQuantity(),
+				savedReceipt.getPerformedBy());
+		return savedReceipt;
 	}
 
 	private BonsaiProduct findProductOrThrow(ProductIdentifier productId) {
