@@ -83,6 +83,25 @@ public class ProductUpdateRequest {
 		return request;
 	}
 
+	/**
+	 * Khởi tạo DTO chỉnh sửa từ {@link ProductDetailView} (phục vụ Controller khi {@code open-in-view=false}).
+	 */
+	public static ProductUpdateRequest fromDetailView(ProductDetailView detail) {
+		Objects.requireNonNull(detail, "Chi tiết sản phẩm không được để trống");
+		ProductUpdateRequest request = new ProductUpdateRequest();
+		request.setProductCode(detail.productCode());
+		request.setName(detail.name());
+		request.setPrice(detail.priceVnd());
+		request.setCategory(detail.category());
+		request.setSaleUnit(detail.saleUnit());
+		request.setPackagingSpec(detail.packagingSpec());
+		request.setSuitablePlantTypes(detail.suitablePlantTypes());
+		request.setCarePurposes(detail.carePurposes());
+		request.setExpiryDate(detail.expiryDate());
+		request.setDescription(detail.description());
+		return request;
+	}
+
 	public String getProductCode() {
 		return productCode;
 	}
