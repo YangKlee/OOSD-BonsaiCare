@@ -29,6 +29,7 @@ public class SecurityConfig {
 						.requestMatchers("/products/**").hasRole("MANAGER")
 						.requestMatchers("/inventory/**").hasRole("MANAGER")
 						.requestMatchers("/vouchers/**").hasRole("MANAGER")
+						.requestMatchers("/orders/**").hasAnyRole("MANAGER", "STAFF", "CUSTOMER")
 						.anyRequest().authenticated())
 				.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
 				.formLogin(login -> login
