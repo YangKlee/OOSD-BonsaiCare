@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>404 – Không tìm thấy nội dung</title>
+</head>
+<body>
+<section layout:fragment="content" class="text-center py-5">
+	<p class="display-3 fw-bold text-primary mb-2">404</p>
+	<h1 class="h3 mb-3">Không tìm thấy nội dung</h1>
+	<p class="text-body-secondary mb-4">Trang bạn muốn xem không tồn tại hoặc đường dẫn không đúng.</p>
+	<a class="btn btn-primary px-4" th:href="@{/}">Về trang chủ</a>
+</section>
+</body>
+</html>

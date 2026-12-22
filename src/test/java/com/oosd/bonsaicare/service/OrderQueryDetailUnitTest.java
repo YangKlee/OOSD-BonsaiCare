@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
@@ -17,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.salespointframework.catalog.Product.ProductIdentifier;
@@ -52,7 +55,7 @@ import com.oosd.bonsaicare.repository.VoucherRepository;
  * Kiểm thử đơn vị cho {@link OrderQueryService#getOrderDetail} và các helper bản chụp (TASK-92 / US-14).
  */
 @ExtendWith(MockitoExtension.class)
-class OrderQueryServiceUnitTest {
+class OrderQueryDetailUnitTest {
 
 	@Mock
 	private OrderManagement<BonsaiOrder> orderManagement;
@@ -104,7 +107,7 @@ class OrderQueryServiceUnitTest {
 		when(bonsaiCatalog.findById(activeProduct.getId())).thenReturn(Optional.of(activeProduct));
 		when(userAccountManagement.get(staffOwner.getId())).thenReturn(Optional.of(staffOwner));
 
-		OrderDetailView managerDetail = orderQueryService.getOrderDetail(orderId, manager);
+		OrderDetailView managerDetail = orderQueryService.getOrderDetail(orderId.toString(), manager);
 		assertThat(managerDetail.managerView()).isTrue();
 		assertThat(managerDetail.canReturnToCart()).isFalse();
 		assertThat(managerDetail.creatorDisplay()).isEqualTo("staff1 · Nhân viên");
@@ -116,7 +119,7 @@ class OrderQueryServiceUnitTest {
 						org.assertj.core.groups.Tuple.tuple("Tiền khách đưa", "500.000 đ"),
 						org.assertj.core.groups.Tuple.tuple("Tiền thối lại", "70.000 đ"));
 
-		OrderDetailView ownerDetail = orderQueryService.getOrderDetail(orderId, owner);
+		OrderDetailView ownerDetail = orderQueryService.getOrderDetail(orderId.toString(), owner);
 		assertThat(ownerDetail.managerView()).isTrue();
 		assertThat(ownerDetail.orderCode()).isEqualTo(order.getOrderCode());
 
@@ -163,18 +166,27 @@ class OrderQueryServiceUnitTest {
 		when(orderManagement.get(staff2Order.getId())).thenReturn(Optional.of(staff2Order));
 		when(orderManagement.get(customer2Order.getId())).thenReturn(Optional.of(customer2Order));
 
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(staff2Order.getId(), staff1))
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(staff2Order.getId().toString(), staff1))
 				.isInstanceOf(AccessDeniedException.class)
 				.hasMessageContaining("không có quyền");
 
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(customer2Order.getId(), staff1))
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(customer2Order.getId().toString(), staff1))
 				.isInstanceOf(AccessDeniedException.class);
 
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(customer2Order.getId(), customer1))
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(customer2Order.getId().toString(), customer1))
 				.isInstanceOf(AccessDeniedException.class);
 
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(staff2Order.getId(), null))
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(staff2Order.getId().toString(), null))
 				.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", " ", "abc-invalid-id", "1-1-1-1-1", "00000000-0000-0000-0000-00000000000z" })
+	void malformedIdRejectedBeforeLookup(String rawId) {
+		UserAccount manager = mockUser("manager", Role.of("MANAGER"));
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(rawId, manager))
+				.isInstanceOf(OrderNotFoundException.class);
+		verifyNoInteractions(orderManagement);
 	}
 
 	@Test
@@ -183,7 +195,7 @@ class OrderQueryServiceUnitTest {
 		OrderIdentifier missingId = OrderIdentifier.of(UUID.randomUUID().toString());
 		when(orderManagement.get(missingId)).thenReturn(Optional.empty());
 
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(missingId, manager))
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(missingId.toString(), manager))
 				.isInstanceOf(OrderNotFoundException.class);
 
 		assertThatThrownBy(() -> orderQueryService.getOrderDetail(null, manager))
@@ -220,7 +232,7 @@ class OrderQueryServiceUnitTest {
 		when(bonsaiCatalog.findById(product.getId())).thenReturn(Optional.of(product));
 		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
 
-		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId(), customer1);
+		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId().toString(), customer1);
 
 		assertThat(detail.items()).hasSize(1);
 		OrderDetailView.LineItem item = detail.items().getFirst();
@@ -269,7 +281,7 @@ class OrderQueryServiceUnitTest {
 		when(userAccountManagement.get(staff1.getId())).thenReturn(Optional.of(staff1));
 
 		when(voucherRepository.findByCode("BONSAI10")).thenReturn(Optional.of(inactiveVoucher));
-		OrderDetailView inactiveDetail = orderQueryService.getOrderDetail(order.getId(), staff1);
+		OrderDetailView inactiveDetail = orderQueryService.getOrderDetail(order.getId().toString(), staff1);
 		assertThat(inactiveDetail.voucherChangedOrInactive()).isTrue();
 		assertThat(inactiveDetail.payableTotal()).isEqualTo(430_000L);
 		assertThat(inactiveDetail.discountLines()).hasSize(2);
@@ -277,21 +289,22 @@ class OrderQueryServiceUnitTest {
 				.isEqualTo("BONSAI10 giảm 10% cho đơn từ 200.000 đ, tối đa 50.000 đ.");
 
 		when(voucherRepository.findByCode("BONSAI10")).thenReturn(Optional.of(modifiedVoucher));
-		assertThat(orderQueryService.getOrderDetail(order.getId(), staff1).voucherChangedOrInactive()).isTrue();
+		assertThat(orderQueryService.getOrderDetail(order.getId().toString(), staff1).voucherChangedOrInactive()).isTrue();
 
 		when(voucherRepository.findByCode("BONSAI10")).thenReturn(Optional.of(unchangedVoucher));
-		assertThat(orderQueryService.getOrderDetail(order.getId(), staff1).voucherChangedOrInactive()).isFalse();
+		assertThat(orderQueryService.getOrderDetail(order.getId().toString(), staff1).voucherChangedOrInactive()).isFalse();
 	}
 
-	@Test
-	void creditCardSnapshotMasksPanAndNeverExposesCvv() {
+	@ParameterizedTest
+	@ValueSource(strings = { "4111111111114242", "777777******4242", "**** **** **** 4242", "4242" })
+	void creditCardSnapshotMasksPanAndNeverExposesCvv(String card) {
 		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
 		BonsaiOrder order = sampleOrder(
 				customer1.getId(),
 				"customer1",
 				PaymentMethodType.CREDIT_CARD,
 				PaymentStatus.PAID,
-				"cardNumber=4111111111114242;holder=NGUYEN MINH AN;exp=08/29;cvv=987",
+				"cardNumber=" + card + ";holder=NGUYEN MINH AN;exp=08/29;cvv=987",
 				null,
 				OrderStatus.COMPLETED,
 				430_000L,
@@ -303,14 +316,15 @@ class OrderQueryServiceUnitTest {
 		when(orderManagement.get(order.getId())).thenReturn(Optional.of(order));
 		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
 
-		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId(), customer1);
-		assertThat(detail.paymentRows())
-				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
-				.containsExactly(
-						org.assertj.core.groups.Tuple.tuple("Số thẻ", "**** **** **** 4242"),
-						org.assertj.core.groups.Tuple.tuple("Chủ thẻ", "NGUYEN MINH AN · 08/29"));
-		assertThat(detail.paymentRows())
-				.noneSatisfy(row -> assertThat(row.value()).containsAnyOf("987", "411111111111"));
+		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId().toString(), customer1);
+		assertThat(detail.paymentRows()).containsExactly(
+				new OrderDetailView.PaymentDetailRow("Số thẻ", "**** **** **** 4242"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "****", "123", "123456******", "**** 4242,cvv=987", "invalid" })
+	void invalidCardDetailsAreNeverRenderedVerbatim(String card) {
+		assertThat(OrderPaymentSnapshotFormatter.maskCardNumber(card)).isEqualTo("**** **** **** ****");
 	}
 
 	@Test
@@ -335,7 +349,7 @@ class OrderQueryServiceUnitTest {
 		when(orderManagement.get(payLaterOrder.getId())).thenReturn(Optional.of(payLaterOrder));
 		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
 
-		OrderDetailView payLaterDetail = orderQueryService.getOrderDetail(payLaterOrder.getId(), customer1);
+		OrderDetailView payLaterDetail = orderQueryService.getOrderDetail(payLaterOrder.getId().toString(), customer1);
 		assertThat(payLaterDetail.paymentMethodLabel()).isEqualTo("Mua trước trả sau");
 		assertThat(payLaterDetail.paymentStatusLabel()).isEqualTo("Trả sau");
 		assertThat(payLaterDetail.paymentRows())
@@ -361,7 +375,7 @@ class OrderQueryServiceUnitTest {
 
 		when(orderManagement.get(canceledQrOrder.getId())).thenReturn(Optional.of(canceledQrOrder));
 
-		OrderDetailView customerCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId(), customer1);
+		OrderDetailView customerCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), customer1);
 		assertThat(customerCanceled.isCanceled()).isTrue();
 		assertThat(customerCanceled.canReturnToCart()).isTrue();
 		assertThat(customerCanceled.effectiveCancelReason()).isEqualTo("Thanh toán QR mô phỏng thất bại.");
@@ -371,7 +385,7 @@ class OrderQueryServiceUnitTest {
 						org.assertj.core.groups.Tuple.tuple("Mã giao dịch", "TX-QR-001"),
 						org.assertj.core.groups.Tuple.tuple("Nội dung chuyển khoản", "BONSAI-TX-QR-001"));
 
-		OrderDetailView managerCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId(), manager);
+		OrderDetailView managerCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), manager);
 		assertThat(managerCanceled.canReturnToCart()).isFalse();
 	}
 

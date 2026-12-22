@@ -111,29 +111,13 @@ final class OrderPaymentSnapshotFormatter {
 			List<PaymentDetailRow> rows,
 			Map<String, String> parsed,
 			BonsaiOrder order) {
-		String card = firstPresent(parsed, "card", "maskedcard", "masked_card", "cardnumber", "card_number", "last4");
-		String holder = firstPresent(parsed, "holder", "cardholder", "card_holder", "cardholdername", "card_holder_name");
-		String expiry = firstPresent(parsed, "exp", "expiry", "cardexpiry", "card_expiry");
-
+		String card = firstPresent(parsed, "card", "maskedcard", "masked_card", "cardnumber", "card_number",
+				"last4", "cardlast4", "card_last4");
 		if (card == null && order.getPaymentMethod() instanceof BonsaiPaymentMethod bpm) {
-			String[] parts = bpm.getMaskedSummary().split("\\|");
-			if (parts.length >= 1 && !parts[0].isBlank()) {
-				card = parts[0].trim();
-			}
-			if (holder == null && parts.length >= 2 && !parts[1].isBlank()) {
-				holder = parts[1].trim();
-			}
-			if (expiry == null && parts.length >= 3 && !parts[2].isBlank()) {
-				expiry = parts[2].trim();
-			}
+			card = bpm.getMaskedSummary().split("\\|", 2)[0];
 		}
-
-		if (card != null) {
-			rows.add(new PaymentDetailRow("Số thẻ", maskCardNumber(card)));
-		}
-		if (holder != null || expiry != null) {
-			rows.add(new PaymentDetailRow("Chủ thẻ", joinWithDot(holder, expiry)));
-		}
+		// Không hiển thị nguyên văn bản chụp thẻ, kể cả khi dữ liệu cũ đã có dấu che.
+		rows.add(new PaymentDetailRow("Số thẻ", maskCardNumber(card)));
 	}
 
 	private static void appendQrRows(
@@ -271,19 +255,11 @@ final class OrderPaymentSnapshotFormatter {
 	}
 
 	static String maskCardNumber(String rawCard) {
-		if (rawCard == null || rawCard.isBlank()) {
-			return "";
+		String card = rawCard == null ? "" : rawCard.replaceAll("[\\s-]", "");
+		if (!card.matches("[0-9*Xx•]{0,15}[0-9]{4}")) {
+			return "**** **** **** ****";
 		}
-		String trimmed = rawCard.trim();
-		if (trimmed.contains("*")) {
-			return trimmed;
-		}
-		String digits = trimmed.replaceAll("\\D", "");
-		if (digits.length() >= 4) {
-			String last4 = digits.substring(digits.length() - 4);
-			return "**** **** **** " + last4;
-		}
-		return "**** **** **** ****";
+		return "**** **** **** " + card.substring(card.length() - 4);
 	}
 
 	static String maskPhone(String rawPhone) {
