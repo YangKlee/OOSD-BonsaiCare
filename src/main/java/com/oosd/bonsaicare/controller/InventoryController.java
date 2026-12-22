@@ -1,18 +1,35 @@
 package com.oosd.bonsaicare.controller;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
+import org.salespointframework.catalog.Product.ProductIdentifier;
+import org.salespointframework.useraccount.UserAccount;
+import org.salespointframework.useraccount.web.LoggedIn;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.oosd.bonsaicare.dto.InventoryStockFilter;
 import com.oosd.bonsaicare.dto.InventoryStockView;
+import com.oosd.bonsaicare.dto.RestockRequest;
+import com.oosd.bonsaicare.exception.InventoryRestockException;
+import com.oosd.bonsaicare.exception.ResourceNotFoundException;
 import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.service.InventoryService;
+
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 
 /**
  * Controller quản lý tồn kho và tra cứu lịch sử phiếu nhập bất biến (chỉ dành cho {@code MANAGER}).
@@ -53,6 +70,96 @@ public class InventoryController {
 		model.addAttribute("receipts", receipts);
 		model.addAttribute("keyword", normalizedKeyword);
 		return "inventory/receipts";
+	}
+
+	@GetMapping("/restock")
+	public String showRestockForm(
+			@RequestParam(name = "productId", required = false) String rawProductId,
+			Model model) {
+		if (rawProductId != null && !rawProductId.isBlank()) {
+			ProductIdentifier productId = parseProductIdentifier(rawProductId);
+			InventoryStockView selectedProduct = inventoryService.getRestockTarget(productId);
+			model.addAttribute("selectedProduct", selectedProduct);
+			model.addAttribute("form", new RestockRequest(selectedProduct.productId().toString()));
+			return "inventory/restock";
+		}
+
+		model.addAttribute("products", inventoryService.listRestockableProducts());
+		model.addAttribute("form", new RestockRequest());
+		return "inventory/restock";
+	}
+
+	@PostMapping("/restock")
+	public String processRestock(
+			@Valid @ModelAttribute("form") RestockRequest form,
+			BindingResult bindingResult,
+			@LoggedIn Optional<UserAccount> currentUser,
+			Authentication authentication,
+			Model model,
+			HttpServletResponse response,
+			RedirectAttributes redirectAttributes) {
+		InventoryStockView selectedProduct = null;
+		ProductIdentifier productId = null;
+
+		if (form.getProductId() != null && !form.getProductId().isBlank()) {
+			productId = parseProductIdentifier(form.getProductId());
+			selectedProduct = inventoryService.getRestockTarget(productId);
+		}
+
+		if (bindingResult.hasErrors()) {
+			response.setStatus(HttpStatus.BAD_REQUEST.value());
+			populateRestockModel(model, selectedProduct);
+			return "inventory/restock";
+		}
+
+		try {
+			StockReceipt receipt = executeRestock(productId, form, currentUser, authentication);
+			String unitName = selectedProduct.saleUnit().getDisplayName().toLowerCase(Locale.ROOT);
+			redirectAttributes.addFlashAttribute(
+					"flashSuccess",
+					"Đã nhập thêm " + receipt.getQuantity() + " " + unitName
+							+ " cho sản phẩm " + receipt.getProductCode()
+							+ ". Tồn mới: " + receipt.getStockAfter() + " " + unitName
+							+ ". Mã phiếu nhập: " + receipt.getReceiptNumber());
+			return "redirect:/inventory";
+		} catch (InventoryRestockException ex) {
+			response.setStatus(HttpStatus.BAD_REQUEST.value());
+			if (ex.getField() != null && !ex.getField().isBlank()) {
+				bindingResult.rejectValue(ex.getField(), ex.getErrorCode(), ex.getMessage());
+			} else {
+				model.addAttribute("errorMessage", ex.getMessage());
+			}
+			populateRestockModel(model, selectedProduct);
+			return "inventory/restock";
+		}
+	}
+
+	private StockReceipt executeRestock(
+			ProductIdentifier productId,
+			RestockRequest form,
+			Optional<UserAccount> currentUser,
+			Authentication authentication) {
+		if (currentUser != null && currentUser.isPresent()) {
+			return inventoryService.restock(productId, form.getQuantity(), form.getNote(), currentUser.get());
+		}
+		String performedBy = authentication != null ? authentication.getName() : null;
+		return inventoryService.restock(productId, form.getQuantity(), form.getNote(), performedBy);
+	}
+
+	private void populateRestockModel(Model model, InventoryStockView selectedProduct) {
+		if (selectedProduct != null) {
+			model.addAttribute("selectedProduct", selectedProduct);
+		} else {
+			model.addAttribute("products", inventoryService.listRestockableProducts());
+		}
+	}
+
+	private static ProductIdentifier parseProductIdentifier(String rawProductId) {
+		try {
+			return ProductIdentifier.of(rawProductId.trim());
+		} catch (IllegalArgumentException ex) {
+			throw new ResourceNotFoundException("Không tìm thấy sản phẩm cần nhập hàng.");
+		}
 	}
 
 }
