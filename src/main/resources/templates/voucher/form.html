@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title th:text="${isEdit} ? 'Chỉnh sửa voucher' : 'Tạo voucher'">Tạo voucher</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div class="mb-4 pb-3 border-bottom">
+		<a class="small text-success text-decoration-none fw-medium d-inline-block mb-2" th:href="@{/vouchers}">
+			&larr; Khuyến mãi
+		</a>
+		<h1 class="h3 fw-bold mb-0" th:text="${isEdit} ? 'Chỉnh sửa voucher' : 'Tạo voucher'">Tạo voucher</h1>
+	</div>
+
+	<div th:if="${errorMessage != null}" class="alert alert-danger mb-4" role="alert" th:text="${errorMessage}">
+		Dữ liệu voucher không hợp lệ.
+	</div>
+
+	<div class="row g-4">
+		<div class="col-lg-8">
+			<form th:action="${isEdit} ? @{/vouchers/{id}(id=${voucherId})} : @{/vouchers}"
+			      method="post"
+			      th:object="${form}">
+				<div class="row g-3">
+					<div class="col-md-6">
+						<label for="voucherCode" class="form-label small fw-medium">Mã voucher *</label>
+						<input id="voucherCode"
+						       type="text"
+						       class="form-control"
+						       th:field="*{code}"
+						       th:readonly="${isEdit}"
+						       th:classappend="${#fields.hasErrors('code')} ? ' is-invalid' : ''"
+						       placeholder="Ví dụ: XANH15"
+						       required>
+						<div class="form-text" th:if="${isEdit}">Mã voucher là bất biến và không thể thay đổi.</div>
+						<div class="form-text" th:unless="${isEdit}">Từ 3 đến 30 ký tự, gồm chữ cái, chữ số, gạch dưới hoặc gạch ngang.</div>
+						<div class="invalid-feedback" th:errors="*{code}">Lỗi mã voucher</div>
+					</div>
+
+					<div class="col-md-6">
+						<label for="discountType" class="form-label small fw-medium">Loại giảm *</label>
+						<select id="discountType"
+						        class="form-select"
+						        th:field="*{discountType}"
+						        th:classappend="${#fields.hasErrors('discountType')} ? ' is-invalid' : ''">
+							<option th:each="type : ${discountTypes}"
+							        th:value="${type}"
+							        th:text="${type.displayName}">Phần trăm (%)</option>
+						</select>
+						<div class="invalid-feedback" th:errors="*{discountType}">Lỗi loại giảm</div>
+					</div>
+
+					<div class="col-12">
+						<label for="voucherDescription" class="form-label small fw-medium">Mô tả chương trình *</label>
+						<input id="voucherDescription"
+						       type="text"
+						       class="form-control"
+						       th:field="*{description}"
+						       th:classappend="${#fields.hasErrors('description')} ? ' is-invalid' : ''"
+						       placeholder="Ví dụ: Giảm 15% tối đa 75.000 VND cho đơn từ 300.000 VND"
+						       required>
+						<div class="invalid-feedback" th:errors="*{description}">Lỗi mô tả</div>
+					</div>
+
+					<div class="col-md-6">
+						<label for="discountValue" id="discountValueLabel" class="form-label small fw-medium">Mức giảm *</label>
+						<input id="discountValue"
+						       type="number"
+						       min="1"
+						       class="form-control"
+						       th:field="*{discountValue}"
+						       th:classappend="${#fields.hasErrors('discountValue')} ? ' is-invalid' : ''"
+						       required>
+						<div id="discountValueHint" class="form-text">Nhập số nguyên từ 1 đến 99 cho giảm theo phần trăm.</div>
+						<div class="invalid-feedback" th:errors="*{discountValue}">Lỗi mức giảm</div>
+					</div>
+
+					<div class="col-md-6" id="maxDiscountGroup">
+						<label for="maxDiscountAmount" class="form-label small fw-medium">Giảm tối đa (VND)</label>
+						<input id="maxDiscountAmount"
+						       type="number"
+						       min="1"
+						       step="1000"
+						       class="form-control"
+						       th:field="*{maxDiscountAmount}"
+						       th:classappend="${#fields.hasErrors('maxDiscountAmount')} ? ' is-invalid' : ''"
+						       placeholder="Để trống nếu không giới hạn">
+						<div class="invalid-feedback" th:errors="*{maxDiscountAmount}">Lỗi trần giảm tối đa</div>
+					</div>
+
+					<div class="col-md-6">
+						<label for="minOrderAmount" class="form-label small fw-medium">Giá trị đơn tối thiểu (VND) *</label>
+						<input id="minOrderAmount"
+						       type="number"
+						       min="0"
+						       step="1000"
+						       class="form-control"
+						       th:field="*{minOrderAmount}"
+						       th:classappend="${#fields.hasErrors('minOrderAmount')} ? ' is-invalid' : ''"
+						       required>
+						<div class="invalid-feedback" th:errors="*{minOrderAmount}">Lỗi đơn tối thiểu</div>
+					</div>
+
+					<div class="col-md-6 d-flex flex-column justify-content-center">
+						<span class="form-label small fw-medium">Trạng thái</span>
+						<div class="form-check form-switch mt-1">
+							<input id="voucherActive"
+							       class="form-check-input"
+							       type="checkbox"
+							       role="switch"
+							       th:field="*{active}">
+							<label class="form-check-label" for="voucherActive">Đang bật áp dụng</label>
+						</div>
+					</div>
+
+					<div class="col-md-6">
+						<label for="validFrom" class="form-label small fw-medium">Bắt đầu hiệu lực *</label>
+						<input id="validFrom"
+						       type="datetime-local"
+						       step="1"
+						       class="form-control"
+						       name="validFrom"
+						       th:value="${form.validFrom != null ? #temporals.format(form.validFrom, 'yyyy-MM-dd''T''HH:mm:ss') : ''}"
+						       th:classappend="${#fields.hasErrors('validFrom')} ? ' is-invalid' : ''"
+						       required>
+						<div class="invalid-feedback" th:errors="*{validFrom}">Lỗi thời điểm bắt đầu</div>
+					</div>
+
+					<div class="col-md-6">
+						<label for="validTo" class="form-label small fw-medium">Kết thúc hiệu lực *</label>
+						<input id="validTo"
+						       type="datetime-local"
+						       step="1"
+						       class="form-control"
+						       name="validTo"
+						       th:value="${form.validTo != null ? #temporals.format(form.validTo, 'yyyy-MM-dd''T''HH:mm:ss') : ''}"
+						       th:classappend="${#fields.hasErrors('validTo')} ? ' is-invalid' : ''"
+						       required>
+						<div class="invalid-feedback" th:errors="*{validTo}">Lỗi thời điểm kết thúc</div>
+					</div>
+				</div>
+
+				<div class="d-flex justify-content-end gap-2 mt-4 pt-4 border-top">
+					<a class="btn btn-outline-secondary px-4" th:href="@{/vouchers}">Hủy</a>
+					<button type="submit" class="btn btn-primary px-4">Lưu voucher</button>
+				</div>
+			</form>
+		</div>
+
+		<div class="col-lg-4">
+			<div class="rounded-3 p-4" style="background-color: #eef7e6; border: 1px solid #d7e8ca;">
+				<h2 class="h6 fw-bold mb-2">Điều kiện áp dụng</h2>
+				<p class="small text-secondary mb-2">
+					Mỗi đơn chỉ áp dụng một mã voucher. Đơn hàng có thể được giảm thêm nếu đạt ngưỡng ưu đãi tự động.
+				</p>
+				<p class="small text-secondary mb-0">
+					Mọi thay đổi chỉ áp dụng cho giao dịch mới và không làm thay đổi số tiền các đơn hàng đã chốt trước đó.
+				</p>
+			</div>
+		</div>
+	</div>
+</section>
+
+<th:block layout:fragment="scripts">
+	<script>
+		(function () {
+			var typeSelect = document.getElementById('discountType');
+			var maxGroup = document.getElementById('maxDiscountGroup');
+			var maxInput = document.getElementById('maxDiscountAmount');
+			var valueLabel = document.getElementById('discountValueLabel');
+			var valueHint = document.getElementById('discountValueHint');
+			if (!typeSelect || !maxGroup) {
+				return;
+			}
+			function syncDiscountFields() {
+				var isPercentage = typeSelect.value === 'PERCENTAGE';
+				maxGroup.style.display = isPercentage ? '' : 'none';
+				if (!isPercentage && maxInput) {
+					maxInput.value = '';
+				}
+				if (valueLabel) {
+					valueLabel.textContent = isPercentage ? 'Mức giảm (%) *' : 'Mức giảm (VND) *';
+				}
+				if (valueHint) {
+					valueHint.textContent = isPercentage
+						? 'Nhập số nguyên từ 1 đến 99.'
+						: 'Nhập số tiền giảm cố định lớn hơn 0 VND.';
+				}
+			}
+			typeSelect.addEventListener('change', syncDiscountFields);
+			syncDiscountFields();
+		})();
+	</script>
+</th:block>
+</body>
+</html>
