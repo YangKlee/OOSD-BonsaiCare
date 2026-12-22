@@ -12,6 +12,7 @@ import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.time.BusinessTime;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,7 @@ public class InventoryService {
 	 * Tra cứu và lọc danh sách tồn kho theo trạng thái hàng ({@code all}, {@code in_stock}, {@code out_of_stock})
 	 * và từ khóa tìm kiếm trên mã hoặc tên sản phẩm.
 	 */
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional(readOnly = true)
 	public List<InventoryStockView> listInventory(String filter, String keyword) {
 		InventoryStockFilter stockFilter = InventoryStockFilter.fromParam(filter);
@@ -76,14 +78,15 @@ public class InventoryService {
 	 * Tra cứu lịch sử phiếu nhập kho bất biến theo thứ tự mới nhất trước ({@code receivedAt DESC}),
 	 * hỗ trợ tìm kiếm theo mã hoặc tên sản phẩm tại thời điểm nhập.
 	 */
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional(readOnly = true)
 	public List<StockReceipt> listReceipts(String keyword) {
 		String trimmedKeyword = normalizeKeyword(keyword);
 		if (trimmedKeyword.isEmpty()) {
-			return stockReceiptRepository.findAllByOrderByReceivedAtDesc();
+			return stockReceiptRepository.findAllByOrderByReceivedAtDescIdDesc();
 		}
 		return stockReceiptRepository
-				.findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDesc(
+				.findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDescIdDesc(
 						trimmedKeyword,
 						trimmedKeyword);
 	}
