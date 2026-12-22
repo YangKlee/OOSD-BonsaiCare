@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import javax.money.MonetaryAmount;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.salespointframework.order.Order;
@@ -137,6 +139,18 @@ public class BonsaiOrder extends Order {
 
 	public long getPayableTotal() {
 		return Math.max(0L, subtotalAmount - totalDiscountAmount);
+	}
+
+	/**
+	 * Tránh lỗi lệch tiền tệ {@code VND/EUR} của Salespoint {@code Order.getTotal()} khi đơn không có dòng giảm giá
+	 * ({@code ChargeLine} rỗng mặc định trả {@code 0 EUR}).
+	 */
+	@Override
+	public MonetaryAmount getTotal() {
+		if (getAllChargeLines().isEmpty()) {
+			return getOrderLines().isEmpty() ? BonsaiCurrencies.vnd(0L) : getOrderLines().getTotal();
+		}
+		return super.getTotal();
 	}
 
 	public void markCompletedAt(LocalDateTime completedAt) {
