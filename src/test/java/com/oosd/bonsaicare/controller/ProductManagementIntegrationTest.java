@@ -3,6 +3,7 @@ package com.oosd.bonsaicare.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -16,9 +17,18 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -35,11 +45,15 @@ import org.salespointframework.useraccount.UserAccountManagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.HtmlUtils;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiOrder;
@@ -97,6 +111,9 @@ class ProductManagementIntegrationTest {
 	@Autowired
 	private TransactionTemplate transactionTemplate;
 
+	@Autowired
+	private EntityManager entityManager;
+
 	@AfterEach
 	void resetBusinessTime() {
 		businessTime.reset();
@@ -115,7 +132,7 @@ class ProductManagementIntegrationTest {
 
 		String futureCode = uniqueCode("PB01F");
 		LocalDate futureExpiry = today.plusMonths(6);
-		mockMvc.perform(post("/products").with(csrf())
+		MvcResult createResult = mockMvc.perform(post("/products").with(csrf())
 						.param("productCode", "  " + futureCode.toLowerCase() + "  ")
 						.param("name", "Phân hữu cơ vi sinh Nhật Bản")
 						.param("price", "120000")
@@ -128,7 +145,18 @@ class ProductManagementIntegrationTest {
 						.param("description", "Phân bón hữu cơ tan chậm"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/products"))
-				.andExpect(flash().attribute("flashSuccess", containsString(futureCode)));
+				.andExpect(flash().attribute("flashSuccess", containsString(futureCode)))
+				.andReturn();
+
+		MvcResult afterCreatePage = mockMvc.perform(get(createResult.getResponse().getRedirectedUrl())
+						.session((MockHttpSession) createResult.getRequest().getSession(false))
+						.flashAttrs(createResult.getFlashMap()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/manage"))
+				.andReturn();
+		assertThat(unescapedBody(afterCreatePage)).contains(
+				"bonsai-alert-success",
+				"Đã thêm sản phẩm " + futureCode);
 
 		BonsaiProduct futureProduct = catalog.findByProductCode(futureCode).orElseThrow();
 		assertThat(futureProduct.getBusinessStatus()).isEqualTo(ProductStatus.ACTIVE);
@@ -662,13 +690,25 @@ class ProductManagementIntegrationTest {
 		assertLockedFieldRejected(ordered.getId(), "expiryDate", today.plusYears(2).toString());
 
 		// Sửa tên/giá hợp lệ (không gửi 4 input disabled) -> thành công, tồn kho = 0 và snapshot đơn cũ bất biến
-		mockMvc.perform(post("/products/{id}", ordered.getId()).with(csrf())
+		MvcResult orderedUpdateResult = mockMvc.perform(post("/products/{id}", ordered.getId()).with(csrf())
 						.param("name", "Phân bón tên mới sau bán")
 						.param("price", "210000")
 						.param("suitablePlantTypes", "ORCHID")
 						.param("carePurposes", "ROOT_FLOWER_BOOST"))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrl("/products/" + ordered.getId()));
+				.andExpect(redirectedUrl("/products/" + ordered.getId()))
+				.andReturn();
+
+		MvcResult afterOrderedUpdatePage = mockMvc.perform(get(orderedUpdateResult.getResponse().getRedirectedUrl())
+						.session((MockHttpSession) orderedUpdateResult.getRequest().getSession(false))
+						.flashAttrs(orderedUpdateResult.getFlashMap()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/detail"))
+				.andReturn();
+		assertThat(unescapedBody(afterOrderedUpdatePage)).contains(
+				"bonsai-alert-success",
+				"Đã cập nhật sản phẩm " + ordered.getProductCode(),
+				"Phân bón tên mới sau bán");
 
 		BonsaiProduct reloadedOrdered = catalog.findById(ordered.getId()).orElseThrow();
 		assertThat(reloadedOrdered.getName()).isEqualTo("Phân bón tên mới sau bán");
@@ -778,6 +818,203 @@ class ProductManagementIntegrationTest {
 				.andExpect(redirectedUrl("/products/" + created.getId()));
 		assertThat(catalog.findById(created.getId()).orElseThrow().getName())
 				.isEqualTo("Bình tưới kiêm nhiệm cập nhật");
+	}
+
+	/**
+	 * Tái hiện đồng thời theo review D4: giao dịch A đang giữ khóa ghi PESSIMISTIC_WRITE khi nhập kho lần đầu
+	 * (từ 0 lên 10 túi, đã flush nhưng chưa commit) -> POST sửa quy cách sang 5 kg phải chờ khóa và bị từ chối HTTP 400.
+	 */
+	@Test
+	void d4_postEditPackagingSpecWaitsForFirstRestockLockAndReturns400AfterCommit() throws Exception {
+		BonsaiProduct product = persistProduct(
+				uniqueCode("D4CONC"), "Đất trộn nhập lần đầu", 150_000L,
+				ProductCategory.SOIL, SaleUnit.BAG, "Túi 2 kg", null, 0, false);
+
+		CountDownLatch restockFlushed = new CountDownLatch(1);
+		CountDownLatch allowCommit = new CountDownLatch(1);
+		CountDownLatch postStarted = new CountDownLatch(1);
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<?> restockFuture = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+				UniqueInventoryItem lockedItem = entityManager.createQuery(
+								"SELECT i FROM UniqueInventoryItem i WHERE i.product.id = :productId",
+								UniqueInventoryItem.class)
+						.setParameter("productId", product.getId())
+						.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+						.getSingleResult();
+				int stockBefore = lockedItem.getQuantity().getAmount().intValueExact();
+				lockedItem.increaseQuantity(Quantity.of(10));
+				inventory.save(lockedItem);
+
+				BonsaiProduct refProduct = catalog.findById(product.getId()).orElseThrow();
+				stockReceiptRepository.save(new StockReceipt(
+						refProduct, 10, stockBefore, "manager", LocalDateTime.now(), "Nhập kho lần đầu 10 túi"));
+				entityManager.flush();
+
+				restockFlushed.countDown();
+				try {
+					assertThat(allowCommit.await(5, TimeUnit.SECONDS)).isTrue();
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException(ex);
+				}
+			}));
+
+			assertThat(restockFlushed.await(5, TimeUnit.SECONDS)).isTrue();
+
+			Future<MvcResult> postFuture = executor.submit(() -> {
+				postStarted.countDown();
+				return mockMvc.perform(post("/products/{id}", product.getId())
+								.with(user("manager").roles("MANAGER"))
+								.with(csrf())
+								.param("name", "Đất trộn nhập lần đầu")
+								.param("price", "150000")
+								.param("category", "SOIL")
+								.param("saleUnit", "BAG")
+								.param("packagingSpec", "Túi 5 kg")
+								.param("suitablePlantTypes", "BONSAI")
+								.param("carePurposes", "NUTRITION"))
+						.andReturn();
+			});
+
+			assertThat(postStarted.await(5, TimeUnit.SECONDS)).isTrue();
+			Thread.sleep(200);
+			assertThat(postFuture.isDone())
+					.as("POST sửa quy cách phải chờ khóa ghi PESSIMISTIC_WRITE từ giao dịch nhập kho")
+					.isFalse();
+
+			allowCommit.countDown();
+			restockFuture.get(5, TimeUnit.SECONDS);
+
+			MvcResult postResult = postFuture.get(5, TimeUnit.SECONDS);
+			assertThat(postResult.getResponse().getStatus()).isEqualTo(400);
+			assertThat(postResult.getModelAndView()).isNotNull();
+			assertThat(postResult.getModelAndView().getViewName()).isEqualTo("catalog/form");
+			assertThat(unescapedBody(postResult)).contains(
+					"bonsai-form-lock-banner",
+					"10 túi",
+					"Túi 2 kg",
+					"không được sửa quy cách đóng gói");
+
+			BonsaiProduct after = catalog.findById(product.getId()).orElseThrow();
+			assertThat(after.getPackagingSpec()).isEqualTo("Túi 2 kg");
+			assertThat(inventory.findByProductIdentifier(product.getId()).orElseThrow().getQuantity())
+					.isEqualTo(Quantity.of(10));
+			assertThat(stockReceiptRepository.existsByProduct(after)).isTrue();
+		} finally {
+			allowCommit.countDown();
+			executor.shutdownNow();
+		}
+	}
+
+	/**
+	 * TC-PRD-03 (đồng thời): 4 POST /products cùng product_code chạy song song -> đúng 1 request 302
+	 * (theo Location nhận 200 + flashSuccess), 3 request 400 kèm lỗi ở trường productCode và giữ form;
+	 * không để DataIntegrityViolationException thoát khỏi controller.
+	 */
+	@Test
+	void tcPrd03_concurrentCreateWithSameProductCodeReturnsOne302AndThree400() throws Exception {
+		String sharedCode = uniqueCode("CONC03");
+		int threads = 4;
+		CyclicBarrier barrier = new CyclicBarrier(threads);
+		List<Throwable> uncaughtErrors = new CopyOnWriteArrayList<>();
+
+		record PostAttempt(int index, String name, String price, String spec, MvcResult result) {
+		}
+
+		ExecutorService executor = Executors.newFixedThreadPool(threads);
+		List<PostAttempt> attempts = new ArrayList<>();
+		try {
+			List<Future<PostAttempt>> futures = new ArrayList<>();
+			for (int i = 0; i < threads; i++) {
+				int idx = i;
+				String codeVariant = (idx % 2 == 0) ? sharedCode : "  " + sharedCode.toLowerCase() + "  ";
+				String name = "Bình tưới đồng thời #" + idx;
+				String price = String.valueOf(120_000 + idx * 10_000);
+				String spec = "Cái " + (idx + 1) + " lít";
+
+				futures.add(executor.submit(() -> {
+					try {
+						barrier.await(5, TimeUnit.SECONDS);
+						MvcResult result = mockMvc.perform(post("/products")
+										.with(user("manager").roles("MANAGER"))
+										.with(csrf())
+										.param("productCode", codeVariant)
+										.param("name", name)
+										.param("price", price)
+										.param("category", "WATERING_CAN")
+										.param("saleUnit", "PIECE")
+										.param("packagingSpec", spec)
+										.param("suitablePlantTypes", "GENERAL")
+										.param("carePurposes", "WATERING_MISTING"))
+								.andReturn();
+						return new PostAttempt(idx, name, price, spec, result);
+					} catch (Throwable ex) {
+						uncaughtErrors.add(ex);
+						return null;
+					}
+				}));
+			}
+
+			for (Future<PostAttempt> future : futures) {
+				PostAttempt attempt = future.get(10, TimeUnit.SECONDS);
+				if (attempt != null) {
+					attempts.add(attempt);
+				}
+			}
+		} finally {
+			executor.shutdownNow();
+		}
+
+		assertThat(uncaughtErrors).isEmpty();
+		assertThat(attempts).hasSize(threads);
+
+		List<PostAttempt> redirects = attempts.stream()
+				.filter(a -> a.result().getResponse().getStatus() == 302)
+				.toList();
+		List<PostAttempt> badRequests = attempts.stream()
+				.filter(a -> a.result().getResponse().getStatus() == 400)
+				.toList();
+
+		assertThat(redirects).hasSize(1);
+		assertThat(badRequests).hasSize(threads - 1);
+
+		// Follow Location của request thành công -> HTTP 200 + flashSuccess
+		MvcResult winner = redirects.getFirst().result();
+		assertThat(winner.getResponse().getRedirectedUrl()).isEqualTo("/products");
+		MvcResult afterWinnerRedirect = mockMvc.perform(get(winner.getResponse().getRedirectedUrl())
+						.with(user("manager").roles("MANAGER"))
+						.session((MockHttpSession) winner.getRequest().getSession(false))
+						.flashAttrs(winner.getFlashMap()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/manage"))
+				.andReturn();
+		assertThat(unescapedBody(afterWinnerRedirect)).contains(
+				"bonsai-alert-success",
+				"Đã thêm sản phẩm " + sharedCode);
+
+		// 3 request thất bại đều trả 400, lỗi ở productCode và giữ nguyên dữ liệu form đã nhập
+		for (PostAttempt failed : badRequests) {
+			assertThat(failed.result().getModelAndView()).isNotNull();
+			assertThat(failed.result().getModelAndView().getViewName()).isEqualTo("catalog/form");
+			String body = unescapedBody(failed.result());
+			assertThat(body).contains(
+					"id=\"productCode\"",
+					"is-invalid",
+					"đã tồn tại",
+					failed.name(),
+					failed.price(),
+					failed.spec());
+		}
+
+		long matchCount = catalog.findAll().stream()
+				.filter(p -> sharedCode.equals(p.getProductCode()))
+				.count();
+		assertThat(matchCount).isEqualTo(1);
+		BonsaiProduct saved = catalog.findByProductCode(sharedCode).orElseThrow();
+		assertThat(inventory.findByProductIdentifier(saved.getId()).orElseThrow().getQuantity())
+				.isEqualTo(Quantity.of(0));
 	}
 
 	private void assertForbiddenOnAllProductsRoutes() throws Exception {

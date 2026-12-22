@@ -5,8 +5,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.salespointframework.inventory.UniqueInventory;
@@ -22,8 +32,15 @@ import org.salespointframework.useraccount.UserAccountManagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
@@ -77,6 +94,9 @@ class ProductServiceIntegrationTest {
 
 	@Autowired
 	private TransactionTemplate transactionTemplate;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	@Test
 	@WithMockUser(roles = "MANAGER")
@@ -325,6 +345,161 @@ class ProductServiceIntegrationTest {
 		assertThatThrownBy(() -> productService.createProduct(request))
 				.isInstanceOf(AccessDeniedException.class);
 		assertThat(catalog.existsByProductCode(code)).isFalse();
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void updateProductWaitsForRestockLockAndRejectsSpecChangeAfterCommit() throws Exception {
+		String code = uniqueCode("LCK2TX");
+		ProductCreateRequest createReq = new ProductCreateRequest();
+		createReq.setProductCode(code);
+		createReq.setName("Đất Akadama khóa 2 giao dịch");
+		createReq.setPrice(200_000L);
+		createReq.setCategory(ProductCategory.SOIL);
+		createReq.setSaleUnit(SaleUnit.BAG);
+		createReq.setPackagingSpec("Túi 2 kg");
+		createReq.setSuitablePlantTypes(Set.of(PlantType.BONSAI));
+		createReq.setCarePurposes(Set.of(CarePurpose.REPOTTING_SOIL));
+		ProductDetailView created = productService.createProduct(createReq);
+
+		CountDownLatch restockFlushed = new CountDownLatch(1);
+		CountDownLatch allowCommit = new CountDownLatch(1);
+		CountDownLatch updateStarted = new CountDownLatch(1);
+
+		ExecutorService executor = Executors.newFixedThreadPool(2);
+		try {
+			Future<?> restockFuture = executor.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+				UniqueInventoryItem lockedItem = entityManager.createQuery(
+								"SELECT i FROM UniqueInventoryItem i WHERE i.product.id = :productId",
+								UniqueInventoryItem.class)
+						.setParameter("productId", created.id())
+						.setLockMode(LockModeType.PESSIMISTIC_WRITE)
+						.getSingleResult();
+				int stockBefore = lockedItem.getQuantity().getAmount().intValueExact();
+				lockedItem.increaseQuantity(Quantity.of(10));
+				inventory.save(lockedItem);
+
+				BonsaiProduct refProduct = catalog.findById(created.id()).orElseThrow();
+				stockReceiptRepository.save(new StockReceipt(
+						refProduct, 10, stockBefore, "manager", LocalDateTime.now(), "Nhập đầu tiên 10 túi"));
+				entityManager.flush();
+
+				restockFlushed.countDown();
+				try {
+					assertThat(allowCommit.await(5, TimeUnit.SECONDS)).isTrue();
+				} catch (InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException(ex);
+				}
+			}));
+
+			assertThat(restockFlushed.await(5, TimeUnit.SECONDS)).isTrue();
+
+			Future<Throwable> updateFuture = executor.submit(() -> withManagerSecurityContext(() -> {
+				ProductUpdateRequest changeSpec = ProductUpdateRequest.fromDetailView(created);
+				changeSpec.setPackagingSpec("Túi 5 kg");
+				updateStarted.countDown();
+				try {
+					productService.updateProduct(created.id(), changeSpec);
+					return null;
+				} catch (Throwable ex) {
+					return ex;
+				}
+			}));
+
+			assertThat(updateStarted.await(5, TimeUnit.SECONDS)).isTrue();
+			Thread.sleep(200);
+			assertThat(updateFuture.isDone())
+					.as("updateProduct phải chờ khóa PESSIMISTIC_WRITE của giao dịch nhập kho")
+					.isFalse();
+
+			allowCommit.countDown();
+			restockFuture.get(5, TimeUnit.SECONDS);
+
+			Throwable updateError = updateFuture.get(5, TimeUnit.SECONDS);
+			assertThat(updateError)
+					.isInstanceOf(InvalidProductException.class)
+					.extracting("field")
+					.isEqualTo("packagingSpec");
+
+			ProductDetailView finalView = productService.getProductDetail(created.id());
+			assertThat(finalView.stockQuantity()).isEqualTo(10);
+			assertThat(finalView.packagingSpec()).isEqualTo("Túi 2 kg");
+			assertThat(finalView.fieldsLocked()).isTrue();
+			assertThat(stockReceiptRepository.existsByProduct(catalog.findById(created.id()).orElseThrow())).isTrue();
+		} finally {
+			allowCommit.countDown();
+			executor.shutdownNow();
+		}
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void concurrentCreateProductWithSameCodeAllowsOnlyOneSuccess() throws Exception {
+		String sharedCode = uniqueCode("RACE");
+		int threads = 4;
+		CyclicBarrier barrier = new CyclicBarrier(threads);
+		AtomicInteger successes = new AtomicInteger();
+		AtomicInteger duplicates = new AtomicInteger();
+		List<Throwable> unexpectedErrors = new CopyOnWriteArrayList<>();
+
+		ExecutorService executor = Executors.newFixedThreadPool(threads);
+		try {
+			List<Future<?>> futures = new ArrayList<>();
+			for (int i = 0; i < threads; i++) {
+				int idx = i;
+				futures.add(executor.submit(() -> withManagerSecurityContext(() -> {
+					try {
+						barrier.await(5, TimeUnit.SECONDS);
+						String codeVariant = (idx % 2 == 0) ? sharedCode : "  " + sharedCode.toLowerCase() + "  ";
+						ProductCreateRequest req = durableRequest(codeVariant, ProductCategory.WATERING_CAN);
+						req.setName("Bình tưới đồng thời #" + idx);
+						productService.createProduct(req);
+						successes.incrementAndGet();
+					} catch (DuplicateProductCodeException ex) {
+						duplicates.incrementAndGet();
+					} catch (Throwable ex) {
+						unexpectedErrors.add(ex);
+					}
+					return null;
+				})));
+			}
+
+			for (Future<?> future : futures) {
+				future.get(10, TimeUnit.SECONDS);
+			}
+		} finally {
+			executor.shutdownNow();
+		}
+
+		assertThat(unexpectedErrors).isEmpty();
+		assertThat(successes.get()).isEqualTo(1);
+		assertThat(duplicates.get()).isEqualTo(threads - 1);
+
+		long matchCount = catalog.findAll().stream()
+				.filter(p -> sharedCode.equals(p.getProductCode()))
+				.count();
+		assertThat(matchCount).isEqualTo(1);
+		BonsaiProduct saved = catalog.findByProductCode(sharedCode).orElseThrow();
+		assertThat(inventory.findByProductIdentifier(saved.getId()).orElseThrow().getQuantity())
+				.isEqualTo(Quantity.of(0));
+	}
+
+	private static <T> T withManagerSecurityContext(java.util.concurrent.Callable<T> action) {
+		SecurityContext previous = SecurityContextHolder.getContext();
+		SecurityContext context = SecurityContextHolder.createEmptyContext();
+		context.setAuthentication(new UsernamePasswordAuthenticationToken(
+				"manager",
+				"n/a",
+				List.of(new SimpleGrantedAuthority("ROLE_MANAGER"))));
+		SecurityContextHolder.setContext(context);
+		try {
+			return action.call();
+		} catch (Exception ex) {
+			throw new RuntimeException(ex);
+		} finally {
+			SecurityContextHolder.setContext(previous);
+		}
 	}
 
 	private static String uniqueCode(String prefix) {
