@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "spring.h2.console.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Bật hoặc tắt H2 web console (chỉ dùng cho profile h2).",
+      "defaultValue": false
+    },
+    {
+      "name": "spring.h2.console.path",
+      "type": "java.lang.String",
+      "description": "Đường dẫn truy cập H2 web console.",
+      "defaultValue": "/h2-console"
+    }
+  ]
+}
