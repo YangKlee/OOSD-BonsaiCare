@@ -324,6 +324,80 @@ body {
 	font-weight: 600;
 }
 
+/* Biểu mẫu sản phẩm (frames 06.07–06.09) */
+.bonsai-locked-field {
+	position: relative;
+}
+
+.bonsai-input-locked,
+.bonsai-input-locked:disabled,
+.bonsai-input-locked[readonly] {
+	background-color: #f4f6f4;
+	color: var(--bonsai-text);
+	border-color: var(--bonsai-border);
+	padding-right: 2.35rem;
+	opacity: 1;
+	cursor: not-allowed;
+}
+
+.bonsai-lock-icon {
+	position: absolute;
+	top: 50%;
+	right: 0.75rem;
+	transform: translateY(-50%);
+	color: var(--bonsai-muted);
+	pointer-events: none;
+	line-height: 0;
+}
+
+.bonsai-checkbox:checked {
+	background-color: var(--bonsai-primary);
+	border-color: var(--bonsai-primary);
+}
+
+.bonsai-checkbox:focus {
+	border-color: var(--bonsai-accent);
+	box-shadow: 0 0 0 0.2rem rgba(100, 179, 124, 0.2);
+}
+
+.bonsai-form-notice {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	padding: 0.85rem 1rem;
+	border-radius: 0.5rem;
+	background-color: #eef7e6;
+	border: 1px solid #d7e8ca;
+	color: var(--bonsai-ink);
+	font-size: 0.92rem;
+}
+
+.bonsai-form-lock-banner {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.65rem;
+	padding: 0.9rem 1rem;
+	border-radius: 0.5rem;
+	background-color: #eef7e6;
+	border: 1px solid #b8d8a6;
+	color: var(--bonsai-ink);
+	font-size: 0.92rem;
+}
+
+.bonsai-form-divider {
+	border-top: 1px solid var(--bonsai-border);
+	padding-top: 1.5rem;
+}
+
+@media (min-width: 992px) {
+	.bonsai-form-divider {
+		border-top: 0;
+		padding-top: 0;
+		border-left: 1px solid var(--bonsai-border);
+		padding-left: 2rem;
+	}
+}
+
 /* Chân trang tối giản */
 .bonsai-footer {
 	flex-shrink: 0;
