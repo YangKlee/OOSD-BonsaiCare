@@ -27,6 +27,7 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/", "/login", "/error", "/css/**", "/js/**", "/images/**", "/h2-console/**").permitAll()
 						.requestMatchers("/inventory/**").hasRole("MANAGER")
+						.requestMatchers("/vouchers/**").hasRole("MANAGER")
 						.anyRequest().authenticated())
 				.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
 				.formLogin(login -> login
