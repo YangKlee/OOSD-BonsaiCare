@@ -14,7 +14,7 @@ import com.oosd.bonsaicare.model.ProductStatus;
 /**
  * Repository sản phẩm kế thừa {@link Catalog} của Salespoint.
  */
-public interface BonsaiCatalog extends Catalog<BonsaiProduct> {
+public interface BonsaiCatalog extends Catalog<BonsaiProduct>, BonsaiCatalogCustom {
 
 	boolean existsByProductCode(String productCode);
 

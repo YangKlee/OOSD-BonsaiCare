@@ -1,13 +1,20 @@
 package com.oosd.bonsaicare.service;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
@@ -30,9 +37,12 @@ import com.oosd.bonsaicare.model.BonsaiProduct;
 import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.PlantType;
 import com.oosd.bonsaicare.model.ProductCategory;
+import com.oosd.bonsaicare.model.ProductStatus;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
+
+import jakarta.persistence.PersistenceException;
 
 /**
  * Dịch vụ nghiệp vụ thêm mới và cập nhật sản phẩm chăm sóc cây cảnh (US-03, FR-04.1, FR-04.2,
@@ -43,6 +53,11 @@ public class ProductService {
 
 	private static final Pattern PRODUCT_CODE_PATTERN = Pattern.compile("^[A-Z0-9_-]{3,30}$");
 	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private static final Set<String> UNRELATED_UNIQUE_TABLES = Set.of(
+			"unique_inventory_item",
+			"stock_receipt",
+			"voucher",
+			"user_account");
 
 	private final BonsaiCatalog catalog;
 	private final UniqueInventory<UniqueInventoryItem> inventory;
@@ -81,9 +96,7 @@ public class ProductService {
 
 		String normalizedCode = normalizeAndValidateProductCode(request.getProductCode());
 		if (catalog.existsByProductCode(normalizedCode)) {
-			throw new DuplicateProductCodeException(
-					"Mã sản phẩm '" + normalizedCode
-							+ "' đã tồn tại, vui lòng nhập mã khác hoặc tạo mã riêng cho quy cách/lô mới");
+			throw new DuplicateProductCodeException(duplicateProductCodeMessage(normalizedCode));
 		}
 
 		String normalizedName = validateName(request.getName());
@@ -113,11 +126,12 @@ public class ProductService {
 		BonsaiProduct savedProduct;
 		try {
 			savedProduct = catalog.save(newProduct);
-		} catch (DataIntegrityViolationException ex) {
-			throw new DuplicateProductCodeException(
-					"Mã sản phẩm '" + normalizedCode
-							+ "' đã tồn tại, vui lòng nhập mã khác hoặc tạo mã riêng cho quy cách/lô mới",
-					ex);
+			catalog.flush();
+		} catch (DataIntegrityViolationException | PersistenceException ex) {
+			if (isDuplicateProductCodeViolation(ex)) {
+				throw new DuplicateProductCodeException(duplicateProductCodeMessage(normalizedCode), ex);
+			}
+			throw ex;
 		}
 
 		inventory.save(new UniqueInventoryItem(savedProduct, Quantity.of(0)));
@@ -161,6 +175,9 @@ public class ProductService {
 			throw new InvalidProductException("Dữ liệu cập nhật sản phẩm không được để trống");
 		}
 
+		// Lấy khóa ghi PESSIMISTIC_WRITE trước mọi thao tác đọc không khóa để đồng bộ với luồng nhập kho/bán hàng (D4, D12).
+		Optional<UniqueInventoryItem> lockedItem = catalog.findInventoryItemForUpdate(id);
+
 		BonsaiProduct existing = catalog.findById(id)
 				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm với ID: " + id));
 
@@ -172,7 +189,9 @@ public class ProductService {
 		Set<CarePurpose> carePurposes = validateCarePurposes(request.getCarePurposes());
 		String normalizedDescription = validateAndNormalizeDescription(request.getDescription());
 
-		int currentStock = getCurrentStockQuantity(existing);
+		int currentStock = lockedItem
+				.map(item -> item.getQuantity().getAmount().intValueExact())
+				.orElse(0);
 		boolean fieldsLocked = isFieldsLocked(existing, currentStock);
 		LocalDate today = businessTime.getTime().toLocalDate();
 
@@ -239,6 +258,129 @@ public class ProductService {
 		boolean fieldsLocked = isFieldsLocked(product, currentStock);
 		LocalDate today = businessTime.getTime().toLocalDate();
 		return ProductDetailView.from(product, currentStock, today, fieldsLocked);
+	}
+
+	/**
+	 * Tra cứu và lọc danh sách sản phẩm cho màn hình Quản lý (bao gồm cả {@code ACTIVE} và {@code INACTIVE})
+	 * theo quy tắc giao {@code AND} và khớp loại cây {@code GENERAL} ({@code EX04-BR01..05}).
+	 */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional(readOnly = true)
+	public List<ProductDetailView> searchProductsForManager(
+			String keyword,
+			ProductCategory category,
+			PlantType plantType,
+			CarePurpose carePurpose,
+			ProductStatus status) {
+		String loweredKeyword = normalizeKeyword(keyword).toLowerCase(Locale.ROOT);
+		LocalDate today = businessTime.getTime().toLocalDate();
+
+		Map<ProductIdentifier, Integer> stockByProductId = new HashMap<>();
+		for (UniqueInventoryItem item : inventory.findAll()) {
+			if (item != null && item.getProduct() != null && item.getProduct().getId() != null) {
+				stockByProductId.put(
+						item.getProduct().getId(),
+						item.getQuantity().getAmount().intValueExact());
+			}
+		}
+
+		return catalog.findAll().stream()
+				.filter(p -> status == null || p.getBusinessStatus() == status)
+				.filter(p -> category == null || p.getCategory() == category)
+				.filter(p -> matchesPlantType(p, plantType))
+				.filter(p -> carePurpose == null || p.getCarePurposes().contains(carePurpose))
+				.filter(p -> matchesKeyword(p, loweredKeyword))
+				.sorted(Comparator.comparing(BonsaiProduct::getProductCode, String.CASE_INSENSITIVE_ORDER))
+				.map(p -> {
+					int stock = stockByProductId.getOrDefault(p.getId(), 0);
+					return ProductDetailView.from(p, stock, today, isFieldsLocked(p, stock));
+				})
+				.toList();
+	}
+
+	/**
+	 * Chuẩn hóa chuỗi thông báo lỗi trùng mã sản phẩm ({@code TC-PRD-03}).
+	 */
+	public static String duplicateProductCodeMessage(String normalizedCode) {
+		return "Mã sản phẩm '" + normalizedCode
+				+ "' đã tồn tại, vui lòng nhập mã khác hoặc tạo mã riêng cho quy cách/lô mới";
+	}
+
+	/**
+	 * Nhận diện ngoại lệ vi phạm ràng buộc duy nhất trên cột {@code product_code} (H2, MySQL hoặc constraint name).
+	 */
+	public static boolean isDuplicateProductCodeViolation(Throwable ex) {
+		for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+			if (cause instanceof ConstraintViolationException cve) {
+				if (mentionsProductCode(cve.getConstraintName())) {
+					return true;
+				}
+				if (isProductCodeUniqueSqlException(cve.getSQLException())) {
+					return true;
+				}
+			}
+			if (cause instanceof SQLException sqlEx && isProductCodeUniqueSqlException(sqlEx)) {
+				return true;
+			}
+			if (mentionsProductCode(cause.getMessage())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean isProductCodeUniqueSqlException(SQLException sqlEx) {
+		if (sqlEx == null) {
+			return false;
+		}
+		String sqlState = sqlEx.getSQLState();
+		boolean isUniqueViolation = "23505".equals(sqlState)
+				|| ("23000".equals(sqlState) && sqlEx.getErrorCode() == 1062);
+		if (!isUniqueViolation) {
+			return false;
+		}
+		String message = sqlEx.getMessage();
+		if (message == null) {
+			return true;
+		}
+		String lowered = message.toLowerCase(Locale.ROOT);
+		for (String table : UNRELATED_UNIQUE_TABLES) {
+			if (lowered.contains(table)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean mentionsProductCode(String text) {
+		if (text == null || text.isBlank()) {
+			return false;
+		}
+		String lowered = text.toLowerCase(Locale.ROOT);
+		return lowered.contains("product_code") || lowered.contains("uk_product_code");
+	}
+
+	private static String normalizeKeyword(String keyword) {
+		return keyword == null ? "" : keyword.trim();
+	}
+
+	private static boolean matchesKeyword(BonsaiProduct product, String loweredKeyword) {
+		if (loweredKeyword.isEmpty()) {
+			return true;
+		}
+		return product.getProductCode().toLowerCase(Locale.ROOT).contains(loweredKeyword)
+				|| product.getName().toLowerCase(Locale.ROOT).contains(loweredKeyword);
+	}
+
+	private static boolean matchesPlantType(BonsaiProduct product, PlantType plantType) {
+		if (plantType == null) {
+			return true;
+		}
+		Set<PlantType> suitable = product.getSuitablePlantTypes();
+		if (suitable.contains(plantType)) {
+			return true;
+		}
+		return plantType != PlantType.GENERAL && suitable.contains(PlantType.GENERAL);
 	}
 
 	private boolean isFieldsLocked(BonsaiProduct product, int currentStock) {

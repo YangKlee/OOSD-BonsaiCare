@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.salespointframework.catalog.Product.ProductIdentifier;
 
@@ -73,6 +74,30 @@ public record ProductDetailView(
 				stockQuantity,
 				fieldsLocked,
 				product.isSellableOn(today));
+	}
+
+	/**
+	 * Chuỗi hiển thị tiếng Việt của danh sách loại cây phù hợp.
+	 */
+	public String suitablePlantTypesDisplay() {
+		if (suitablePlantTypes.isEmpty()) {
+			return "";
+		}
+		return suitablePlantTypes.stream()
+				.map(PlantType::getDisplayName)
+				.collect(Collectors.joining(", "));
+	}
+
+	/**
+	 * Chuỗi hiển thị tiếng Việt của danh sách mục đích chăm sóc.
+	 */
+	public String carePurposesDisplay() {
+		if (carePurposes.isEmpty()) {
+			return "";
+		}
+		return carePurposes.stream()
+				.map(CarePurpose::getDisplayName)
+				.collect(Collectors.joining(", "));
 	}
 
 }
