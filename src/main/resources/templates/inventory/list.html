@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>Kho hàng</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div th:replace="~{inventory/fragments :: header('stock')}"></div>
+
+	<form method="get" th:action="@{/inventory}" class="row g-3 align-items-end mb-4">
+		<div class="col-md-5">
+			<label for="inventoryKeyword" class="form-label small fw-medium text-secondary mb-1">Tìm sản phẩm</label>
+			<input id="inventoryKeyword"
+			       type="text"
+			       name="keyword"
+			       class="form-control"
+			       placeholder="Nhập mã hoặc tên"
+			       th:value="${keyword}">
+		</div>
+
+		<div class="col-md-4 col-lg-3">
+			<label for="inventoryFilter" class="form-label small fw-medium text-secondary mb-1">Tình trạng tồn kho</label>
+			<select id="inventoryFilter" name="filter" class="form-select">
+				<option value="all" th:selected="${filter == 'all'}">Tất cả</option>
+				<option value="in_stock" th:selected="${filter == 'in_stock'}">Còn hàng</option>
+				<option value="out_of_stock" th:selected="${filter == 'out_of_stock'}">Hết hàng</option>
+			</select>
+		</div>
+
+		<div class="col-md-3 col-lg-4 d-flex gap-2">
+			<button type="submit" class="btn btn-primary px-4">Tìm kiếm</button>
+			<a class="btn btn-outline-secondary px-3" th:href="@{/inventory}">Đặt lại</a>
+		</div>
+	</form>
+
+	<div th:if="${#lists.isEmpty(items)}" class="border rounded-3 p-5 text-center text-secondary">
+		<p class="mb-3">Không tìm thấy sản phẩm phù hợp với điều kiện lọc hiện tại.</p>
+		<a class="btn btn-sm btn-outline-secondary" th:href="@{/inventory}">Xem toàn bộ tồn kho</a>
+	</div>
+
+	<div th:unless="${#lists.isEmpty(items)}" class="table-responsive">
+		<table class="table align-middle mb-0">
+			<thead>
+			<tr class="small text-secondary">
+				<th scope="col">Sản phẩm</th>
+				<th scope="col">Quy cách</th>
+				<th scope="col">Hạn sử dụng</th>
+				<th scope="col" class="text-end">Tồn kho</th>
+				<th scope="col" class="text-center">Trạng thái</th>
+				<th scope="col" class="text-end">Thao tác</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="item : ${items}">
+				<td>
+					<div class="fw-semibold" th:text="${item.name()}">Tên sản phẩm</div>
+					<div class="small text-secondary">
+						<span th:text="${item.productCode()}">DT01</span>
+						<span aria-hidden="true"> &middot; </span>
+						<span th:text="${item.category().displayName}">Nhóm hàng</span>
+					</div>
+				</td>
+
+				<td class="text-secondary" th:text="${item.packagingSpec()}">Bao 5 lít</td>
+
+				<td>
+					<span th:if="${item.expiryDate() != null}"
+					      th:text="${#temporals.format(item.expiryDate(), 'dd/MM/yyyy')}"
+					      th:class="${item.expiryStatus().name() == 'EXPIRED'} ? 'text-danger fw-medium' : 'text-secondary'">
+						30/09/2027
+					</span>
+					<span th:if="${item.expiryDate() == null}" class="text-secondary">Không áp dụng</span>
+				</td>
+
+				<td class="text-end fw-semibold text-nowrap">
+					<span th:text="${item.stockQuantity()}">0</span>
+					<span class="fw-normal text-secondary"
+					      th:text="${#strings.toLowerCase(item.saleUnit().displayName)}">cái</span>
+				</td>
+
+				<td class="text-center text-nowrap">
+					<span th:if="${item.businessStatus().name() == 'INACTIVE'}"
+					      class="badge rounded-pill text-bg-secondary fw-medium px-3 py-2">Ngừng bán</span>
+					<span th:if="${item.businessStatus().name() == 'ACTIVE' and item.expiryStatus().name() == 'EXPIRED'}"
+					      class="badge rounded-pill text-bg-danger bg-opacity-10 text-danger fw-medium px-3 py-2">Quá hạn</span>
+					<span th:if="${item.businessStatus().name() == 'ACTIVE' and item.expiryStatus().name() != 'EXPIRED' and item.outOfStock}"
+					      class="badge rounded-pill text-bg-light text-secondary border fw-medium px-3 py-2">Hết hàng</span>
+					<span th:if="${item.businessStatus().name() == 'ACTIVE' and item.expiryStatus().name() != 'EXPIRED' and !item.outOfStock}"
+					      class="badge rounded-pill fw-medium px-3 py-2"
+					      style="background-color: #dcefc4; color: #1e3323;">Còn hàng</span>
+				</td>
+
+				<td class="text-end text-nowrap">
+					<a th:if="${item.restockAllowed}"
+					   class="btn btn-sm btn-outline-secondary px-3"
+					   th:href="@{/inventory/restock(productId=${item.productId()})}">+ Nhập hàng</a>
+					<button th:unless="${item.restockAllowed}"
+					        type="button"
+					        class="btn btn-sm btn-outline-secondary px-3"
+					        disabled
+					        title="Sản phẩm ngừng bán hoặc quá hạn không thể nhập thêm hàng">+ Nhập hàng</button>
+				</td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</section>
+</body>
+</html>

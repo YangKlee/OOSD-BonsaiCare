@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>Lịch sử phiếu nhập</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div th:replace="~{inventory/fragments :: header('receipts')}"></div>
+
+	<form method="get" th:action="@{/inventory/receipts}" class="row g-3 align-items-end mb-4">
+		<div class="col-md-7 col-lg-6">
+			<label for="receiptKeyword" class="form-label small fw-medium text-secondary mb-1">Tìm sản phẩm</label>
+			<input id="receiptKeyword"
+			       type="text"
+			       name="keyword"
+			       class="form-control"
+			       placeholder="Nhập mã hoặc tên"
+			       th:value="${keyword}">
+		</div>
+
+		<div class="col-md-5 col-lg-6 d-flex gap-2">
+			<button type="submit" class="btn btn-primary px-4">Tìm kiếm</button>
+			<a class="btn btn-outline-secondary px-3" th:href="@{/inventory/receipts}">Đặt lại</a>
+		</div>
+	</form>
+
+	<div th:if="${#lists.isEmpty(receipts)}" class="border rounded-3 p-5 text-center text-secondary">
+		<p class="mb-3">Chưa có phiếu nhập kho nào phù hợp với từ khóa tìm kiếm.</p>
+		<a class="btn btn-sm btn-outline-secondary" th:href="@{/inventory/receipts}">Xem toàn bộ lịch sử</a>
+	</div>
+
+	<div th:unless="${#lists.isEmpty(receipts)}" class="table-responsive">
+		<table class="table align-middle mb-0">
+			<thead>
+			<tr class="small text-secondary">
+				<th scope="col">Mã phiếu và thời điểm</th>
+				<th scope="col">Sản phẩm</th>
+				<th scope="col" class="text-end">Tồn trước</th>
+				<th scope="col" class="text-end">Nhập thêm</th>
+				<th scope="col" class="text-end">Tồn sau</th>
+				<th scope="col">Người nhập</th>
+				<th scope="col">Ghi chú</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="receipt : ${receipts}">
+				<td>
+					<div class="small fw-medium text-success font-monospace" th:text="${receipt.receiptNumber}">receipt-guid</div>
+					<div class="small text-secondary"
+					     th:text="${#temporals.format(receipt.receivedAt, 'dd/MM/yyyy HH:mm:ss')}">21/12/2026 11:26:31</div>
+				</td>
+
+				<td>
+					<div class="fw-semibold" th:text="${receipt.productName}">Tên sản phẩm</div>
+					<div class="small text-secondary" th:text="${receipt.productCode}">DT01</div>
+				</td>
+
+				<td class="text-end text-secondary text-nowrap" th:text="${receipt.stockBefore}">0</td>
+
+				<td class="text-end fw-semibold text-success text-nowrap">
+					+<span th:text="${receipt.quantity}">0</span>
+				</td>
+
+				<td class="text-end fw-semibold text-nowrap" th:text="${receipt.stockAfter}">0</td>
+
+				<td class="text-secondary text-nowrap" th:text="${receipt.performedBy}">manager</td>
+
+				<td class="small text-secondary">
+					<span th:if="${receipt.receiptNote != null and !#strings.isEmpty(receipt.receiptNote)}"
+					      th:text="${receipt.receiptNote}">Ghi chú nhập kho</span>
+					<span th:unless="${receipt.receiptNote != null and !#strings.isEmpty(receipt.receiptNote)}"
+					      class="text-muted">Không có</span>
+				</td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</section>
+</body>
+</html>
