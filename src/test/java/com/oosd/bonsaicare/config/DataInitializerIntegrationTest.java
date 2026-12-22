@@ -12,10 +12,13 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
+import org.salespointframework.quantity.Metric;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
 import org.salespointframework.useraccount.AuthenticationManagement;
@@ -29,6 +32,9 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import com.oosd.bonsaicare.BonsaicareApplication;
 import com.oosd.bonsaicare.model.BonsaiProduct;
@@ -344,6 +350,159 @@ class DataInitializerIntegrationTest {
 					.getAmount()
 					.intValueExact();
 			assertThat(stockAfterRestart).isEqualTo(22);
+		}
+	}
+
+	@Test
+	void seedDataSqlScriptMatchesDataInitializerAndIsIdempotent(@TempDir Path tempDir) {
+		String dbPath = tempDir.resolve("bonsaicare-sql-it").toAbsolutePath().toString().replace('\\', '/');
+		String jdbcUrl = "jdbc:h2:file:" + dbPath + ";AUTO_SERVER=FALSE";
+
+		String[] args = {
+				"--spring.profiles.active=h2",
+				"--spring.datasource.url=" + jdbcUrl,
+				"--spring.h2.console.enabled=false",
+				"--spring.jpa.hibernate.ddl-auto=update"
+		};
+
+		try (ConfigurableApplicationContext context = new SpringApplicationBuilder(BonsaicareApplication.class)
+				.web(WebApplicationType.NONE)
+				.run(args)) {
+			DataSource dataSource = context.getBean(DataSource.class);
+			JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+
+			// Xóa sạch 10 bảng seed theo thứ tự khóa ngoại để mô phỏng DB trống sau Hibernate DDL
+			for (String table : List.of(
+					"stock_receipt",
+					"unique_inventory_item",
+					"product_categories",
+					"product_plant_type",
+					"product_care_purpose",
+					"product",
+					"user_account_roles",
+					"user_account",
+					"voucher",
+					"order_threshold_policy")) {
+				jdbcTemplate.update("DELETE FROM " + table);
+			}
+
+			ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
+					new FileSystemResource(Path.of("seed-data.sql")));
+			populator.setSqlScriptEncoding("UTF-8");
+
+			// Chạy seed-data.sql 2 lần liên tiếp để kiểm chứng tính lũy đẳng nội tại
+			populator.execute(dataSource);
+			populator.execute(dataSource);
+
+			UserAccountManagement accounts = context.getBean(UserAccountManagement.class);
+			AuthenticationManagement auth = context.getBean(AuthenticationManagement.class);
+			BonsaiCatalog catalog = context.getBean(BonsaiCatalog.class);
+			@SuppressWarnings("unchecked")
+			UniqueInventory<UniqueInventoryItem> inv = context.getBean(UniqueInventory.class);
+			StockReceiptRepository receipts = context.getBean(StockReceiptRepository.class);
+			VoucherRepository vouchers = context.getBean(VoucherRepository.class);
+			OrderThresholdPolicyRepository policies = context.getBean(OrderThresholdPolicyRepository.class);
+			BusinessTime time = context.getBean(BusinessTime.class);
+			org.salespointframework.core.DataInitializer initializer =
+					context.getBean("dataInitializer", org.salespointframework.core.DataInitializer.class);
+
+			// 06 tài khoản hoạt động + vai trò + BCrypt hash khớp <username>-dev-only
+			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			for (String username : EXPECTED_USERNAMES) {
+				UserAccount account = accounts.findByUsername(username).orElseThrow();
+				assertThat(account.isEnabled()).isTrue();
+				assertThat(account.getEmail()).isEqualTo(username + "@bonsaicare.local");
+				assertThat(account.getFirstname()).isNotBlank();
+				assertThat(account.getLastname()).isNotBlank();
+				assertThat(account.getPassword().toString()).matches(BCRYPT_PATTERN);
+				assertThat(auth.matches(UnencryptedPassword.of(username + "-dev-only"), account.getPassword())).isTrue();
+			}
+			assertExactRoles(accounts.findByUsername("manager").orElseThrow(), Role.of("MANAGER"));
+			assertExactRoles(accounts.findByUsername("staff1").orElseThrow(), Role.of("STAFF"));
+			assertExactRoles(accounts.findByUsername("staff2").orElseThrow(), Role.of("STAFF"));
+			assertExactRoles(accounts.findByUsername("owner").orElseThrow(), Role.of("MANAGER"), Role.of("STAFF"));
+			assertExactRoles(accounts.findByUsername("customer1").orElseThrow(), Role.of("CUSTOMER"));
+			assertExactRoles(accounts.findByUsername("customer2").orElseThrow(), Role.of("CUSTOMER"));
+
+			// 08 sản phẩm + product_categories + tồn kho Metric.UNIT + 07 phiếu nhập
+			assertThat(catalog.count()).isEqualTo(8);
+			assertThat(catalog.findByCategory("FERTILIZER").stream().count()).isEqualTo(2);
+			assertThat(catalog.findByCategory("SOIL").stream().count()).isEqualTo(2);
+			assertThat(catalog.findByCategory("WATERING_CAN").stream().count()).isEqualTo(2);
+			assertThat(catalog.findByCategory("PRUNING_TOOL").stream().count()).isEqualTo(2);
+
+			Map<String, Integer> expectedStock = Map.of(
+					"PB-BS01", 25,
+					"PB-GN01", 18,
+					"DT-01", 15,
+					"DT-HC01", 20,
+					"BT-01", 12,
+					"BT-02", 0,
+					"DC-01", 10,
+					"DC-02", 8);
+
+			Map<String, Long> expectedPrices = Map.of(
+					"PB-BS01", 80_000L,
+					"PB-GN01", 95_000L,
+					"DT-01", 250_000L,
+					"DT-HC01", 90_000L,
+					"BT-01", 60_000L,
+					"BT-02", 145_000L,
+					"DC-01", 220_000L,
+					"DC-02", 320_000L);
+
+			assertThat(inv.count()).isEqualTo(8);
+			for (String code : EXPECTED_PRODUCT_CODES) {
+				BonsaiProduct product = catalog.findByProductCode(code).orElseThrow();
+				assertThat(product.getBusinessStatus()).isEqualTo(ProductStatus.ACTIVE);
+				assertThat(product.getPriceVnd()).isEqualTo(expectedPrices.get(code));
+				assertThat(product.getSuitablePlantTypes()).isNotEmpty();
+				assertThat(product.getCarePurposes()).isNotEmpty();
+
+				UniqueInventoryItem item = inv.findByProduct(product).orElseThrow();
+				assertThat(item.getQuantity().getMetric()).isEqualTo(Metric.UNIT);
+				assertThat(item.getQuantity().getAmount().intValueExact()).isEqualTo(expectedStock.get(code));
+			}
+
+			assertThat(catalog.findByProductCode("PB-GN01").orElseThrow().getSuitablePlantTypes())
+					.containsExactly(PlantType.GENERAL);
+			assertThat(catalog.findByProductCode("DT-01").orElseThrow().getExpiryDate()).isNull();
+			assertThat(catalog.findByProductCode("DT-HC01").orElseThrow().getExpiryDate()).isNotNull();
+			assertThat(receipts.existsByProduct(catalog.findByProductCode("BT-02").orElseThrow())).isFalse();
+			assertThat(receipts.findAllByOrderByReceivedAtDesc())
+					.hasSize(7)
+					.allSatisfy(receipt -> {
+						assertThat(UUID.fromString(receipt.getReceiptNumber())).isNotNull();
+						assertThat(receipt.getStockBefore()).isZero();
+						assertThat(receipt.getStockAfter()).isEqualTo(receipt.getQuantity());
+						assertThat(receipt.getPerformedBy()).isEqualTo("manager");
+					});
+
+			// 04 voucher + singleton OrderThresholdPolicy
+			LocalDateTime now = time.getTime();
+			assertThat(vouchers.count()).isEqualTo(4);
+			assertThat(vouchers.findByCode("BONSAI10").orElseThrow().isApplicable(200_000L, now)).isTrue();
+			assertThat(vouchers.findByCode("GIAM30K").orElseThrow().isApplicable(150_000L, now)).isTrue();
+			assertThat(vouchers.findByCode("OLD2025").orElseThrow().isApplicable(200_000L, now)).isFalse();
+			assertThat(vouchers.findByCode("OFF50K").orElseThrow().isApplicable(300_000L, now)).isFalse();
+
+			assertThat(policies.count()).isEqualTo(1);
+			OrderThresholdPolicy policy = policies.findTopByOrderByIdAsc().orElseThrow();
+			assertThat(policy.isEnabled()).isTrue();
+			assertThat(policy.getMinOrderAmount()).isEqualTo(500_000L);
+			assertThat(policy.getDiscountAmount()).isEqualTo(20_000L);
+			assertThat(policy.getLabel()).isEqualTo("Ưu đãi đơn từ 500.000 VND");
+
+			// Kiểm chứng lũy đẳng 2 chiều: gọi tiếp DataInitializer rồi chạy lại seed-data.sql lần 3
+			initializer.initialize();
+			populator.execute(dataSource);
+
+			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(catalog.count()).isEqualTo(8);
+			assertThat(inv.count()).isEqualTo(8);
+			assertThat(receipts.count()).isEqualTo(7);
+			assertThat(vouchers.count()).isEqualTo(4);
+			assertThat(policies.count()).isEqualTo(1);
 		}
 	}
 
