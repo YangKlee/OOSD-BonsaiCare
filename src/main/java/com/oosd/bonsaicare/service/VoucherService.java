@@ -2,6 +2,7 @@ package com.oosd.bonsaicare.service;
 
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -9,6 +10,8 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 import org.salespointframework.time.BusinessTime;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +28,8 @@ import com.oosd.bonsaicare.repository.VoucherRepository;
 public class VoucherService {
 
 	private static final Pattern VOUCHER_CODE_PATTERN = Pattern.compile("^[A-Z0-9_-]{3,30}$");
+	private static final Pattern MULTIPLE_VOUCHER_SEPARATOR = Pattern.compile("[,;\\s]+");
+	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 	private static final Locale VIETNAMESE_LOCALE = Locale.forLanguageTag("vi-VN");
 
 	private final VoucherRepository voucherRepository;
@@ -42,11 +47,13 @@ public class VoucherService {
 		this.businessTime = Objects.requireNonNull(businessTime, "BusinessTime không được để trống");
 	}
 
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional(readOnly = true)
 	public List<Voucher> listVouchers() {
 		return voucherRepository.findAllByOrderByCodeAsc();
 	}
 
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional(readOnly = true)
 	public Voucher getVoucher(Long id) {
 		Objects.requireNonNull(id, "ID voucher không được để trống");
@@ -60,6 +67,7 @@ public class VoucherService {
 				.orElseGet(() -> OrderThresholdPolicy.defaultPolicy(businessTime.getTime()));
 	}
 
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional
 	public Voucher createVoucher(VoucherRequest request) {
 		Objects.requireNonNull(request, "Dữ liệu voucher không được để trống");
@@ -69,23 +77,24 @@ public class VoucherService {
 		}
 		validateVoucherFields(request);
 
-		Long effectiveMaxDiscount = request.getDiscountType() == DiscountType.PERCENTAGE
-				? request.getMaxDiscountAmount()
-				: null;
-
 		Voucher voucher = new Voucher(
 				normalizedCode,
 				request.getDescription(),
 				request.getDiscountType(),
 				request.getDiscountValue(),
-				effectiveMaxDiscount,
+				request.getMaxDiscountAmount(),
 				request.getMinOrderAmount(),
 				request.getValidFrom(),
 				request.getValidTo(),
 				request.isActive());
-		return voucherRepository.save(voucher);
+		try {
+			return voucherRepository.saveAndFlush(voucher);
+		} catch (DataIntegrityViolationException ex) {
+			throw new IllegalArgumentException("Mã voucher '" + normalizedCode + "' đã tồn tại", ex);
+		}
 	}
 
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional
 	public Voucher updateVoucher(Long id, VoucherRequest request) {
 		Objects.requireNonNull(request, "Dữ liệu voucher không được để trống");
@@ -100,15 +109,11 @@ public class VoucherService {
 
 		validateVoucherFields(request);
 
-		Long effectiveMaxDiscount = request.getDiscountType() == DiscountType.PERCENTAGE
-				? request.getMaxDiscountAmount()
-				: null;
-
 		existing.updateDetails(
 				request.getDescription(),
 				request.getDiscountType(),
 				request.getDiscountValue(),
-				effectiveMaxDiscount,
+				request.getMaxDiscountAmount(),
 				request.getMinOrderAmount(),
 				request.getValidFrom(),
 				request.getValidTo());
@@ -116,6 +121,7 @@ public class VoucherService {
 		return voucherRepository.save(existing);
 	}
 
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional
 	public Voucher toggleActive(Long id) {
 		Voucher existing = getVoucher(id);
@@ -123,6 +129,7 @@ public class VoucherService {
 		return voucherRepository.save(existing);
 	}
 
+	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional
 	public OrderThresholdPolicy updateThresholdPolicy(ThresholdPolicyRequest request) {
 		Objects.requireNonNull(request, "Dữ liệu chính sách ưu đãi ngưỡng không được để trống");
@@ -165,7 +172,12 @@ public class VoucherService {
 			throw new InvalidVoucherException("Vui lòng nhập mã voucher");
 		}
 
-		String normalizedCode = rawCode.trim().toUpperCase(Locale.ROOT);
+		String trimmed = rawCode.trim();
+		if (MULTIPLE_VOUCHER_SEPARATOR.matcher(trimmed).find()) {
+			throw new InvalidVoucherException("Mỗi đơn hàng chỉ được áp dụng tối đa 01 mã voucher");
+		}
+
+		String normalizedCode = trimmed.toUpperCase(Locale.ROOT);
 		Voucher voucher = voucherRepository.findByCode(normalizedCode)
 				.orElseThrow(() -> new InvalidVoucherException("Mã voucher '" + normalizedCode + "' không tồn tại"));
 
@@ -173,15 +185,19 @@ public class VoucherService {
 			throw new InvalidVoucherException("Mã voucher '" + normalizedCode + "' hiện đang tạm ngừng áp dụng");
 		}
 		if (now.isBefore(voucher.getValidFrom())) {
-			throw new InvalidVoucherException("Mã voucher '" + normalizedCode + "' chưa đến thời gian hiệu lực");
+			throw new InvalidVoucherException(
+					"Mã voucher '" + normalizedCode + "' chưa đến thời gian hiệu lực (bắt đầu từ "
+							+ voucher.getValidFrom().format(DATE_TIME_FORMATTER) + ")");
 		}
 		if (now.isAfter(voucher.getValidTo())) {
-			throw new InvalidVoucherException("Mã voucher '" + normalizedCode + "' đã hết hạn sử dụng");
+			throw new InvalidVoucherException(
+					"Mã voucher '" + normalizedCode + "' đã hết hạn sử dụng (hết hạn lúc "
+							+ voucher.getValidTo().format(DATE_TIME_FORMATTER) + ")");
 		}
 		if (subtotal < voucher.getMinOrderAmount()) {
 			throw new InvalidVoucherException(
 					"Đơn hàng chưa đạt giá trị tối thiểu " + formatVnd(voucher.getMinOrderAmount())
-							+ " để áp dụng mã '" + normalizedCode + "'");
+							+ " (hiện tại: " + formatVnd(subtotal) + ") để áp dụng mã '" + normalizedCode + "'");
 		}
 		return voucher;
 	}
