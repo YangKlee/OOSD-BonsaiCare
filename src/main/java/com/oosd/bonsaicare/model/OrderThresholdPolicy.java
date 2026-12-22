@@ -80,8 +80,8 @@ public class OrderThresholdPolicy {
 			throw new IllegalArgumentException("Nhãn hiển thị ưu đãi ngưỡng không được để trống");
 		}
 		String trimmedLabel = label.trim();
-		if (trimmedLabel.length() > 150) {
-			throw new IllegalArgumentException("Nhãn hiển thị ưu đãi ngưỡng tối đa 150 ký tự");
+		if (trimmedLabel.length() < 2 || trimmedLabel.length() > 150) {
+			throw new IllegalArgumentException("Nhãn hiển thị ưu đãi ngưỡng phải từ 2 đến 150 ký tự");
 		}
 		this.enabled = enabled;
 		this.minOrderAmount = minOrderAmount;

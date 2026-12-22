@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -39,6 +40,7 @@ import jakarta.validation.Valid;
 /**
  * Controller quản lý thêm mới và cập nhật sản phẩm chăm sóc cây cảnh (US-03, chỉ dành cho {@code MANAGER}).
  */
+@ConditionalOnWebApplication
 @Controller
 @RequestMapping("/products")
 @PreAuthorize("hasRole('MANAGER')")
