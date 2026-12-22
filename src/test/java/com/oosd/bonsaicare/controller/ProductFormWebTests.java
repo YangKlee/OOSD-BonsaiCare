@@ -34,6 +34,7 @@ import org.salespointframework.useraccount.UserAccountManagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -125,7 +126,7 @@ class ProductFormWebTests {
 		String fertCode = uniqueCode("PB");
 		LocalDate futureExpiry = today.plusMonths(9);
 
-		mockMvc.perform(post("/products").with(csrf())
+		MvcResult createResult = mockMvc.perform(post("/products").with(csrf())
 						.param("productCode", "  " + fertCode.toLowerCase() + "  ")
 						.param("name", "Phân hữu cơ viên nén")
 						.param("price", "80000")
@@ -138,7 +139,21 @@ class ProductFormWebTests {
 						.param("description", "Phân bón chậm tan"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/products"))
-				.andExpect(flash().attribute("flashSuccess", containsString(fertCode)));
+				.andExpect(flash().attribute("flashSuccess", containsString(fertCode)))
+				.andReturn();
+
+		String createLocation = createResult.getResponse().getRedirectedUrl();
+		assertThat(createLocation).isEqualTo("/products");
+		MvcResult afterCreatePage = mockMvc.perform(get(createLocation)
+						.session((MockHttpSession) createResult.getRequest().getSession(false))
+						.flashAttrs(createResult.getFlashMap()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/manage"))
+				.andReturn();
+		assertThat(unescapedBody(afterCreatePage)).contains(
+				"bonsai-alert-success",
+				"Đã thêm sản phẩm " + fertCode,
+				"Phân hữu cơ viên nén");
 
 		BonsaiProduct fert = catalog.findByProductCode(fertCode).orElseThrow();
 		assertThat(fert.getBusinessStatus()).isEqualTo(ProductStatus.ACTIVE);
@@ -384,7 +399,7 @@ class ProductFormWebTests {
 						containsString("name=\"expiryDate\""),
 						not(containsString("bonsai-form-lock-banner")))));
 
-		mockMvc.perform(post("/products/{id}", unlocked.getId()).with(csrf())
+		MvcResult updateUnlockedResult = mockMvc.perform(post("/products/{id}", unlocked.getId()).with(csrf())
 						.param("name", "Bình tưới đã chuyển đổi")
 						.param("price", "175000")
 						.param("category", "WATERING_CAN")
@@ -394,7 +409,23 @@ class ProductFormWebTests {
 						.param("carePurposes", "WATERING_MISTING")
 						.param("expiryDate", "2099-12-31"))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrl("/products/" + unlocked.getId()));
+				.andExpect(redirectedUrl("/products/" + unlocked.getId()))
+				.andReturn();
+
+		String updateUnlockedLocation = updateUnlockedResult.getResponse().getRedirectedUrl();
+		assertThat(updateUnlockedLocation).isEqualTo("/products/" + unlocked.getId());
+		MvcResult afterUpdateUnlockedPage = mockMvc.perform(get(updateUnlockedLocation)
+						.session((MockHttpSession) updateUnlockedResult.getRequest().getSession(false))
+						.flashAttrs(updateUnlockedResult.getFlashMap()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/detail"))
+				.andReturn();
+		assertThat(unescapedBody(afterUpdateUnlockedPage)).contains(
+				"bonsai-alert-success",
+				"Đã cập nhật sản phẩm " + unlocked.getProductCode(),
+				"Bình tưới đã chuyển đổi",
+				"175.000 đ",
+				"Chưa khóa");
 
 		BonsaiProduct reloaded = catalog.findById(unlocked.getId()).orElseThrow();
 		assertThat(reloaded.getName()).isEqualTo("Bình tưới đã chuyển đổi");
@@ -470,7 +501,7 @@ class ProductFormWebTests {
 						not(containsString("name=\"expiryDate\"")))));
 
 		// POST hợp lệ giống trình duyệt thật (KHÔNG gửi 4 trường disabled) -> server tự giữ giá trị cũ từ DB
-		mockMvc.perform(post("/products/{id}", product.getId()).with(csrf())
+		MvcResult lockedUpdateResult = mockMvc.perform(post("/products/{id}", product.getId()).with(csrf())
 						.param("name", "Phân hữu cơ tên mới")
 						.param("price", "150000")
 						.param("suitablePlantTypes", "ORCHID")
@@ -478,7 +509,21 @@ class ProductFormWebTests {
 						.param("description", "Cập nhật khi đã khóa"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/products/" + product.getId()))
-				.andExpect(flash().attribute("flashSuccess", containsString(product.getProductCode())));
+				.andExpect(flash().attribute("flashSuccess", containsString(product.getProductCode())))
+				.andReturn();
+
+		MvcResult afterLockedUpdatePage = mockMvc.perform(get(lockedUpdateResult.getResponse().getRedirectedUrl())
+						.session((MockHttpSession) lockedUpdateResult.getRequest().getSession(false))
+						.flashAttrs(lockedUpdateResult.getFlashMap()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/detail"))
+				.andReturn();
+		assertThat(unescapedBody(afterLockedUpdatePage)).contains(
+				"bonsai-alert-success",
+				"Đã cập nhật sản phẩm " + product.getProductCode(),
+				"Phân hữu cơ tên mới",
+				"Đã khóa bất biến",
+				"3 túi");
 
 		BonsaiProduct afterValidEdit = catalog.findById(product.getId()).orElseThrow();
 		assertThat(afterValidEdit.getName()).isEqualTo("Phân hữu cơ tên mới");
@@ -553,10 +598,77 @@ class ProductFormWebTests {
 						containsString("Không áp dụng"))));
 	}
 
+	// ---- GET /products & GET /products/{id} ----
+
+	@Test
+	@WithMockUser(username = "manager", roles = "MANAGER")
+	void getProductsListShowsActiveAndInactiveFiltersAndHandlesInvalidParamsSafely() throws Exception {
+		String activeCode = uniqueCode("LSTACT");
+		String inactiveCode = uniqueCode("LSTINA");
+		persistProduct(
+				activeCode, "Bình tưới danh sách", 120_000L,
+				ProductCategory.WATERING_CAN, SaleUnit.PIECE, "Cái 1 lít", null, 4, false);
+		persistProduct(
+				inactiveCode, "Phân bón ngừng danh sách", 90_000L,
+				ProductCategory.FERTILIZER, SaleUnit.BAG, "Túi 1 kg",
+				businessTime.getTime().toLocalDate().plusMonths(3), 0, true);
+
+		MvcResult allResult = mockMvc.perform(get("/products"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/manage"))
+				.andReturn();
+		assertThat(unescapedBody(allResult)).contains(activeCode, inactiveCode, "Đang bán", "Ngừng bán", "+ Thêm sản phẩm");
+
+		MvcResult filteredResult = mockMvc.perform(get("/products")
+						.param("keyword", inactiveCode.toLowerCase())
+						.param("status", "INACTIVE"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/manage"))
+				.andReturn();
+		assertThat(unescapedBody(filteredResult)).contains(inactiveCode).doesNotContain(activeCode);
+
+		MvcResult invalidFilterResult = mockMvc.perform(get("/products")
+						.param("category", "KHONG_HOP_LE")
+						.param("status", "SAI"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/manage"))
+				.andReturn();
+		assertThat(unescapedBody(invalidFilterResult)).contains("Một số tiêu chí lọc không hợp lệ đã được bỏ qua.");
+	}
+
+	@Test
+	@WithMockUser(username = "manager", roles = "MANAGER")
+	void getProductDetailReturns200WithLockAndStockAnd404ForMissing() throws Exception {
+		mockMvc.perform(get("/products/khong-ton-tai")).andExpect(status().isNotFound());
+		mockMvc.perform(get("/products/ ")).andExpect(status().isNotFound());
+
+		BonsaiProduct product = persistProduct(
+				uniqueCode("DTL"), "Đất Akadama chi tiết", 210_000L,
+				ProductCategory.SOIL, SaleUnit.SACK, "Bao 5 lít", null, 7, false);
+
+		MvcResult detailResult = mockMvc.perform(get("/products/{id}", product.getId()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/detail"))
+				.andReturn();
+		assertThat(unescapedBody(detailResult)).contains(
+				product.getProductCode(),
+				"Đất Akadama chi tiết",
+				"210.000 đ",
+				"7 bao",
+				"Đã khóa bất biến",
+				"/products/" + product.getId() + "/edit");
+	}
+
 	// ---- AC-5 & CSRF ----
 
 	@Test
 	void anonymousUserIsRedirectedToLoginOnProductFormRoutes() throws Exception {
+		mockMvc.perform(get("/products"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login"));
+		mockMvc.perform(get("/products/some-id"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login"));
 		mockMvc.perform(get("/products/new"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/login"));
@@ -629,6 +741,8 @@ class ProductFormWebTests {
 				code, "Không được sửa", 100_000L,
 				ProductCategory.WATERING_CAN, SaleUnit.PIECE, "Cái 1 lít", null, 0, false);
 
+		mockMvc.perform(get("/products")).andExpect(status().isForbidden());
+		mockMvc.perform(get("/products/{id}", existing.getId())).andExpect(status().isForbidden());
 		mockMvc.perform(get("/products/new")).andExpect(status().isForbidden());
 		mockMvc.perform(post("/products/new").with(csrf())).andExpect(status().isForbidden());
 		mockMvc.perform(post("/products").with(csrf())

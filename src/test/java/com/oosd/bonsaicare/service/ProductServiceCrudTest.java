@@ -3,6 +3,7 @@ package com.oosd.bonsaicare.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -10,13 +11,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+
+import org.hibernate.exception.ConstraintViolationException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +42,7 @@ import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.util.Streamable;
 
 import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
@@ -126,6 +132,7 @@ class ProductServiceCrudTest {
 			InOrder order = inOrder(catalog, inventory);
 			order.verify(catalog).existsByProductCode("PB_BS-01");
 			order.verify(catalog).save(productCaptor.capture());
+			order.verify(catalog).flush();
 			order.verify(inventory).save(inventoryCaptor.capture());
 
 			BonsaiProduct savedProduct = productCaptor.getValue();
@@ -162,6 +169,38 @@ class ProductServiceCrudTest {
 					.hasMessageContaining("PB-RACE");
 
 			verifyNoInteractions(inventory);
+		}
+
+		@Test
+		@DisplayName("DataIntegrityViolationException khi catalog.flush (trùng mã đồng thời) -> DuplicateProductCodeException")
+		void translatesFlushDataIntegrityViolationToDuplicateCodeException() {
+			ProductCreateRequest request = validFertilizerRequest("PB-FLUSH", TODAY.plusMonths(3));
+			when(catalog.existsByProductCode("PB-FLUSH")).thenReturn(false);
+			SQLException sqlEx = new SQLException(
+					"Unique index or primary key violation: UK_PRODUCT_CODE", "23505");
+			ConstraintViolationException hibernateEx = new ConstraintViolationException(
+					"could not execute statement", sqlEx, "uk_product_code");
+			doThrow(new DataIntegrityViolationException("duplicate", hibernateEx)).when(catalog).flush();
+
+			assertThatThrownBy(() -> productService.createProduct(request))
+					.isInstanceOf(DuplicateProductCodeException.class)
+					.hasMessageContaining("PB-FLUSH");
+
+			verify(inventory, never()).save(any());
+		}
+
+		@Test
+		@DisplayName("DataIntegrityViolationException không liên quan product_code không bị quy nhầm thành trùng mã")
+		void doesNotMisclassifyUnrelatedDataIntegrityViolation() {
+			ProductCreateRequest request = validFertilizerRequest("PB-OTHER-DB", TODAY.plusMonths(3));
+			when(catalog.existsByProductCode("PB-OTHER-DB")).thenReturn(false);
+			doThrow(new DataIntegrityViolationException("NULL not allowed for column PRICE")).when(catalog).flush();
+
+			assertThatThrownBy(() -> productService.createProduct(request))
+					.isInstanceOf(DataIntegrityViolationException.class)
+					.isNotInstanceOf(DuplicateProductCodeException.class);
+
+			verify(inventory, never()).save(any());
 		}
 
 		@ParameterizedTest
@@ -370,7 +409,7 @@ class ProductServiceCrudTest {
 
 			BonsaiProduct existing = createFertilizerEntity("PB-GEN", TODAY.plusMonths(4));
 			when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-			when(inventory.findByProductIdentifier(existing.getId()))
+			when(catalog.findInventoryItemForUpdate(existing.getId()))
 					.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(0))));
 			when(stockReceiptRepository.existsByProduct(existing)).thenReturn(false);
 			when(catalog.existsInAnyOrder(existing.getId())).thenReturn(false);
@@ -462,7 +501,7 @@ class ProductServiceCrudTest {
 		void updateUnlockedProductAllowsAllFourFieldsEnforcesUtc7AndLocksProductCode() {
 			BonsaiProduct existing = createFertilizerEntity("PB-UNL", TODAY.plusMonths(6));
 			when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-			when(inventory.findByProductIdentifier(existing.getId()))
+			when(catalog.findInventoryItemForUpdate(existing.getId()))
 					.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(0))));
 			when(stockReceiptRepository.existsByProduct(existing)).thenReturn(false);
 			when(catalog.existsInAnyOrder(existing.getId())).thenReturn(false);
@@ -508,7 +547,7 @@ class ProductServiceCrudTest {
 			when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
 
 			int stock = "STOCK".equals(lockReason) ? 5 : 0;
-			when(inventory.findByProductIdentifier(existing.getId()))
+			when(catalog.findInventoryItemForUpdate(existing.getId()))
 					.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(stock))));
 			if (!"STOCK".equals(lockReason)) {
 				boolean hasReceipt = "RECEIPT".equals(lockReason);
@@ -552,7 +591,7 @@ class ProductServiceCrudTest {
 			LocalDate expiredDate = TODAY.minusDays(5);
 			BonsaiProduct existing = createFertilizerEntity("PB-EXP-LCK", expiredDate);
 			when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-			when(inventory.findByProductIdentifier(existing.getId()))
+			when(catalog.findInventoryItemForUpdate(existing.getId()))
 					.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(9))));
 
 			ProductUpdateRequest request = ProductUpdateRequest.fromEntity(existing);
@@ -590,7 +629,7 @@ class ProductServiceCrudTest {
 					null,
 					"Giá thể vô cơ");
 			when(catalog.findById(soil.getId())).thenReturn(Optional.of(soil));
-			when(inventory.findByProductIdentifier(soil.getId()))
+			when(catalog.findInventoryItemForUpdate(soil.getId()))
 					.thenReturn(Optional.of(new UniqueInventoryItem(soil, Quantity.of(4))));
 
 			ProductUpdateRequest soilReq = ProductUpdateRequest.fromEntity(soil);
@@ -609,7 +648,7 @@ class ProductServiceCrudTest {
 					null,
 					"Bình tưới");
 			when(catalog.findById(tool.getId())).thenReturn(Optional.of(tool));
-			when(inventory.findByProductIdentifier(tool.getId()))
+			when(catalog.findInventoryItemForUpdate(tool.getId()))
 					.thenReturn(Optional.of(new UniqueInventoryItem(tool, Quantity.of(0))));
 			when(stockReceiptRepository.existsByProduct(tool)).thenReturn(true);
 
@@ -618,6 +657,68 @@ class ProductServiceCrudTest {
 			assertInvalidField(() -> productService.updateProduct(tool.getId(), toolReq), "expiryDate");
 
 			verify(catalog, never()).save(any());
+		}
+
+		@Test
+		@DisplayName("updateProduct lấy khóa ghi PESSIMISTIC_WRITE trước khi đọc sản phẩm, phiếu nhập và đơn hàng")
+		void updateProductAcquiresWriteLockBeforeReadingStateAndHistory() {
+			BonsaiProduct existing = createFertilizerEntity("PB-LOCK-ORDER", TODAY.plusMonths(6));
+			when(catalog.findInventoryItemForUpdate(existing.getId()))
+					.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(0))));
+			when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
+			when(stockReceiptRepository.existsByProduct(existing)).thenReturn(false);
+			when(catalog.existsInAnyOrder(existing.getId())).thenReturn(false);
+
+			ProductUpdateRequest request = ProductUpdateRequest.fromEntity(existing);
+			request.setPackagingSpec("Túi 2 kg");
+			productService.updateProduct(existing.getId(), request);
+
+			InOrder order = inOrder(catalog, stockReceiptRepository);
+			order.verify(catalog).findInventoryItemForUpdate(existing.getId());
+			order.verify(catalog).findById(existing.getId());
+			order.verify(stockReceiptRepository).existsByProduct(existing);
+			order.verify(catalog).existsInAnyOrder(existing.getId());
+			order.verify(catalog).save(existing);
+			verify(inventory, never()).findByProductIdentifier(existing.getId());
+		}
+
+		@Test
+		@DisplayName("searchProductsForManager lọc AND theo từ khóa, nhóm, loại cây (khớp GENERAL), mục đích và trạng thái")
+		void searchProductsForManagerFiltersCorrectlyWithGeneralRule() {
+			BonsaiProduct activeBonsai = createFertilizerEntity("PB-01", TODAY.plusMonths(6));
+			BonsaiProduct inactiveGeneral = new BonsaiProduct(
+					"DC-01",
+					"Kéo tỉa cành đa năng",
+					BonsaiCurrencies.vnd(180_000L),
+					ProductCategory.PRUNING_TOOL,
+					SaleUnit.PIECE,
+					"Cái 20 cm",
+					Set.of(PlantType.GENERAL),
+					Set.of(CarePurpose.PRUNING_SHAPING),
+					null,
+					"Dụng cụ");
+			inactiveGeneral.discontinue();
+
+			when(catalog.findAll()).thenReturn(Streamable.of(activeBonsai, inactiveGeneral));
+			when(inventory.findAll()).thenReturn(Streamable.of(
+					new UniqueInventoryItem(activeBonsai, Quantity.of(5)),
+					new UniqueInventoryItem(inactiveGeneral, Quantity.of(0))));
+
+			List<ProductDetailView> all = productService.searchProductsForManager(null, null, null, null, null);
+			assertThat(all).extracting(ProductDetailView::productCode).containsExactly("DC-01", "PB-01");
+
+			List<ProductDetailView> bonsaiFilter = productService.searchProductsForManager(
+					"", null, PlantType.BONSAI, null, null);
+			assertThat(bonsaiFilter).extracting(ProductDetailView::productCode).containsExactly("DC-01", "PB-01");
+
+			List<ProductDetailView> onlyGeneral = productService.searchProductsForManager(
+					"", null, PlantType.GENERAL, null, null);
+			assertThat(onlyGeneral).extracting(ProductDetailView::productCode).containsExactly("DC-01");
+
+			List<ProductDetailView> inactivePruning = productService.searchProductsForManager(
+					"kéo", ProductCategory.PRUNING_TOOL, PlantType.ORCHID, CarePurpose.PRUNING_SHAPING,
+					ProductStatus.INACTIVE);
+			assertThat(inactivePruning).extracting(ProductDetailView::productCode).containsExactly("DC-01");
 		}
 
 		@Test

@@ -416,7 +416,7 @@ class ProductServiceUnitTest {
 	void updateProductAcceptsNullOrSameProductCodeCaseInsensitive() {
 		BonsaiProduct existing = createFertilizerEntity("PB-01", TODAY.plusMonths(6));
 		when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-		when(inventory.findByProductIdentifier(existing.getId()))
+		when(catalog.findInventoryItemForUpdate(existing.getId()))
 				.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(0))));
 		when(stockReceiptRepository.existsByProduct(existing)).thenReturn(false);
 		when(catalog.existsInAnyOrder(existing.getId())).thenReturn(false);
@@ -464,7 +464,7 @@ class ProductServiceUnitTest {
 	void updateUnlockedProductAllowsChangingAllFourSpecialFieldsAndEnforcesExpiryRules() {
 		BonsaiProduct existing = createFertilizerEntity("PB-OPEN", TODAY.plusMonths(6));
 		when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-		when(inventory.findByProductIdentifier(existing.getId()))
+		when(catalog.findInventoryItemForUpdate(existing.getId()))
 				.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(0))));
 		when(stockReceiptRepository.existsByProduct(existing)).thenReturn(false);
 		when(catalog.existsInAnyOrder(existing.getId())).thenReturn(false);
@@ -498,7 +498,7 @@ class ProductServiceUnitTest {
 		LocalDate expiredDate = TODAY.minusDays(10);
 		BonsaiProduct existing = createFertilizerEntity("PB-EXP-LCK", expiredDate);
 		when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-		when(inventory.findByProductIdentifier(existing.getId()))
+		when(catalog.findInventoryItemForUpdate(existing.getId()))
 				.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(7))));
 
 		ProductUpdateRequest request = ProductUpdateRequest.fromEntity(existing);
@@ -526,7 +526,7 @@ class ProductServiceUnitTest {
 	void updateLockedProductRejectsModificationOfEachLockedField() {
 		BonsaiProduct existing = createFertilizerEntity("PB-LOCKED", TODAY.plusMonths(6));
 		when(catalog.findById(existing.getId())).thenReturn(Optional.of(existing));
-		when(inventory.findByProductIdentifier(existing.getId()))
+		when(catalog.findInventoryItemForUpdate(existing.getId()))
 				.thenReturn(Optional.of(new UniqueInventoryItem(existing, Quantity.of(5))));
 
 		ProductUpdateRequest changeCategory = ProductUpdateRequest.fromEntity(existing);
@@ -581,7 +581,7 @@ class ProductServiceUnitTest {
 				null,
 				"Bình inox");
 		when(catalog.findById(tool.getId())).thenReturn(Optional.of(tool));
-		when(inventory.findByProductIdentifier(tool.getId()))
+		when(catalog.findInventoryItemForUpdate(tool.getId()))
 				.thenReturn(Optional.of(new UniqueInventoryItem(tool, Quantity.of(0))));
 		when(stockReceiptRepository.existsByProduct(tool)).thenReturn(false);
 		when(catalog.existsInAnyOrder(tool.getId())).thenReturn(true);
