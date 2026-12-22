@@ -2,17 +2,287 @@
 <html lang="vi"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{fragments/layout}">
 <head>
 	<title>Trang chủ</title>
 </head>
 <body>
-<section layout:fragment="content" class="card">
-	<h1>BonsaiCare &mdash; Quản lý cửa hàng sản phẩm chăm sóc cây cảnh</h1>
-	<p>
-		Dự án nền tảng xây dựng trên <strong>Spring Boot MVC</strong> và <strong>Salespoint Framework</strong>
-		phục vụ quản lý danh mục sản phẩm (phân bón, đất trồng, bình tưới, dụng cụ cắt tỉa), tồn kho và bán hàng.
-	</p>
+<section layout:fragment="content">
+	<!-- Trạng thái 1: Khách ẩn danh (khớp frame 01.01) -->
+	<div sec:authorize="isAnonymous()">
+		<div class="row align-items-center gy-5 py-lg-3">
+			<div class="col-lg-6">
+				<h1 class="bonsai-hero-title mb-3">
+					Dụng cụ và vật tư<br>
+					<span class="bonsai-hero-accent">chăm sóc cây cảnh</span>
+				</h1>
+				<p class="bonsai-hero-lead mb-4">
+					Tìm đất trồng, phân bón và dụng cụ phù hợp với từng loại cây trong vườn của bạn.
+				</p>
+				<div class="d-flex flex-wrap gap-3">
+					<a class="btn btn-primary px-4 py-2" th:href="@{/login}">Đăng nhập</a>
+					<a class="btn btn-outline-secondary-bonsai px-4 py-2" th:href="@{/register}">Tạo tài khoản</a>
+				</div>
+			</div>
+
+			<div class="col-lg-6 text-center">
+				<svg class="bonsai-illustration" viewBox="0 0 460 360" fill="none" role="img" aria-label="Minh họa cây bonsai trong chậu">
+					<path d="M58 268C64 134 142 54 244 54c92 0 156 76 176 214H58Z" fill="#E6F4D7"/>
+					<path d="M40 274c34-36 74-52 118-48 48 4 86-22 134-18 44 4 82 22 128 66H40Z" fill="#B5DBA6"/>
+					<path d="M188 262c12-40 24-72 18-104-6-32 16-56 44-76l16 8c-22 18-38 40-32 68 8 34-2 70-12 104h-34Z" fill="#1E3323"/>
+					<path d="M222 152c-28-14-56-16-86-10l6-12c30-6 58-2 86 10l-6 12Z" fill="#1E3323"/>
+					<path d="M232 184c28-14 58-16 86-6l-5 12c-26-8-52-6-76 6l-5-12Z" fill="#1E3323"/>
+					<path d="M224 120c24-12 50-14 78-8l-4 10c-24-4-48-2-70 8l-4-10Z" fill="#1E3323"/>
+					<path d="M196 262c8-28 18-56 14-88 12 22 10 56-2 88h-12Z" fill="#457A4C"/>
+					<!-- Tán lá -->
+					<path d="M174 86c16-24 44-36 74-32 32 4 56 20 66 42H174v-10Z" fill="#457A4C"/>
+					<path d="M192 84c14-14 34-20 56-18 20 2 36 10 46 22H192v-4Z" fill="#64B37C"/>
+					<path d="M76 154c14-22 44-34 78-30 30 4 52 18 62 36H76v-6Z" fill="#35613B"/>
+					<path d="M98 152c14-14 34-20 56-18 18 2 34 10 44 20H98v-2Z" fill="#64B37C"/>
+					<path d="M104 204c14-18 38-28 66-24 24 2 44 12 52 28H104v-4Z" fill="#2A4D30"/>
+					<path d="M122 202c12-10 28-14 48-12 16 2 28 8 36 14H122v-2Z" fill="#457A4C"/>
+					<path d="M258 134c14-20 42-30 74-26 28 4 50 18 58 36H258v-10Z" fill="#35613B"/>
+					<path d="M276 132c14-12 34-18 54-16 18 2 32 10 42 18H276v-2Z" fill="#64B37C"/>
+					<path d="M278 196c12-18 36-26 64-22 24 2 42 12 50 26H278v-4Z" fill="#2A4D30"/>
+					<path d="M294 194c10-10 26-14 44-12 14 2 26 6 34 14H294v-2Z" fill="#457A4C"/>
+					<!-- Chậu bonsai -->
+					<path d="M142 266h176v10H142v-10Z" fill="#2A4D30"/>
+					<path d="M148 276h164l-14 32H162l-14-32Z" fill="#1E3323"/>
+					<path d="M162 276h136l-8 10H170l-8-10Z" fill="#35613B"/>
+					<rect x="172" y="308" width="18" height="10" rx="2" fill="#1E3323"/>
+					<rect x="270" y="308" width="18" height="10" rx="2" fill="#1E3323"/>
+					<!-- Nét chân đế tối giản -->
+					<line x1="110" y1="322" x2="350" y2="322" stroke="#9FC5A4" stroke-width="2" stroke-linecap="round"/>
+					<line x1="82" y1="312" x2="128" y2="312" stroke="#64B37C" stroke-width="2" stroke-linecap="round"/>
+					<line x1="336" y1="312" x2="376" y2="312" stroke="#64B37C" stroke-width="2" stroke-linecap="round"/>
+				</svg>
+			</div>
+		</div>
+
+		<div class="bonsai-category-strip">
+			<div class="row g-3">
+				<div class="col-6 col-md-3 bonsai-category-col">
+					<div class="bonsai-category-item">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#457A4C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M8 4h8l-1.2 3.2A6 6 0 0 1 18 12.5V18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-5.5a6 6 0 0 1 3.2-5.3L8 4Z"/>
+							<path d="M9.5 15c1.2-2.2 3.2-3.2 5-3.2-.2 2.2-1.4 3.7-3.5 3.7-.6 0-1.1-.2-1.5-.5Z"/>
+						</svg>
+						<span>Phân bón</span>
+					</div>
+				</div>
+				<div class="col-6 col-md-3 bonsai-category-col">
+					<div class="bonsai-category-item">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#457A4C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4 17l3.5-4h9L20 17l-2.5 3h-11L4 17Z"/>
+							<path d="M12 13V7"/>
+							<path d="M12 9c0-2.5-2-4-4.5-4 0 2.5 1.8 4 4.5 4Z"/>
+							<path d="M12 10c0-2.2 1.8-3.5 4-3.5 0 2.2-1.6 3.5-4 3.5Z"/>
+						</svg>
+						<span>Đất trồng</span>
+					</div>
+				</div>
+				<div class="col-6 col-md-3 bonsai-category-col">
+					<div class="bonsai-category-item">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#457A4C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M9 10h8v7a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-7Z"/>
+							<path d="M17 11h1.5a2 2 0 0 1 0 4H17"/>
+							<path d="M9 13 4.5 9.5 3 11l3 3.5"/>
+							<path d="M11 10V8a2 2 0 0 1 4 0v2"/>
+						</svg>
+						<span>Bình tưới</span>
+					</div>
+				</div>
+				<div class="col-6 col-md-3 bonsai-category-col">
+					<div class="bonsai-category-item">
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#457A4C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="7" cy="18" r="2.5"/>
+							<circle cx="17" cy="18" r="2.5"/>
+							<path d="M8.8 16.2 17 5"/>
+							<path d="M15.2 16.2 7 5"/>
+						</svg>
+						<span>Dụng cụ cắt tỉa</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Trạng thái 2, 3, 4, 5: Người dùng đã đăng nhập (khớp frame 06.01) -->
+	<div sec:authorize="isAuthenticated()">
+		<div class="mb-4">
+			<h1 class="bonsai-page-title mb-1">
+				<span sec:authorize="hasRole('MANAGER') and hasRole('STAFF')">Công việc tại cửa hàng</span>
+				<span sec:authorize="hasRole('MANAGER') and !hasRole('STAFF')">Quản trị cửa hàng</span>
+				<span sec:authorize="hasRole('STAFF') and !hasRole('MANAGER')">Bán hàng tại quầy</span>
+				<span sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')">Mua sắm tại BonsaiCare</span>
+			</h1>
+			<p class="bonsai-page-subtitle mb-0">
+				<span sec:authorize="hasAnyRole('MANAGER','STAFF')">Chọn nghiệp vụ bạn muốn thực hiện.</span>
+				<span sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')">Chọn danh mục sản phẩm hoặc theo dõi đơn hàng của bạn.</span>
+			</p>
+		</div>
+
+		<div class="row align-items-center gy-4">
+			<div class="col-lg-7">
+				<div class="bonsai-action-list">
+					<!-- Lối tắt Bán tại quầy (STAFF & MANAGER+STAFF) -->
+					<a class="bonsai-action-row" sec:authorize="hasRole('STAFF')" th:href="@{/catalog}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="9" cy="20" r="1.5"/>
+							<circle cx="18" cy="20" r="1.5"/>
+							<path d="M2.5 3.5h3l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 7.5H6.3"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Bán tại quầy</div>
+							<p class="bonsai-action-desc">Tìm hàng và lập giỏ cho khách.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<!-- Lối tắt Giỏ hàng tại quầy cho STAFF thuần -->
+					<a class="bonsai-action-row" sec:authorize="hasRole('STAFF') and !hasRole('MANAGER')" th:href="@{/cart}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<rect x="3" y="5" width="18" height="14" rx="2"/>
+							<line x1="3" y1="10" x2="21" y2="10"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Giỏ hàng và thanh toán</div>
+							<p class="bonsai-action-desc">Áp dụng ưu đãi và chốt đơn tại quầy.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<!-- Lối tắt Quản trị (MANAGER & MANAGER+STAFF) -->
+					<a class="bonsai-action-row" sec:authorize="hasRole('MANAGER')" th:href="@{/products}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>
+							<path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Quản lý sản phẩm</div>
+							<p class="bonsai-action-desc">Thêm, sửa và ngừng kinh doanh.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<a class="bonsai-action-row" sec:authorize="hasRole('MANAGER')" th:href="@{/inventory}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4 17l3.5-4h9L20 17l-2.5 3h-11L4 17Z"/>
+							<path d="M12 13V7"/>
+							<path d="M12 9c0-2.5-2-4-4.5-4 0 2.5 1.8 4 4.5 4Z"/>
+							<path d="M12 10c0-2.2 1.8-3.5 4-3.5 0 2.2-1.6 3.5-4 3.5Z"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Kho hàng</div>
+							<p class="bonsai-action-desc">Nhập hàng và tra cứu phiếu nhập.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<a class="bonsai-action-row" sec:authorize="hasRole('MANAGER')" th:href="@{/vouchers}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M20.6 13.4 12.6 21.4a2 2 0 0 1-2.8 0L3 14.6V4h10.6l7 7a2 2 0 0 1 0 2.4Z"/>
+							<circle cx="8.5" cy="8.5" r="1.2"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Khuyến mãi</div>
+							<p class="bonsai-action-desc">Quản lý voucher và ưu đãi tự động.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<!-- Lối tắt Mua sắm cho CUSTOMER -->
+					<a class="bonsai-action-row" sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')" th:href="@{/catalog}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>
+							<path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Danh mục sản phẩm</div>
+							<p class="bonsai-action-desc">Tìm phân bón, đất trồng và dụng cụ theo loại cây.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<a class="bonsai-action-row" sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')" th:href="@{/cart}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="9" cy="20" r="1.5"/>
+							<circle cx="18" cy="20" r="1.5"/>
+							<path d="M2.5 3.5h3l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 7.5H6.3"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Giỏ hàng của tôi</div>
+							<p class="bonsai-action-desc">Kiểm tra sản phẩm đã chọn và hoàn tất đặt mua.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+
+					<!-- Lối tắt Đơn hàng (chung cho mọi vai trò đăng nhập, mô tả thích ứng) -->
+					<a class="bonsai-action-row" th:href="@{/orders}">
+						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
+							<line x1="9" y1="8" x2="15" y2="8"/>
+							<line x1="9" y1="12" x2="15" y2="12"/>
+						</svg>
+						<div>
+							<div class="bonsai-action-title">Đơn hàng</div>
+							<p class="bonsai-action-desc" sec:authorize="hasRole('MANAGER')">Xem giao dịch của cả cửa hàng.</p>
+							<p class="bonsai-action-desc" sec:authorize="hasRole('STAFF') and !hasRole('MANAGER')">Xem các đơn hàng bạn đã lập.</p>
+							<p class="bonsai-action-desc" sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')">Theo dõi lịch sử mua hàng và chi tiết hóa đơn.</p>
+						</div>
+						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="9 6 15 12 9 18"/>
+						</svg>
+					</a>
+				</div>
+			</div>
+
+			<div class="col-lg-5 text-center">
+				<svg class="bonsai-illustration" viewBox="0 0 460 360" fill="none" role="img" aria-label="Minh họa cây bonsai trong chậu">
+					<path d="M58 268C64 134 142 54 244 54c92 0 156 76 176 214H58Z" fill="#E6F4D7"/>
+					<path d="M40 274c34-36 74-52 118-48 48 4 86-22 134-18 44 4 82 22 128 66H40Z" fill="#B5DBA6"/>
+					<path d="M188 262c12-40 24-72 18-104-6-32 16-56 44-76l16 8c-22 18-38 40-32 68 8 34-2 70-12 104h-34Z" fill="#1E3323"/>
+					<path d="M222 152c-28-14-56-16-86-10l6-12c30-6 58-2 86 10l-6 12Z" fill="#1E3323"/>
+					<path d="M232 184c28-14 58-16 86-6l-5 12c-26-8-52-6-76 6l-5-12Z" fill="#1E3323"/>
+					<path d="M224 120c24-12 50-14 78-8l-4 10c-24-4-48-2-70 8l-4-10Z" fill="#1E3323"/>
+					<path d="M196 262c8-28 18-56 14-88 12 22 10 56-2 88h-12Z" fill="#457A4C"/>
+					<path d="M174 86c16-24 44-36 74-32 32 4 56 20 66 42H174v-10Z" fill="#457A4C"/>
+					<path d="M192 84c14-14 34-20 56-18 20 2 36 10 46 22H192v-4Z" fill="#64B37C"/>
+					<path d="M76 154c14-22 44-34 78-30 30 4 52 18 62 36H76v-6Z" fill="#35613B"/>
+					<path d="M98 152c14-14 34-20 56-18 18 2 34 10 44 20H98v-2Z" fill="#64B37C"/>
+					<path d="M104 204c14-18 38-28 66-24 24 2 44 12 52 28H104v-4Z" fill="#2A4D30"/>
+					<path d="M122 202c12-10 28-14 48-12 16 2 28 8 36 14H122v-2Z" fill="#457A4C"/>
+					<path d="M258 134c14-20 42-30 74-26 28 4 50 18 58 36H258v-10Z" fill="#35613B"/>
+					<path d="M276 132c14-12 34-18 54-16 18 2 32 10 42 18H276v-2Z" fill="#64B37C"/>
+					<path d="M278 196c12-18 36-26 64-22 24 2 42 12 50 26H278v-4Z" fill="#2A4D30"/>
+					<path d="M294 194c10-10 26-14 44-12 14 2 26 6 34 14H294v-2Z" fill="#457A4C"/>
+					<path d="M142 266h176v10H142v-10Z" fill="#2A4D30"/>
+					<path d="M148 276h164l-14 32H162l-14-32Z" fill="#1E3323"/>
+					<path d="M162 276h136l-8 10H170l-8-10Z" fill="#35613B"/>
+					<rect x="172" y="308" width="18" height="10" rx="2" fill="#1E3323"/>
+					<rect x="270" y="308" width="18" height="10" rx="2" fill="#1E3323"/>
+					<line x1="110" y1="322" x2="350" y2="322" stroke="#9FC5A4" stroke-width="2" stroke-linecap="round"/>
+					<line x1="82" y1="312" x2="128" y2="312" stroke="#64B37C" stroke-width="2" stroke-linecap="round"/>
+					<line x1="336" y1="312" x2="376" y2="312" stroke="#64B37C" stroke-width="2" stroke-linecap="round"/>
+				</svg>
+			</div>
+		</div>
+	</div>
 </section>
 </body>
 </html>
