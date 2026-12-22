@@ -33,6 +33,7 @@ import org.salespointframework.useraccount.Password.UnencryptedPassword;
 import org.salespointframework.useraccount.Role;
 import org.salespointframework.useraccount.UserAccount;
 import org.salespointframework.useraccount.UserAccountManagement;
+import org.springframework.data.util.Streamable;
 import org.springframework.mock.env.MockEnvironment;
 
 import com.oosd.bonsaicare.model.BonsaiProduct;
@@ -84,6 +85,7 @@ class DataInitializerTest {
 	private void stubEmptyRepositories(LocalDateTime now) {
 		when(businessTime.getTime()).thenReturn(now);
 		when(userAccountManagement.findByUsername(anyString())).thenReturn(Optional.empty());
+		when(userAccountManagement.findAll()).thenReturn(Streamable.empty());
 		when(userAccountManagement.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable()))
 				.thenAnswer(invocation -> mock(UserAccount.class));
 		when(bonsaiCatalog.findByProductCode(anyString())).thenReturn(Optional.empty());
@@ -158,6 +160,7 @@ class DataInitializerTest {
 	void failsFastOutsideDevTestWhenEnvPasswordMissing() {
 		when(businessTime.getTime()).thenReturn(LocalDateTime.of(2026, 12, 22, 10, 0, 0));
 		when(userAccountManagement.findByUsername("manager")).thenReturn(Optional.empty());
+		when(userAccountManagement.findAll()).thenReturn(Streamable.empty());
 
 		MockEnvironment prodEnv = new MockEnvironment();
 		prodEnv.setActiveProfiles("prod");
@@ -175,6 +178,180 @@ class DataInitializerTest {
 
 		verify(userAccountManagement, never())
 				.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable());
+	}
+
+	@Test
+	void failsFastForMysqlAndDefaultProfilesWhenEnvPasswordMissing() {
+		when(businessTime.getTime()).thenReturn(LocalDateTime.of(2026, 12, 22, 10, 0, 0));
+		when(userAccountManagement.findByUsername("manager")).thenReturn(Optional.empty());
+		when(userAccountManagement.findAll()).thenReturn(Streamable.empty());
+
+		for (String profile : List.of("mysql", "default")) {
+			MockEnvironment env = new MockEnvironment();
+			env.setActiveProfiles(profile);
+
+			assertThatThrownBy(() -> createInitializer(env).initialize())
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD);
+		}
+
+		MockEnvironment defaultOnlyEnv = new MockEnvironment();
+		defaultOnlyEnv.setDefaultProfiles("default");
+		assertThatThrownBy(() -> createInitializer(defaultOnlyEnv).initialize())
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD);
+
+		verify(userAccountManagement, never())
+				.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void allowsDemoFallbackOnMysqlWhenExplicitlyEnabled() {
+		for (String flagKey : List.of(
+				DataInitializer.PROP_ALLOW_DEMO_PASSWORDS,
+				DataInitializer.ENV_ALLOW_DEMO_PASSWORDS)) {
+			userAccountManagement = mock(UserAccountManagement.class);
+			bonsaiCatalog = mock(BonsaiCatalog.class);
+			inventory = mock(UniqueInventory.class);
+			stockReceiptRepository = mock(StockReceiptRepository.class);
+			voucherRepository = mock(VoucherRepository.class);
+			orderThresholdPolicyRepository = mock(OrderThresholdPolicyRepository.class);
+			businessTime = mock(BusinessTime.class);
+			stubEmptyRepositories(LocalDateTime.of(2026, 12, 22, 10, 0, 0));
+
+			MockEnvironment env = new MockEnvironment();
+			env.setActiveProfiles("mysql");
+			env.setProperty(flagKey, "true");
+
+			createInitializer(env).initialize();
+
+			ArgumentCaptor<UnencryptedPassword> passwordCaptor = ArgumentCaptor.forClass(UnencryptedPassword.class);
+			verify(userAccountManagement, times(6))
+					.create(anyString(), passwordCaptor.capture(), anyString(), anyIterable());
+			assertThat(passwordCaptor.getAllValues())
+					.containsExactly(
+							UnencryptedPassword.of("manager-dev-only"),
+							UnencryptedPassword.of("staff1-dev-only"),
+							UnencryptedPassword.of("staff2-dev-only"),
+							UnencryptedPassword.of("owner-dev-only"),
+							UnencryptedPassword.of("customer1-dev-only"),
+							UnencryptedPassword.of("customer2-dev-only"));
+		}
+	}
+
+	@Test
+	void usesConfiguredEnvPasswordsOnMysqlWithoutAllowDemoFlag() {
+		stubEmptyRepositories(LocalDateTime.of(2026, 12, 22, 10, 0, 0));
+
+		MockEnvironment env = new MockEnvironment();
+		env.setActiveProfiles("mysql");
+		env.setProperty(DataInitializer.ENV_MANAGER_PASSWORD, "MysqlManagerPass#1");
+		env.setProperty(DataInitializer.ENV_STAFF1_PASSWORD, "MysqlStaff1Pass#2");
+		env.setProperty(DataInitializer.ENV_STAFF2_PASSWORD, "MysqlStaff2Pass#3");
+		env.setProperty(DataInitializer.ENV_OWNER_PASSWORD, "MysqlOwnerPass#4");
+		env.setProperty(DataInitializer.ENV_CUSTOMER1_PASSWORD, "MysqlCustomer1Pass#5");
+		env.setProperty(DataInitializer.ENV_CUSTOMER2_PASSWORD, "MysqlCustomer2Pass#6");
+
+		createInitializer(env).initialize();
+
+		ArgumentCaptor<UnencryptedPassword> passwordCaptor = ArgumentCaptor.forClass(UnencryptedPassword.class);
+		verify(userAccountManagement, times(6))
+				.create(anyString(), passwordCaptor.capture(), anyString(), anyIterable());
+		assertThat(passwordCaptor.getAllValues())
+				.containsExactly(
+						UnencryptedPassword.of("MysqlManagerPass#1"),
+						UnencryptedPassword.of("MysqlStaff1Pass#2"),
+						UnencryptedPassword.of("MysqlStaff2Pass#3"),
+						UnencryptedPassword.of("MysqlOwnerPass#4"),
+						UnencryptedPassword.of("MysqlCustomer1Pass#5"),
+						UnencryptedPassword.of("MysqlCustomer2Pass#6"));
+	}
+
+	@Test
+	void blocksDemoFallbackOnProdAndStagingEvenWhenExplicitlyEnabled() {
+		when(businessTime.getTime()).thenReturn(LocalDateTime.of(2026, 12, 22, 10, 0, 0));
+		when(userAccountManagement.findByUsername("manager")).thenReturn(Optional.empty());
+		when(userAccountManagement.findAll()).thenReturn(Streamable.empty());
+
+		MockEnvironment prodEnv = new MockEnvironment();
+		prodEnv.setActiveProfiles("prod");
+		prodEnv.setProperty(DataInitializer.PROP_ALLOW_DEMO_PASSWORDS, "true");
+		assertThatThrownBy(() -> createInitializer(prodEnv).initialize())
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD);
+
+		MockEnvironment mixedEnv = new MockEnvironment();
+		mixedEnv.setActiveProfiles("dev", "prod");
+		mixedEnv.setProperty(DataInitializer.ENV_ALLOW_DEMO_PASSWORDS, "true");
+		assertThatThrownBy(() -> createInitializer(mixedEnv).initialize())
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD);
+
+		MockEnvironment stagingEnv = new MockEnvironment();
+		stagingEnv.setActiveProfiles("staging");
+		stagingEnv.setProperty(DataInitializer.PROP_ALLOW_DEMO_PASSWORDS, "true");
+		assertThatThrownBy(() -> createInitializer(stagingEnv).initialize())
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD);
+
+		verify(userAccountManagement, never())
+				.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable());
+	}
+
+	@Test
+	void respectsExplicitFalseAndRejectsInvalidAllowDemoFlag() {
+		when(businessTime.getTime()).thenReturn(LocalDateTime.of(2026, 12, 22, 10, 0, 0));
+		when(userAccountManagement.findByUsername("manager")).thenReturn(Optional.empty());
+		when(userAccountManagement.findAll()).thenReturn(Streamable.empty());
+
+		for (String profile : List.of("h2", "dev")) {
+			MockEnvironment disabledEnv = new MockEnvironment();
+			disabledEnv.setActiveProfiles(profile);
+			disabledEnv.setProperty(DataInitializer.PROP_ALLOW_DEMO_PASSWORDS, "false");
+			assertThatThrownBy(() -> createInitializer(disabledEnv).initialize())
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining(DataInitializer.ENV_MANAGER_PASSWORD);
+		}
+
+		MockEnvironment invalidEnv = new MockEnvironment();
+		invalidEnv.setActiveProfiles("mysql");
+		invalidEnv.setProperty(DataInitializer.PROP_ALLOW_DEMO_PASSWORDS, "maybe");
+		assertThatThrownBy(() -> createInitializer(invalidEnv).initialize())
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining(DataInitializer.PROP_ALLOW_DEMO_PASSWORDS);
+
+		verify(userAccountManagement, never())
+				.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable());
+	}
+
+	@Test
+	void skipsSeedAccountWhenEmailAlreadyBelongsToAnotherUsername() {
+		LocalDateTime now = LocalDateTime.of(2026, 12, 22, 10, 0, 0);
+		UserAccount existingRenamedCustomer = mock(UserAccount.class);
+		when(existingRenamedCustomer.getEmail()).thenReturn("Customer1@bonsaicare.local");
+
+		when(businessTime.getTime()).thenReturn(now);
+		when(userAccountManagement.findByUsername(anyString())).thenReturn(Optional.empty());
+		when(userAccountManagement.findAll()).thenReturn(Streamable.of(existingRenamedCustomer));
+		when(userAccountManagement.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable()))
+				.thenAnswer(invocation -> mock(UserAccount.class));
+		when(bonsaiCatalog.findByProductCode(anyString())).thenReturn(Optional.empty());
+		when(bonsaiCatalog.save(any(BonsaiProduct.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(voucherRepository.existsByCode(anyString())).thenReturn(false);
+		when(orderThresholdPolicyRepository.findTopByOrderByIdAsc()).thenReturn(Optional.empty());
+
+		MockEnvironment env = new MockEnvironment();
+		env.setActiveProfiles("test");
+
+		createInitializer(env).initialize();
+
+		ArgumentCaptor<String> usernameCaptor = ArgumentCaptor.forClass(String.class);
+		verify(userAccountManagement, times(5))
+				.create(usernameCaptor.capture(), any(UnencryptedPassword.class), anyString(), anyIterable());
+		assertThat(usernameCaptor.getAllValues())
+				.containsExactly("manager", "staff1", "staff2", "owner", "customer2");
+		verify(userAccountManagement, never()).save(existingRenamedCustomer);
 	}
 
 	@Test
@@ -303,7 +480,9 @@ class DataInitializerTest {
 				"BONSAICARE_SEED_OWNER_PASSWORD",
 				"BONSAICARE_SEED_MANAGER_STAFF_PASSWORD",
 				"BONSAICARE_SEED_CUSTOMER1_PASSWORD",
-				"BONSAICARE_SEED_CUSTOMER2_PASSWORD");
+				"BONSAICARE_SEED_CUSTOMER2_PASSWORD",
+				"BONSAICARE_SEED_ALLOW_DEMO_PASSWORDS",
+				"bonsaicare.seed.allow-demo-passwords");
 
 		assertThat(source)
 				.doesNotContain("123456")
