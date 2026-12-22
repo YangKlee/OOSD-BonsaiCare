@@ -9,12 +9,12 @@
 <body>
 <section layout:fragment="content">
 	<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-		<h1 class="h3 fw-bold mb-0">Khuyến mãi</h1>
+		<h1 class="bonsai-page-title mb-0">Khuyến mãi</h1>
 		<a class="btn btn-primary px-4" th:href="@{/vouchers/new}">+ Tạo voucher</a>
 	</div>
 
 	<!-- Khối cấu hình Ưu đãi tự động theo giá trị đơn hàng (D8) -->
-	<div class="rounded-3 p-4 mb-5" style="background-color: #eef7e6; border: 1px solid #d7e8ca;">
+	<div class="bonsai-soft-panel p-4 mb-5">
 		<form th:action="@{/vouchers/threshold}" method="post" th:object="${thresholdForm}">
 			<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
 				<div>
@@ -80,7 +80,7 @@
 
 				<div class="col-md-4 col-lg-3">
 					<span class="form-label small d-none d-md-block invisible mb-1" aria-hidden="true">Lưu</span>
-					<button type="submit" class="btn btn-outline-secondary bg-white fw-medium w-100">Lưu thay đổi</button>
+					<button type="submit" class="btn btn-outline-secondary-bonsai bg-white fw-medium w-100">Lưu thay đổi</button>
 				</div>
 			</div>
 		</form>
@@ -138,23 +138,24 @@
 					     th:class="${now != null and now.isAfter(voucher.validTo)} ? 'text-danger fw-medium' : 'text-secondary'">
 						31/12/2026 23:59:59
 					</div>
-					<span th:if="${now != null and now.isBefore(voucher.validFrom)}"
-					      class="badge rounded-pill text-bg-light text-secondary border mt-1">Chưa đến hạn</span>
-					<span th:if="${now != null and now.isAfter(voucher.validTo)}"
-					      class="badge rounded-pill text-bg-danger bg-opacity-10 text-danger mt-1">Hết hạn</span>
 				</td>
 
 				<td class="text-center text-nowrap">
-					<form th:action="@{/vouchers/{id}/toggle(id=${voucher.id})}" method="post" class="d-inline">
-						<button type="submit"
-						        class="btn btn-sm rounded-pill px-3 fw-medium"
-						        th:classappend="${voucher.active} ? ' btn-success' : ' btn-outline-secondary'"
-						        th:text="${voucher.active} ? 'Đang bật' : 'Đã tắt'">Đang bật</button>
+					<form th:action="@{/vouchers/{id}/toggle(id=${voucher.id})}" method="post" class="d-inline-flex justify-content-center m-0">
+						<div class="form-check form-switch m-0">
+							<input class="form-check-input"
+							       type="checkbox"
+							       role="switch"
+							       th:checked="${voucher.active}"
+							       th:aria-label="${(voucher.active ? 'Tắt voucher ' : 'Bật voucher ') + voucher.code}"
+							       onchange="this.form.submit()">
+						</div>
 					</form>
 				</td>
 
 				<td class="text-end text-nowrap">
-					<a class="link-success text-decoration-none fw-medium"
+					<a class="text-decoration-none fw-medium"
+					   style="color: var(--bonsai-primary);"
 					   th:href="@{/vouchers/{id}/edit(id=${voucher.id})}">Chỉnh sửa</a>
 				</td>
 			</tr>
