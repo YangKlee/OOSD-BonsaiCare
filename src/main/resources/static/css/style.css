@@ -1,138 +1,359 @@
+/*
+ * BonsaiCare: Ghi đè tối thiểu trên Bootstrap 5 theo bộ thiết kế docs/design/ và SDD §5.2
+ * Bảng màu: nền trắng #FFFFFF, màu nhấn #64B37C, nền trạng thái #DCEFC4, nút chính #457A4C
+ */
+
 :root {
-	--primary: #2e6b3e;
-	--primary-dark: #235330;
-	--bg: #f6f8f5;
-	--surface: #ffffff;
-	--text: #1f2933;
-	--muted: #52606d;
-	--border: #dce3db;
+	--bonsai-accent: #64b37c;
+	--bonsai-status-bg: #dcefc4;
+	--bonsai-primary: #457a4c;
+	--bonsai-primary-hover: #38653e;
+	--bonsai-primary-active: #2d5333;
+	--bonsai-ink: #1e3323;
+	--bonsai-text: #2e3d31;
+	--bonsai-muted: #667569;
+	--bonsai-border: #e6ece6;
+	--bonsai-surface-hover: #f7faf6;
+
+	--bs-font-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--bs-body-bg: #ffffff;
+	--bs-body-color: var(--bonsai-text);
+	--bs-primary: var(--bonsai-primary);
+	--bs-primary-rgb: 69, 122, 76;
+	--bs-link-color: var(--bonsai-primary);
+	--bs-link-hover-color: var(--bonsai-primary-hover);
+	--bs-border-color: var(--bonsai-border);
 }
 
-* {
-	box-sizing: border-box;
+html,
+body {
+	min-height: 100vh;
+	overflow-x: clip;
 }
 
 body {
-	margin: 0;
-	font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	background-color: var(--bg);
-	color: var(--text);
-	min-height: 100vh;
 	display: flex;
 	flex-direction: column;
+	background-color: #ffffff;
+	color: var(--bonsai-text);
+	font-family: var(--bs-font-sans-serif);
+	-webkit-font-smoothing: antialiased;
 }
 
-.container {
-	width: 100%;
-	max-width: 1080px;
-	margin: 0 auto;
-	padding: 0 1rem;
+.bonsai-container {
+	max-width: 1140px;
 }
 
-.site-header {
-	background-color: var(--primary);
-	color: #ffffff;
-	padding: 0.9rem 0;
-}
-
-.header-inner {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.brand {
-	color: #ffffff;
-	font-weight: 700;
-	font-size: 1.2rem;
-	text-decoration: none;
-}
-
-.nav-links {
-	display: flex;
-	align-items: center;
-	gap: 1rem;
-}
-
-.nav-links a,
-.link-button {
-	color: #ffffff;
-	text-decoration: none;
-	background: none;
-	border: none;
-	font: inherit;
-	cursor: pointer;
-}
-
-.inline-form {
-	display: inline;
-	margin: 0;
-}
-
-.main-content {
-	flex: 1;
-	padding: 2rem 1rem;
-}
-
-.card {
-	background-color: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	padding: 1.5rem;
-}
-
-.auth-card {
-	max-width: 420px;
-	margin: 2rem auto;
-}
-
-.form-stack {
-	display: flex;
-	flex-direction: column;
-	gap: 1rem;
-}
-
-.form-stack label {
-	display: flex;
-	flex-direction: column;
-	gap: 0.35rem;
+/* Nút và input chuẩn màu #457A4C */
+.btn-primary {
+	--bs-btn-bg: var(--bonsai-primary);
+	--bs-btn-border-color: var(--bonsai-primary);
+	--bs-btn-hover-bg: var(--bonsai-primary-hover);
+	--bs-btn-hover-border-color: var(--bonsai-primary-hover);
+	--bs-btn-active-bg: var(--bonsai-primary-active);
+	--bs-btn-active-border-color: var(--bonsai-primary-active);
+	--bs-btn-disabled-bg: var(--bonsai-accent);
+	--bs-btn-disabled-border-color: var(--bonsai-accent);
+	--bs-btn-focus-shadow-rgb: 100, 179, 124;
 	font-weight: 500;
 }
 
-.form-stack input {
-	padding: 0.6rem 0.75rem;
-	border: 1px solid var(--border);
-	border-radius: 6px;
-	font: inherit;
+.btn-outline-secondary-bonsai {
+	color: var(--bonsai-ink);
+	background-color: #ffffff;
+	border: 1px solid #cfd9d0;
+	font-weight: 500;
 }
 
-.btn-primary {
-	background-color: var(--primary);
-	color: #ffffff;
-	border: none;
-	border-radius: 6px;
-	padding: 0.65rem 1rem;
-	font: inherit;
+.btn-outline-secondary-bonsai:hover,
+.btn-outline-secondary-bonsai:focus {
+	color: var(--bonsai-primary);
+	background-color: var(--bonsai-surface-hover);
+	border-color: var(--bonsai-primary);
+}
+
+.form-control:focus,
+.form-select:focus {
+	border-color: var(--bonsai-accent);
+	box-shadow: 0 0 0 0.2rem rgba(100, 179, 124, 0.2);
+}
+
+/* Header trắng tối giản theo thiết kế gốc */
+.bonsai-navbar {
+	background-color: #ffffff;
+	border-bottom: 1px solid var(--bonsai-border);
+	padding-block: 0.75rem;
+}
+
+.bonsai-navbar .navbar-brand {
+	color: var(--bonsai-ink);
+	font-weight: 700;
+	font-size: 1.2rem;
+	letter-spacing: -0.02em;
+}
+
+.bonsai-navbar .navbar-brand:hover,
+.bonsai-navbar .navbar-brand:focus {
+	color: var(--bonsai-primary);
+}
+
+.bonsai-navbar .nav-link {
+	color: var(--bonsai-text);
+	font-weight: 500;
+	font-size: 0.94rem;
+	padding: 0.4rem 0.75rem;
+	border-radius: 0.375rem;
+	transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.bonsai-navbar .nav-link:hover,
+.bonsai-navbar .nav-link:focus {
+	color: var(--bonsai-primary);
+	background-color: var(--bonsai-surface-hover);
+}
+
+.bonsai-navbar .nav-link.active {
+	color: var(--bonsai-primary);
 	font-weight: 600;
-	cursor: pointer;
 }
 
-.btn-primary:hover {
-	background-color: var(--primary-dark);
+.bonsai-cart-link {
+	color: var(--bonsai-primary);
+	font-weight: 500;
+	font-size: 0.94rem;
+	text-decoration: none;
+	padding: 0.35rem 0.5rem;
+	border-radius: 0.375rem;
+	transition: background-color 0.15s ease;
 }
 
-.alert-error {
-	color: #b91c1c;
+.bonsai-cart-link:hover,
+.bonsai-cart-link:focus {
+	color: var(--bonsai-primary-hover);
+	background-color: var(--bonsai-surface-hover);
 }
 
-.alert-info {
-	color: var(--primary);
+.bonsai-cart-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.5rem;
+	height: 1.5rem;
+	padding-inline: 0.4rem;
+	border-radius: 999px;
+	background-color: var(--bonsai-status-bg);
+	color: var(--bonsai-ink);
+	font-size: 0.8rem;
+	font-weight: 600;
+	line-height: 1;
 }
 
-.site-footer {
-	border-top: 1px solid var(--border);
-	background-color: var(--surface);
-	color: var(--muted);
-	font-size: 0.9rem;
-	padding: 1rem 0;
+.bonsai-nav-divider {
+	width: 1px;
+	height: 1.75rem;
+	background-color: var(--bonsai-border);
+}
+
+.bonsai-user-name {
+	color: var(--bonsai-ink);
+	font-size: 0.88rem;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.bonsai-user-role {
+	color: var(--bonsai-muted);
+	font-size: 0.78rem;
+	line-height: 1.25;
+}
+
+.bonsai-logout-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.125rem;
+	height: 2.125rem;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 0.375rem;
+	background: transparent;
+	color: var(--bonsai-muted);
+	transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.bonsai-logout-btn:hover,
+.bonsai-logout-btn:focus {
+	color: var(--bonsai-ink);
+	background-color: var(--bonsai-surface-hover);
+	border-color: var(--bonsai-border);
+}
+
+/* Nội dung chính */
+.bonsai-main {
+	flex: 1 0 auto;
+	padding-block: 2.5rem 3rem;
+}
+
+.bonsai-hero-title {
+	color: var(--bonsai-ink);
+	font-size: clamp(2rem, 3.6vw, 2.85rem);
+	font-weight: 700;
+	line-height: 1.18;
+	letter-spacing: -0.025em;
+}
+
+.bonsai-hero-accent {
+	color: var(--bonsai-primary);
+}
+
+.bonsai-hero-lead {
+	color: var(--bonsai-muted);
+	font-size: 1.05rem;
+	line-height: 1.6;
+	max-width: 30rem;
+}
+
+.bonsai-page-title {
+	color: var(--bonsai-ink);
+	font-size: clamp(1.5rem, 2.5vw, 1.85rem);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.bonsai-page-subtitle {
+	color: var(--bonsai-muted);
+	font-size: 0.95rem;
+}
+
+/* Dải 4 nhóm hàng trang chủ ẩn danh */
+.bonsai-category-strip {
+	border-top: 1px solid var(--bonsai-border);
+	margin-top: 3rem;
+	padding-top: 2rem;
+}
+
+.bonsai-category-item {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	padding-block: 0.5rem;
+	color: var(--bonsai-ink);
+	font-weight: 500;
+}
+
+@media (min-width: 768px) {
+	.bonsai-category-col + .bonsai-category-col {
+		border-left: 1px solid var(--bonsai-border);
+	}
+}
+
+/* Danh sách lối tắt nghiệp vụ tối giản (khớp frame 06.01) */
+.bonsai-action-list {
+	border-top: 1px solid var(--bonsai-border);
+}
+
+.bonsai-action-row {
+	display: flex;
+	align-items: center;
+	gap: 1.1rem;
+	padding: 1.15rem 0.5rem;
+	border-bottom: 1px solid var(--bonsai-border);
+	text-decoration: none;
+	color: inherit;
+	transition: background-color 0.15s ease, padding-left 0.15s ease;
+}
+
+.bonsai-action-row:hover,
+.bonsai-action-row:focus {
+	background-color: var(--bonsai-surface-hover);
+	padding-left: 0.85rem;
+}
+
+.bonsai-action-icon {
+	flex-shrink: 0;
+	color: var(--bonsai-primary);
+}
+
+.bonsai-action-title {
+	color: var(--bonsai-ink);
+	font-size: 1rem;
+	font-weight: 600;
+	margin-bottom: 0.15rem;
+}
+
+.bonsai-action-desc {
+	color: var(--bonsai-muted);
+	font-size: 0.88rem;
+	margin-bottom: 0;
+}
+
+.bonsai-action-chevron {
+	margin-left: auto;
+	color: var(--bonsai-primary);
+	flex-shrink: 0;
+}
+
+/* Minh họa cây bonsai */
+.bonsai-illustration {
+	width: 100%;
+	max-width: 420px;
+	height: auto;
+}
+
+/* Form đăng nhập / đăng ký */
+.bonsai-auth-card {
+	max-width: 420px;
+	margin: 1.5rem auto;
+	border: 1px solid var(--bonsai-border);
+	border-radius: 0.625rem;
+	background-color: #ffffff;
+}
+
+/* Thông báo flash */
+.bonsai-alert-success {
+	background-color: var(--bonsai-status-bg);
+	border-color: var(--bonsai-accent);
+	color: var(--bonsai-ink);
+}
+
+/* Bảng dữ liệu chuẩn responsive từ 768 px */
+.table > :not(caption) > * > th {
+	background-color: var(--bonsai-surface-hover);
+	color: var(--bonsai-ink);
+	font-weight: 600;
+}
+
+/* Chân trang tối giản */
+.bonsai-footer {
+	flex-shrink: 0;
+	background-color: #ffffff;
+	border-top: 1px solid var(--bonsai-border);
+	font-size: 0.85rem;
+}
+
+.bonsai-footer-brand {
+	color: var(--bonsai-primary);
+	font-weight: 600;
+}
+
+.bonsai-footer-note {
+	color: var(--bonsai-muted);
+}
+
+@media (max-width: 991.98px) {
+	.bonsai-navbar .navbar-nav {
+		padding-top: 0.75rem;
+		gap: 0.25rem;
+	}
+
+	.bonsai-user-actions {
+		padding-top: 0.75rem;
+		margin-top: 0.75rem;
+		border-top: 1px solid var(--bonsai-border);
+	}
+
+	.bonsai-nav-divider {
+		display: none;
+	}
 }
