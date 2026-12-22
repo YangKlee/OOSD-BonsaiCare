@@ -66,7 +66,7 @@ public class ProductCreateRequest {
 	}
 
 	public void setProductCode(String productCode) {
-		this.productCode = productCode == null ? null : productCode.trim();
+		this.productCode = normalizeBlankToNull(productCode);
 	}
 
 	public String getName() {
@@ -74,7 +74,7 @@ public class ProductCreateRequest {
 	}
 
 	public void setName(String name) {
-		this.name = name == null ? null : name.trim();
+		this.name = normalizeBlankToNull(name);
 	}
 
 	public Long getPrice() {
@@ -106,7 +106,7 @@ public class ProductCreateRequest {
 	}
 
 	public void setPackagingSpec(String packagingSpec) {
-		this.packagingSpec = packagingSpec == null ? null : packagingSpec.trim();
+		this.packagingSpec = normalizeBlankToNull(packagingSpec);
 	}
 
 	public Set<PlantType> getSuitablePlantTypes() {
@@ -142,12 +142,15 @@ public class ProductCreateRequest {
 	}
 
 	public void setDescription(String description) {
-		if (description == null) {
-			this.description = null;
-			return;
+		this.description = normalizeBlankToNull(description);
+	}
+
+	private static String normalizeBlankToNull(String value) {
+		if (value == null) {
+			return null;
 		}
-		String trimmed = description.trim();
-		this.description = trimmed.isEmpty() ? null : trimmed;
+		String trimmed = value.trim();
+		return trimmed.isEmpty() ? null : trimmed;
 	}
 
 }
