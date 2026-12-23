@@ -1,7 +1,7 @@
 <!-- Tự sinh bởi docs/index/docs-index.mjs — không sửa tay. Chạy `node docs/index/docs-index.mjs build` sau khi cập nhật tài liệu. -->
 # Mục lục trung tâm tài liệu `OOSD-BonsaiCare` (`INDEX.md`)
 
-Kho tài liệu gốc: **19 tệp** (998.5 KB, ~319.5k tok) + 14 `.puml` + 31 thư mục UI (109 PNG).
+Kho tài liệu gốc: **19 tệp** (998.4 KB, ~319.5k tok) + 14 `.puml` + 31 thư mục UI (109 PNG).
 Bộ 5 shard Markdown trong `docs/index/`: **59.3 KB (~19.0k tok)** — chỉ đọc đúng 1 shard hoặc chạy `lookup` rồi `read_file` theo khoảng dòng.
 
 ## 1. Quy trình tra cứu 3 bước
@@ -32,7 +32,7 @@ Bộ 5 shard Markdown trong `docs/index/`: **59.3 KB (~19.0k tok)** — chỉ đ
 | **5. Cart & Checkout** | [SDD §5.1:L732-744](../../docs/SDD_BonsaiCare.md#L732) · [SDD §3.3:L448-465](../../docs/SDD_BonsaiCare.md#L448) | [T02 §5.1:L409-422](../../docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md#L409) · [T05 §3:L96-292](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L96) |
 | **6. Simulated Payments (`D15`/`D17`)** | [SDD §4.2.4:L548-580](../../docs/SDD_BonsaiCare.md#L548) | [T02 §4.5:L394-406](../../docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md#L394) · [T05 §6.1:L668-691](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L668) |
 | **7. Order History (`FR-12`/`A-07`)** | [SDD §5.1:L757-763](../../docs/SDD_BonsaiCare.md#L757) · [SDD §4.4:L660-689](../../docs/SDD_BonsaiCare.md#L660) | [T03 §3.3:L172-219](../../docs/requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md#L172) · [T06 §4:L458-566](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L458) |
-| **8. Kiến trúc, DB, Error & UI** | [SDD §2.4:L168-222](../../docs/SDD_BonsaiCare.md#L168) · [DDL:L1-331](../../database.sql#L1) · [SDD §5.2:L774-812](../../docs/SDD_BonsaiCare.md#L774) · [SDD §6.3:L833-865](../../docs/SDD_BonsaiCare.md#L833) | [T06 §6:L577-642](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L577) · [T07 §5:L1092-1148](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L1092) |
+| **8. Kiến trúc, DB, Error & UI** | [SDD §2.4:L168-222](../../docs/SDD_BonsaiCare.md#L168) · [DDL:L1-329](../../database.sql#L1) · [SDD §5.2:L774-812](../../docs/SDD_BonsaiCare.md#L774) · [SDD §6.3:L833-865](../../docs/SDD_BonsaiCare.md#L833) | [T06 §6:L577-642](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L577) · [T07 §5:L1092-1148](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L1092) |
 | **9. `D1–D17`, `TC-*`, Bảo vệ & UML** | [SDD §7.1:L870-897](../../docs/SDD_BonsaiCare.md#L870) · [SDD §7.2:L898-912](../../docs/SDD_BonsaiCare.md#L898) | [T08 §2.3:L54-110](../../docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md#L54) · [T08 §3:L117-144](../../docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md#L117) · [T08 export:L170-229](../../docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md#L170) · [T08 §5:L230-251](../../docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md#L230) |
 
 ## 4. Danh mục các shard trong `docs/index/`

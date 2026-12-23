@@ -14,12 +14,12 @@
 | 5 | `PRODUCT_CARE_PURPOSE` | [DDL:L118-135](../../database.sql#L118) | [SDD:L315-321](../../docs/SDD_BonsaiCare.md#L315) |
 | 6 | `UNIQUE_INVENTORY_ITEM` | [DDL:L138-150](../../database.sql#L138) | [SDD:L322-329](../../docs/SDD_BonsaiCare.md#L322) |
 | 7 | `STOCK_RECEIPT` | [DDL:L153-175](../../database.sql#L153) | [SDD:L330-345](../../docs/SDD_BonsaiCare.md#L330) |
-| 8 | `ORDERS` | [DDL:L178-222](../../database.sql#L178) | [SDD:L346-369](../../docs/SDD_BonsaiCare.md#L346) |
-| 9 | `ORDER_LINE` | [DDL:L225-240](../../database.sql#L225) | [SDD:L370-380](../../docs/SDD_BonsaiCare.md#L370) |
-| 10 | `ORDER_ITEM_SNAPSHOT` | [DDL:L243-262](../../database.sql#L243) | [SDD:L381-394](../../docs/SDD_BonsaiCare.md#L381) |
-| 11 | `CHARGE_LINE` | [DDL:L265-276](../../database.sql#L265) | [SDD:L395-403](../../docs/SDD_BonsaiCare.md#L395) |
-| 12 | `VOUCHER` | [DDL:L279-304](../../database.sql#L279) | [SDD:L404-418](../../docs/SDD_BonsaiCare.md#L404) |
-| 13 | `ORDER_THRESHOLD_POLICY` | [DDL:L307-320](../../database.sql#L307) | [SDD:L419-429](../../docs/SDD_BonsaiCare.md#L419) |
+| 8 | `ORDERS` | [DDL:L178-220](../../database.sql#L178) | [SDD:L346-369](../../docs/SDD_BonsaiCare.md#L346) |
+| 9 | `ORDER_LINE` | [DDL:L223-238](../../database.sql#L223) | [SDD:L370-380](../../docs/SDD_BonsaiCare.md#L370) |
+| 10 | `ORDER_ITEM_SNAPSHOT` | [DDL:L241-260](../../database.sql#L241) | [SDD:L381-394](../../docs/SDD_BonsaiCare.md#L381) |
+| 11 | `CHARGE_LINE` | [DDL:L263-274](../../database.sql#L263) | [SDD:L395-403](../../docs/SDD_BonsaiCare.md#L395) |
+| 12 | `VOUCHER` | [DDL:L277-302](../../database.sql#L277) | [SDD:L404-418](../../docs/SDD_BonsaiCare.md#L404) |
+| 13 | `ORDER_THRESHOLD_POLICY` | [DDL:L305-318](../../database.sql#L305) | [SDD:L419-429](../../docs/SDD_BonsaiCare.md#L419) |
 
 ## 2. 06 Controller & Tuyến HTTP MVC (`SDD §5.1`)
 

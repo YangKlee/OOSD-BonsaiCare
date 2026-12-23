@@ -2,9 +2,9 @@
   "generatedBy": "docs/index/docs-index.mjs",
   "totals": {
     "docCount": 19,
-    "docBytes": 1022513,
-    "docLines": 8622,
-    "docTokens": 319543,
+    "docBytes": 1022367,
+    "docLines": 8620,
+    "docTokens": 319498,
     "pumlCount": 14,
     "pumlBytes": 50103,
     "umlInlineCount": 16,
@@ -32,9 +32,9 @@
       "rel": "database.sql",
       "role": "DDL",
       "priority": 3,
-      "bytes": 16457,
-      "lineCount": 331,
-      "tokens": 5143
+      "bytes": 16311,
+      "lineCount": 329,
+      "tokens": 5098
     },
     {
       "rel": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
@@ -1583,7 +1583,7 @@
       "anchor": "",
       "startLine": 56,
       "endLine": 66,
-      "tokens": 170
+      "tokens": 166
     },
     {
       "file": "database.sql",
@@ -1648,8 +1648,8 @@
       "title": "8. ORDERS (BonsaiOrder extends Salespoint Order)",
       "anchor": "",
       "startLine": 178,
-      "endLine": 222,
-      "tokens": 713
+      "endLine": 220,
+      "tokens": 671
     },
     {
       "file": "database.sql",
@@ -1658,8 +1658,8 @@
       "level": 2,
       "title": "9. ORDER_LINE (Salespoint OrderLine)",
       "anchor": "",
-      "startLine": 225,
-      "endLine": 240,
+      "startLine": 223,
+      "endLine": 238,
       "tokens": 227
     },
     {
@@ -1669,8 +1669,8 @@
       "level": 2,
       "title": "10. ORDER_ITEM_SNAPSHOT (@ElementCollection / @Embeddable)",
       "anchor": "",
-      "startLine": 243,
-      "endLine": 262,
+      "startLine": 241,
+      "endLine": 260,
       "tokens": 352
     },
     {
@@ -1680,8 +1680,8 @@
       "level": 2,
       "title": "11. CHARGE_LINE (Salespoint ChargeLine - luu gia tri AM cho khoan giam gia)",
       "anchor": "",
-      "startLine": 265,
-      "endLine": 276,
+      "startLine": 263,
+      "endLine": 274,
       "tokens": 181
     },
     {
@@ -1691,8 +1691,8 @@
       "level": 2,
       "title": "12. VOUCHER",
       "anchor": "",
-      "startLine": 279,
-      "endLine": 304,
+      "startLine": 277,
+      "endLine": 302,
       "tokens": 433
     },
     {
@@ -1702,8 +1702,8 @@
       "level": 2,
       "title": "13. ORDER_THRESHOLD_POLICY (Singleton Row - D8)",
       "anchor": "",
-      "startLine": 307,
-      "endLine": 320,
+      "startLine": 305,
+      "endLine": 318,
       "tokens": 262
     },
     {
@@ -9114,8 +9114,8 @@
       "file": "database.sql",
       "startLine": 56,
       "endLine": 66,
-      "bytes": 543,
-      "tokens": 170,
+      "bytes": 531,
+      "tokens": 166,
       "sddStartLine": 286,
       "sddEndLine": 292
     },
@@ -9185,9 +9185,9 @@
       "desc": "BonsaiOrder extends Salespoint Order",
       "file": "database.sql",
       "startLine": 178,
-      "endLine": 222,
-      "bytes": 2279,
-      "tokens": 713,
+      "endLine": 220,
+      "bytes": 2145,
+      "tokens": 671,
       "sddStartLine": 346,
       "sddEndLine": 369
     },
@@ -9196,8 +9196,8 @@
       "name": "ORDER_LINE",
       "desc": "Salespoint OrderLine",
       "file": "database.sql",
-      "startLine": 225,
-      "endLine": 240,
+      "startLine": 223,
+      "endLine": 238,
       "bytes": 726,
       "tokens": 227,
       "sddStartLine": 370,
@@ -9208,8 +9208,8 @@
       "name": "ORDER_ITEM_SNAPSHOT",
       "desc": "@ElementCollection / @Embeddable",
       "file": "database.sql",
-      "startLine": 243,
-      "endLine": 262,
+      "startLine": 241,
+      "endLine": 260,
       "bytes": 1124,
       "tokens": 352,
       "sddStartLine": 381,
@@ -9220,8 +9220,8 @@
       "name": "CHARGE_LINE",
       "desc": "Salespoint ChargeLine - luu gia tri AM cho khoan giam gia",
       "file": "database.sql",
-      "startLine": 265,
-      "endLine": 276,
+      "startLine": 263,
+      "endLine": 274,
       "bytes": 578,
       "tokens": 181,
       "sddStartLine": 395,
@@ -9232,8 +9232,8 @@
       "name": "VOUCHER",
       "desc": "",
       "file": "database.sql",
-      "startLine": 279,
-      "endLine": 304,
+      "startLine": 277,
+      "endLine": 302,
       "bytes": 1385,
       "tokens": 433,
       "sddStartLine": 404,
@@ -9244,8 +9244,8 @@
       "name": "ORDER_THRESHOLD_POLICY",
       "desc": "Singleton Row - D8",
       "file": "database.sql",
-      "startLine": 307,
-      "endLine": 320,
+      "startLine": 305,
+      "endLine": 318,
       "bytes": 837,
       "tokens": 262,
       "sddStartLine": 419,
