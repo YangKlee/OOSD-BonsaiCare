@@ -76,6 +76,10 @@ public record ProductDetailView(
 				product.isSellableOn(today));
 	}
 
+	public boolean canAddToCart() {
+		return sellable && stockQuantity > 0;
+	}
+
 	/**
 	 * Chuỗi hiển thị tiếng Việt của danh sách loại cây phù hợp.
 	 */
