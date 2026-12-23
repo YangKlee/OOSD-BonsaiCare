@@ -130,29 +130,29 @@ Khóa tệp: `SDD` `docs/SDD_BonsaiCare.md` · `SRS` `docs/SRS_BonsaiCare.md` ·
 | `D16` | Khách hàng tự đăng ký tài khoản (CUSTOM… | `T08:L91-100` |
 | `D17` | Khôi phục quyền bán tại quầy cho STAFF,… | `T08:L101-110` |
 | `D18` | Bán tại quầy với hai vai trò nội bộ (23… | `T08:L111-120` |
-| `ADR-01` | Modular Monolith Spring Boot MVC + Tái… | `SDD:L892` |
-| `ADR-02` | Tách quyền quản lý và bán hàng | `SDD:L893` |
-| `ADR-03` | Quản trị tài khoản nội bộ qua DataIniti… | `SDD:L894` |
-| `ADR-04` | Xóa mềm INACTIVE, Hạn dùng theo nhóm &… | `SDD:L895` |
-| `ADR-05` | Khuyến mãi EX-05 bằng Decorator + Templ… | `SDD:L896` |
-| `ADR-06` | Ba phương thức thanh toán theo Strategy | `SDD:L897` |
-| `ADR-07` | Single Transaction, PESSIMISTIC_WRITE c… | `SDD:L898` |
-| `ADR-08` | Bản chụp bất biến (OrderItemSnapshot, C… | `SDD:L899` |
-| `ADR-09` | H2 File / MySQL 8+, tắt open-in-view, U… | `SDD:L900` |
+| `ADR-01` | Modular Monolith Spring Boot MVC + Tái… | `SDD:L891` |
+| `ADR-02` | Tách quyền quản lý và bán hàng | `SDD:L892` |
+| `ADR-03` | Quản trị tài khoản nội bộ qua DataIniti… | `SDD:L893` |
+| `ADR-04` | Xóa mềm INACTIVE, Hạn dùng theo nhóm &… | `SDD:L894` |
+| `ADR-05` | Khuyến mãi EX-05 bằng Decorator + Templ… | `SDD:L895` |
+| `ADR-06` | Ba phương thức thanh toán theo Strategy | `SDD:L896` |
+| `ADR-07` | Single Transaction, PESSIMISTIC_WRITE c… | `SDD:L897` |
+| `ADR-08` | Bản chụp bất biến (OrderItemSnapshot, C… | `SDD:L898` |
+| `ADR-09` | H2 File / MySQL 8+, tắt open-in-view, U… | `SDD:L899` |
 
 ## 7. Khoảng cách mã nguồn (`GAP-01`–`GAP-09`)
 
 | Mã | Mục tiêu cài đặt | SDD |
 | :--- | :--- | :--- |
-| `GAP-01` | Yêu cầu STAFF tại /catalog/, /cart/, PO… | `SDD:L876` |
-| `GAP-02` | Duy trì @PreAuthorize ở các phương thức… | `SDD:L877` |
-| `GAP-03` | Lọc đơn theo tài khoản đối với STAFF th… | `SDD:L878` |
-| `GAP-04` | Giới hạn /h2-console/ chỉ khi profile d… | `SDD:L879` |
-| `GAP-05` | Điều hướng theo vai trò sau đăng nhập,… | `SDD:L880` |
-| `GAP-06` | Đặt server.servlet.session.timeout: 30m… | `SDD:L881` |
-| `GAP-07` | Ánh xạ dữ liệu sai sang 400, đổi giá ho… | `SDD:L882` |
-| `GAP-08` | Đồng bộ menu với quyền truy cập danh mụ… | `SDD:L883` |
-| `GAP-09` | Duy trì ánh xạ DTO trong giao dịch và k… | `SDD:L884` |
+| `GAP-01` | Yêu cầu STAFF tại /catalog/, /cart/, PO… | `SDD:L875` |
+| `GAP-02` | Duy trì @PreAuthorize ở các phương thức… | `SDD:L876` |
+| `GAP-03` | Lọc đơn theo tài khoản đối với STAFF th… | `SDD:L877` |
+| `GAP-04` | Giới hạn /h2-console/ chỉ khi profile d… | `SDD:L878` |
+| `GAP-05` | Điều hướng theo vai trò sau đăng nhập,… | `SDD:L879` |
+| `GAP-06` | Đặt server.servlet.session.timeout: 30m… | `SDD:L880` |
+| `GAP-07` | Ánh xạ dữ liệu sai sang 400, đổi giá ho… | `SDD:L881` |
+| `GAP-08` | Đồng bộ menu với quyền truy cập danh mụ… | `SDD:L882` |
+| `GAP-09` | Duy trì ánh xạ DTO trong giao dịch và k… | `SDD:L883` |
 
 ## 8. Nhóm kiểm thử dự kiến (`TC-*`, tổng 73 ca)
 

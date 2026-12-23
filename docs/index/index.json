@@ -2,23 +2,23 @@
   "generatedBy": "docs/index/docs-index.mjs",
   "totals": {
     "docCount": 19,
-    "docBytes": 928397,
-    "docLines": 8302,
-    "docTokens": 290132,
+    "docBytes": 929343,
+    "docLines": 8306,
+    "docTokens": 290428,
     "pumlCount": 14,
     "pumlBytes": 49169,
     "umlInlineCount": 15,
-    "designDirCount": 31,
-    "designPngCount": 109
+    "designDirCount": 25,
+    "designPngCount": 75
   },
   "files": [
     {
       "rel": "docs/SDD_BonsaiCare.md",
       "role": "SDD",
       "priority": 1,
-      "bytes": 122049,
-      "lineCount": 900,
-      "tokens": 38141
+      "bytes": 122173,
+      "lineCount": 899,
+      "tokens": 38180
     },
     {
       "rel": "docs/SRS_BonsaiCare.md",
@@ -160,9 +160,9 @@
       "rel": "docs/design/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 3664,
-      "lineCount": 33,
-      "tokens": 1145
+      "bytes": 4486,
+      "lineCount": 38,
+      "tokens": 1402
     }
   ],
   "sections": [
@@ -174,8 +174,8 @@
       "title": "BonsaiCare — Tài liệu Thiết kế Phần mềm (SDD)",
       "anchor": "",
       "startLine": 1,
-      "endLine": 900,
-      "tokens": 38141
+      "endLine": 899,
+      "tokens": 38180
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -768,8 +768,8 @@
       "title": "5. Thiết kế Giao tiếp & Giao diện (Interface & API Design)",
       "anchor": "5-interface-api",
       "startLine": 680,
-      "endLine": 802,
-      "tokens": 4788
+      "endLine": 801,
+      "tokens": 4827
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -867,8 +867,8 @@
       "title": "5.2. Tham chiếu UI/UX & Thiết kế Slot/Hook Giao diện Thymeleaf (UI/UX Reference & View Slots)",
       "anchor": "",
       "startLine": 763,
-      "endLine": 802,
-      "tokens": 1567
+      "endLine": 801,
+      "tokens": 1606
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -878,8 +878,8 @@
       "title": "Ánh xạ giao diện nội bộ sang template Thymeleaf",
       "anchor": "",
       "startLine": 771,
-      "endLine": 787,
-      "tokens": 726
+      "endLine": 786,
+      "tokens": 765
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -888,8 +888,8 @@
       "level": 4,
       "title": "Thiết kế Slot & Hook tầng View Thymeleaf",
       "anchor": "",
-      "startLine": 788,
-      "endLine": 802,
+      "startLine": 787,
+      "endLine": 801,
       "tokens": 548
     },
     {
@@ -899,8 +899,8 @@
       "level": 2,
       "title": "6. Yếu tố Phi chức năng & Dùng chung (Non-Functional & Cross-Cutting Concerns)",
       "anchor": "6-nfr-cross-cutting",
-      "startLine": 803,
-      "endLine": 853,
+      "startLine": 802,
+      "endLine": 852,
       "tokens": 2365
     },
     {
@@ -910,8 +910,8 @@
       "level": 3,
       "title": "6.1. Bảo mật (Security — NFR-02, NFR-03, BR-09)",
       "anchor": "",
-      "startLine": 805,
-      "endLine": 815,
+      "startLine": 804,
+      "endLine": 814,
       "tokens": 680
     },
     {
@@ -921,8 +921,8 @@
       "level": 3,
       "title": "6.2. Hiệu năng, Đồng thời & Khả năng mở rộng (Performance, Concurrency & Scalability)",
       "anchor": "",
-      "startLine": 816,
-      "endLine": 822,
+      "startLine": 815,
+      "endLine": 821,
       "tokens": 458
     },
     {
@@ -932,8 +932,8 @@
       "level": 3,
       "title": "6.3. Xử lý Lỗi & Ghi Log (Error Handling & Logging)",
       "anchor": "",
-      "startLine": 823,
-      "endLine": 853,
+      "startLine": 822,
+      "endLine": 852,
       "tokens": 1199
     },
     {
@@ -943,8 +943,8 @@
       "level": 4,
       "title": "A. Cây ngoại lệ BusinessRuleException & Quy chuẩn mã lỗi HTTP",
       "anchor": "",
-      "startLine": 825,
-      "endLine": 840,
+      "startLine": 824,
+      "endLine": 839,
       "tokens": 850
     },
     {
@@ -954,8 +954,8 @@
       "level": 4,
       "title": "B. Quy chuẩn ghi Log (SLF4J / Logback)",
       "anchor": "",
-      "startLine": 841,
-      "endLine": 853,
+      "startLine": 840,
+      "endLine": 852,
       "tokens": 330
     },
     {
@@ -965,8 +965,8 @@
       "level": 2,
       "title": "7. Quyết định Thiết kế & Ràng buộc (Design Decisions & Constraints)",
       "anchor": "7-decisions-constraints",
-      "startLine": 854,
-      "endLine": 900,
+      "startLine": 853,
+      "endLine": 899,
       "tokens": 2933
     },
     {
@@ -976,8 +976,8 @@
       "level": 3,
       "title": "7.1. Ràng buộc hệ thống & Khoảng cách Hiện trạng (Baseline → Target)",
       "anchor": "71-constraints",
-      "startLine": 858,
-      "endLine": 885,
+      "startLine": 857,
+      "endLine": 884,
       "tokens": 1345
     },
     {
@@ -987,8 +987,8 @@
       "level": 4,
       "title": "A. Ràng buộc kỹ thuật và nghiệp vụ chính",
       "anchor": "",
-      "startLine": 860,
-      "endLine": 869,
+      "startLine": 859,
+      "endLine": 868,
       "tokens": 384
     },
     {
@@ -998,8 +998,8 @@
       "level": 4,
       "title": "B. Bảng khoảng cách so với khung mã nguồn src/ hiện có (GAP-01..GAP-09, đối chiếu T03/T06)",
       "anchor": "",
-      "startLine": 870,
-      "endLine": 885,
+      "startLine": 869,
+      "endLine": 884,
       "tokens": 933
     },
     {
@@ -1009,8 +1009,8 @@
       "level": 3,
       "title": "7.2. Hồ sơ Quyết định Kiến trúc — ADR (Architecture Decision Records)",
       "anchor": "",
-      "startLine": 886,
-      "endLine": 900,
+      "startLine": 885,
+      "endLine": 899,
       "tokens": 1552
     },
     {
@@ -5322,8 +5322,8 @@
       "title": "BonsaiCare trên desktop",
       "anchor": "",
       "startLine": 1,
-      "endLine": 33,
-      "tokens": 1145
+      "endLine": 38,
+      "tokens": 1402
     },
     {
       "file": "docs/design/README.md",
@@ -5333,8 +5333,19 @@
       "title": "Xem thiết kế",
       "anchor": "",
       "startLine": 9,
-      "endLine": 26,
-      "tokens": 597
+      "endLine": 24,
+      "tokens": 543
+    },
+    {
+      "file": "docs/design/README.md",
+      "role": "NAV",
+      "priority": 10,
+      "level": 2,
+      "title": "Đồng bộ lại BonsaiCare.fig và PNG trên Figma Desktop",
+      "anchor": "",
+      "startLine": 25,
+      "endLine": 31,
+      "tokens": 247
     },
     {
       "file": "docs/design/README.md",
@@ -5343,8 +5354,8 @@
       "level": 2,
       "title": "Quy ước",
       "anchor": "",
-      "startLine": 27,
-      "endLine": 33,
+      "startLine": 32,
+      "endLine": 38,
       "tokens": 298
     }
   ],
@@ -7577,8 +7588,8 @@
       "summary": "Yêu cầu STAFF tại /catalog/, /cart/, POST /sales/checkout. Cho phép…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 876,
-        "endLine": 876
+        "startLine": 875,
+        "endLine": 875
       },
       "detail": []
     },
@@ -7588,8 +7599,8 @@
       "summary": "Duy trì @PreAuthorize ở các phương thức trọng yếu, bổ sung khi triể…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 877,
-        "endLine": 877
+        "startLine": 876,
+        "endLine": 876
       },
       "detail": []
     },
@@ -7599,8 +7610,8 @@
       "summary": "Lọc đơn theo tài khoản đối với STAFF thuần trước khi phân trang. Ch…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 878,
-        "endLine": 878
+        "startLine": 877,
+        "endLine": 877
       },
       "detail": []
     },
@@ -7610,8 +7621,8 @@
       "summary": "Giới hạn /h2-console/ chỉ khi profile dev H2 (!mysql / property h2.…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 879,
-        "endLine": 879
+        "startLine": 878,
+        "endLine": 878
       },
       "detail": []
     },
@@ -7621,8 +7632,8 @@
       "summary": "Điều hướng theo vai trò sau đăng nhập, xử lý người đã đăng nhập gọi…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 880,
-        "endLine": 880
+        "startLine": 879,
+        "endLine": 879
       },
       "detail": []
     },
@@ -7632,8 +7643,8 @@
       "summary": "Đặt server.servlet.session.timeout: 30m, AuthenticationFailureHandl…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 881,
-        "endLine": 881
+        "startLine": 880,
+        "endLine": 880
       },
       "detail": []
     },
@@ -7643,8 +7654,8 @@
       "summary": "Ánh xạ dữ liệu sai sang 400, đổi giá hoặc thiếu tồn sang 409. Giữ t…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 882,
-        "endLine": 882
+        "startLine": 881,
+        "endLine": 881
       },
       "detail": []
     },
@@ -7654,8 +7665,8 @@
       "summary": "Đồng bộ menu với quyền truy cập danh mục, giỏ hàng, quản trị và lịc…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 883,
-        "endLine": 883
+        "startLine": 882,
+        "endLine": 882
       },
       "detail": []
     },
@@ -7665,8 +7676,8 @@
       "summary": "Duy trì ánh xạ DTO trong giao dịch và kiểm tra múi giờ Asia/Ho_Chi_…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 884,
-        "endLine": 884
+        "startLine": 883,
+        "endLine": 883
       },
       "detail": []
     },
@@ -7676,8 +7687,8 @@
       "summary": "Modular Monolith Spring Boot MVC + Tái sử dụng 04 mô-đun Salespoint",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 892,
-        "endLine": 892
+        "startLine": 891,
+        "endLine": 891
       },
       "detail": []
     },
@@ -7687,8 +7698,8 @@
       "summary": "Tách quyền quản lý và bán hàng",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 893,
-        "endLine": 893
+        "startLine": 892,
+        "endLine": 892
       },
       "detail": []
     },
@@ -7698,8 +7709,8 @@
       "summary": "Quản trị tài khoản nội bộ qua DataInitializer",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 894,
-        "endLine": 894
+        "startLine": 893,
+        "endLine": 893
       },
       "detail": []
     },
@@ -7709,8 +7720,8 @@
       "summary": "Xóa mềm INACTIVE, Hạn dùng theo nhóm & Khóa bất biến 04 trường",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 895,
-        "endLine": 895
+        "startLine": 894,
+        "endLine": 894
       },
       "detail": []
     },
@@ -7720,8 +7731,8 @@
       "summary": "Khuyến mãi EX-05 bằng Decorator + Template Method + Factory & Singl…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 896,
-        "endLine": 896
+        "startLine": 895,
+        "endLine": 895
       },
       "detail": []
     },
@@ -7731,8 +7742,8 @@
       "summary": "Ba phương thức thanh toán theo Strategy",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 897,
-        "endLine": 897
+        "startLine": 896,
+        "endLine": 896
       },
       "detail": []
     },
@@ -7742,8 +7753,8 @@
       "summary": "Single Transaction, PESSIMISTIC_WRITE có thứ tự & cancelOrder tồn r…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 898,
-        "endLine": 898
+        "startLine": 897,
+        "endLine": 897
       },
       "detail": []
     },
@@ -7753,8 +7764,8 @@
       "summary": "Bản chụp bất biến (OrderItemSnapshot, ChargeLine, Payment Snapshot)…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 899,
-        "endLine": 899
+        "startLine": 898,
+        "endLine": 898
       },
       "detail": []
     },
@@ -7764,8 +7775,8 @@
       "summary": "H2 File / MySQL 8+, tắt open-in-view, UTC+7, số nguyên VND & Bootst…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 900,
-        "endLine": 900
+        "startLine": 899,
+        "endLine": 899
       },
       "detail": []
     },
@@ -10418,10 +10429,9 @@
     {
       "dir": "02-dang-nhap",
       "rel": "docs/design/02-dang-nhap",
-      "count": 6,
+      "count": 5,
       "frameIds": [
         "01.02",
-        "01.04",
         "01.06",
         "01.07",
         "01.08",
@@ -10429,91 +10439,12 @@
       ],
       "labels": [
         "01.02-dang-nhap",
-        "01.04-dang-ky-thanh-cong",
         "01.06-sai-thong-tin-dang-nhap",
         "01.07-tai-khoan-bi-vo-hieu-hoa",
         "01.08-phien-het-han",
         "01.09-da-dang-xuat"
       ],
       "template": "auth/login.html"
-    },
-    {
-      "dir": "03-dang-ky",
-      "rel": "docs/design/03-dang-ky",
-      "count": 2,
-      "frameIds": [
-        "01.03",
-        "01.05"
-      ],
-      "labels": [
-        "01.03-dang-ky-khach-hang",
-        "01.05-trung-ten-dang-nhap"
-      ],
-      "template": "auth/register.html"
-    },
-    {
-      "dir": "04-danh-muc-san-pham",
-      "rel": "docs/design/04-danh-muc-san-pham",
-      "count": 3,
-      "frameIds": [
-        "02.01",
-        "02.02",
-        "02.03"
-      ],
-      "labels": [
-        "02.01-danh-muc-san-pham",
-        "02.02-loc-dung-cu-cho-bonsai",
-        "02.03-khong-co-ket-qua"
-      ],
-      "template": "catalog/list.html"
-    },
-    {
-      "dir": "05-chi-tiet-san-pham",
-      "rel": "docs/design/05-chi-tiet-san-pham",
-      "count": 2,
-      "frameIds": [
-        "02.04",
-        "02.05"
-      ],
-      "labels": [
-        "02.04-dat-akadama-hat-trung",
-        "02.05-keo-tia-dam-thep-carbon"
-      ],
-      "template": "catalog/detail.html"
-    },
-    {
-      "dir": "06-gio-hang-khach-hang",
-      "rel": "docs/design/06-gio-hang-khach-hang",
-      "count": 12,
-      "frameIds": [
-        "02.06",
-        "03.01",
-        "03.02",
-        "03.03",
-        "03.04",
-        "03.05",
-        "03.06",
-        "03.07",
-        "03.08",
-        "03.09",
-        "03.10",
-        "03.11"
-      ],
-      "labels": [
-        "02.06-gio-hang-trong",
-        "03.01-thanh-toan-khi-nhan-hang",
-        "03.02-the-tin-dung",
-        "03.03-chuyen-khoan-qr",
-        "03.04-mua-truoc-tra-sau",
-        "03.05-chua-ap-ma",
-        "03.06-voucher-het-han",
-        "03.07-gia-ban-thay-doi",
-        "03.08-khong-du-ton-kho",
-        "03.09-sai-so-dien-thoai",
-        "03.10-gia-lap-that-bai",
-        "03.11-thanh-toan-that-bai"
-      ],
-      "template": "cart/index.html (CUSTOMER)"
     },
     {
       "dir": "07-danh-muc-tai-quay",
@@ -10570,44 +10501,6 @@
         "04.13-gio-hang-trong-tai-quay"
       ],
       "template": "cart/index.html (STAFF)"
-    },
-    {
-      "dir": "10-don-hang-cua-toi",
-      "rel": "docs/design/10-don-hang-cua-toi",
-      "count": 2,
-      "frameIds": [
-        "05.01",
-        "05.02"
-      ],
-      "labels": [
-        "05.01-don-hang-cua-toi",
-        "05.02-don-hang-cua-toi-da-huy"
-      ],
-      "template": "order/list.html (CUSTOMER)"
-    },
-    {
-      "dir": "11-chi-tiet-don-khach-hang",
-      "rel": "docs/design/11-chi-tiet-don-khach-hang",
-      "count": 7,
-      "frameIds": [
-        "05.05",
-        "05.06",
-        "05.09",
-        "05.10",
-        "05.12",
-        "05.14",
-        "05.16"
-      ],
-      "labels": [
-        "05.05-khi-nhan-hang-tu-mua",
-        "05.06-the-tin-dung-tu-mua",
-        "05.09-don-huy-tu-mua",
-        "05.10-tra-sau-tu-mua",
-        "05.12-chuyen-khoan-qr-tu-mua",
-        "05.14-khi-nhan-hang-tu-mua-khong-voucher",
-        "05.16-khi-nhan-hang-tu-mua-gia-moi"
-      ],
-      "template": "order/detail.html (CUSTOMER)"
     },
     {
       "dir": "12-don-hang-nhan-vien",
@@ -10852,27 +10745,17 @@
     {
       "dir": "27-chi-tiet-don-quan-ly",
       "rel": "docs/design/27-chi-tiet-don-quan-ly",
-      "count": 9,
+      "count": 4,
       "frameIds": [
-        "09.03",
-        "09.04",
         "09.05",
         "09.06",
-        "09.07",
-        "09.08",
         "09.09",
-        "09.10",
         "09.11"
       ],
       "labels": [
-        "09.03-khi-nhan-hang-customer1",
-        "09.04-the-tin-dung-customer1",
         "09.05-tien-mat-staff1",
         "09.06-chuyen-khoan-qr-staff1",
-        "09.07-don-huy-customer1",
-        "09.08-tra-sau-customer1",
         "09.09-don-huy-staff1",
-        "09.10-chuyen-khoan-qr-customer1",
         "09.11-the-tin-dung-staff1"
       ],
       "template": "order/detail.html (MANAGER)"

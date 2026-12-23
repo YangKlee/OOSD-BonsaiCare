@@ -770,20 +770,19 @@ Bộ thiết kế desktop nằm ngay trong thư mục [`docs/design/`](design/):
 
 #### Ánh xạ giao diện nội bộ sang template Thymeleaf
 
-Mã nhóm bên dưới giữ số tham chiếu trong bản thiết kế hiện có. Các màn hình ngoài phạm vi `D18` sẽ được gỡ khỏi Figma và xuất lại cùng PNG, HTML ở giai đoạn 5 (Mức 2).
+Bản nguồn plugin Figma (`docs/design/desktop.js`) và prototype `docs/design/index.html` đã được đồng bộ sang **09 section (`00`–`08`, 81 khung)** theo `D18` và `Q1 = B`. Thư mục PNG hiện còn **25 thư mục / 75 PNG** (đã gỡ màn hình đăng ký và khách hàng cũ); `BonsaiCare.fig` và PNG mới sẽ được cập nhật khi chạy lại plugin trên Figma Desktop.
 
 | Nhóm | Màn hình / Trạng thái trong `design/index.html` | Yêu cầu | Template Thymeleaf (`src/main/resources/templates/`) |
 | :---: | :--- | :---: | :--- |
 | `00` | [Mục lục](design/index.html#guide), [thành phần](design/index.html#kit), [nhận diện](design/index.html#identity), [trạng thái & lỗi](design/index.html#states) | `NFR-01` | `fragments/layout.html` + `static/css/style.css` (ghi đè tối thiểu trên Bootstrap 5) |
-| `01` | [Trang chủ](design/index.html#home), đăng nhập, thông báo phiên | `FR-01`, `FR-02` | `index.html`, `auth/login.html` |
-| `02` | Danh mục bán hàng của nhân viên, tìm kiếm, lọc và xem chi tiết sản phẩm | `FR-03`, `FR-05`, `EX-04` | `catalog/list.html`, `catalog/detail.html` |
-| `04` | [Bán tại quầy](design/index.html#counter) (voucher, thông tin khách vãng lai tùy chọn, tiền mặt, thẻ và QR) | `FR-07`–`FR-11`, `EX-05` | `cart/index.html` *(nhánh `STAFF`: 03 phương thức)* |
-| `05` | [Đơn của nhân viên](design/index.html#staffOrders) | `FR-12` | `order/list.html`, `order/detail.html` *(lọc `A-07`)* |
-| `06` | [Trang chủ kiêm nhiệm](design/index.html#hub), [danh sách SP](design/index.html#products), thêm/sửa/ngừng/mở bán | `FR-02`–`FR-05`, `EX-04` | `index.html`, `catalog/manage.html`, `catalog/form.html` |
-| `07` | [Tồn kho](design/index.html#stock), nhập hàng & phiếu nhập | `FR-05`, `FR-06` | `inventory/list.html`, `inventory/restock.html`, `inventory/receipts.html` |
-| `08` | [Voucher & ưu đãi ngưỡng](design/index.html#promos) | `EX-05` | `voucher/list.html`, `voucher/form.html` |
-| `09` | [Đơn toàn cửa hàng](design/index.html#orders), tìm theo người lập, lọc & chi tiết | `FR-12` | `order/list.html`, `order/detail.html` *(chế độ `MANAGER`)* |
-| `10` | [403](design/index.html#error403), [404](design/index.html#error404), [500](design/index.html#error500) | `FR-02`, `NFR-01`, `NFR-03` | `error/403.html`, `error/404.html`, `error/500.html` |
+| `01` | [Trang chủ](design/index.html#home), đăng nhập & thông báo phiên | `FR-01`, `FR-02` | `index.html`, `auth/login.html` |
+| `02` | [Bán tại quầy](design/index.html#counter): danh mục, lọc, chi tiết SP, giỏ hàng, thông tin khách vãng lai tùy chọn, tiền mặt, thẻ, QR, voucher & lỗi | `FR-03`, `FR-05`, `FR-07`–`FR-11`, `EX-04`, `EX-05` | `catalog/list.html`, `catalog/detail.html`, `cart/index.html` |
+| `03` | [Đơn hàng nhân viên](design/index.html#staffOrders) & chi tiết đơn tại quầy | `FR-12` | `order/list.html`, `order/detail.html` *(lọc `A-07`)* |
+| `04` | [Trang chủ kiêm nhiệm](design/index.html#hub), [danh sách SP](design/index.html#products), thêm/sửa/ngừng/mở bán | `FR-02`–`FR-05`, `EX-04` | `index.html`, `catalog/manage.html`, `catalog/form.html` |
+| `05` | [Tồn kho](design/index.html#stock), nhập hàng & phiếu nhập | `FR-05`, `FR-06` | `inventory/list.html`, `inventory/restock.html`, `inventory/receipts.html` |
+| `06` | [Voucher & ưu đãi ngưỡng](design/index.html#promos) | `EX-05` | `voucher/list.html`, `voucher/form.html` |
+| `07` | [Đơn toàn cửa hàng](design/index.html#orders), tìm theo người lập, lọc & chi tiết | `FR-12` | `order/list.html`, `order/detail.html` *(chế độ `MANAGER`)* |
+| `08` | [403](design/index.html#error403), [404](design/index.html#error404), [500](design/index.html#error500) | `FR-02`, `NFR-01`, `NFR-03` | `error/403.html`, `error/404.html`, `error/500.html` |
 
 #### Thiết kế **Slot & Hook** tầng View Thymeleaf
 

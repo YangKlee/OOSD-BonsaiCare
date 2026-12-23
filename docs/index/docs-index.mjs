@@ -65,15 +65,9 @@ const REQUIRED_UI_TEMPLATES = {
   '00-tai-lieu-thiet-ke': 'fragments/layout.html, static/css/style.css',
   '01-trang-chu': 'index.html',
   '02-dang-nhap': 'auth/login.html',
-  '03-dang-ky': 'auth/register.html',
-  '04-danh-muc-san-pham': 'catalog/list.html',
-  '05-chi-tiet-san-pham': 'catalog/detail.html',
-  '06-gio-hang-khach-hang': 'cart/index.html (CUSTOMER)',
   '07-danh-muc-tai-quay': 'catalog/list.html (STAFF)',
   '08-chi-tiet-san-pham-tai-quay': 'catalog/detail.html (STAFF)',
   '09-gio-hang-tai-quay': 'cart/index.html (STAFF)',
-  '10-don-hang-cua-toi': 'order/list.html (CUSTOMER)',
-  '11-chi-tiet-don-khach-hang': 'order/detail.html (CUSTOMER)',
   '12-don-hang-nhan-vien': 'order/list.html (STAFF)',
   '13-chi-tiet-don-tai-quay': 'order/detail.html (STAFF)',
   '14-trang-chu-kiem-nhiem': 'index.html (MANAGER+STAFF)',
@@ -1061,7 +1055,7 @@ function renderIdsShard(model) {
 }
 
 function renderCodeMapShard(model) {
-  const { pumlCount, umlInlineCount } = model.totals;
+  const { pumlCount, umlInlineCount, designDirCount } = model.totals;
   const sdd = model.docsByRel.get(SDD_REL);
   const t05 = model.docsByRel.get(T05_REL);
   const t07 = model.docsByRel.get(T07_REL);
@@ -1076,7 +1070,7 @@ function renderCodeMapShard(model) {
     GENERATED_NOTICE,
     '# Bản đồ kỹ thuật phục vụ cài đặt (`code-map.md`)',
     '',
-    `Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · ${pumlCount + umlInlineCount} sơ đồ UML · 31 thư mục UI**. Quay lại [INDEX.md](INDEX.md).`,
+    `Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · ${pumlCount + umlInlineCount} sơ đồ UML · ${designDirCount} thư mục UI**. Quay lại [INDEX.md](INDEX.md).`,
     '',
     '## 1. 13 Bảng Cơ sở dữ liệu (`database.sql` ↔ `SDD §3.2`)',
     '',
@@ -1135,7 +1129,7 @@ function renderCodeMapShard(model) {
     out.push(`| ${u.num} | ${srsCell} | ${escCell(truncate(u.title, 56))} | ${mdRef(u.file, u.startLine, u.endLine, `${u.task}:${fmtRange(u.startLine, u.endLine)}`)} |`);
   }
 
-  out.push('', `## 5. 31 Thư mục Màn hình UI (\`docs/design/00..30/\`)`, '', `Ánh xạ tổng quan 11 section: ${mdRef(SDD_REL, sdd52.startLine, sdd52.endLine, `SDD §5.2:${fmtRange(sdd52.startLine, sdd52.endLine)}`)}. Không đọc \`desktop.js\`/\`anh.html\`.`, '', '| Thư mục | PNG | Frames | Template Thymeleaf mục tiêu |', '| :--- | :-: | :--- | :--- |');
+  out.push('', `## 5. ${designDirCount} Thư mục Màn hình UI (\`docs/design/\`)`, '', `Ánh xạ tổng quan 09 section: ${mdRef(SDD_REL, sdd52.startLine, sdd52.endLine, `SDD §5.2:${fmtRange(sdd52.startLine, sdd52.endLine)}`)}. Không đọc \`desktop.js\`/\`anh.html\`.`, '', '| Thư mục | PNG | Frames | Template Thymeleaf mục tiêu |', '| :--- | :-: | :--- | :--- |');
   for (const d of model.designScreens) {
     const frames = d.frameIds.length <= 4 ? d.frameIds.join(', ') : `${d.frameIds[0]}..${d.frameIds[d.frameIds.length - 1]}`;
     out.push(`| \`${d.dir}\` | ${d.count} | ${escCell(frames)} | ${escCell(d.template || '—')} |`);
@@ -1259,7 +1253,7 @@ function generateArtifacts(model) {
     const stats = [
       countInfo('INDEX.md', indexMd || 'x'.repeat(5000), 'Định tuyến trung tâm theo phân hệ & lệnh CLI'),
       countInfo('ids.md', idsMd, 'Sổ cái mã `ACT`, `A`, `FR`, `EX`, `UC`, `BR`, `NFR`, `D`, `ADR`, `GAP`, `TC`, `Q`'),
-      countInfo('code-map.md', codeMapMd, `13 bảng SQL, 06 Controller/route, Patterns, ${model.totals.pumlCount + model.totals.umlInlineCount} UML, 31 thư mục UI`),
+      countInfo('code-map.md', codeMapMd, `13 bảng SQL, 06 Controller/route, Patterns, ${model.totals.pumlCount + model.totals.umlInlineCount} UML, ${model.totals.designDirCount} thư mục UI`),
       countInfo('toc-core.md', tocCore, 'Mục lục `H2`–`H3` cho `SDD`, `SRS`, `database.sql`, `T08`, `README`'),
       countInfo('toc-detail.md', tocDetail, 'Mục lục `H2`–`H3` cho `T00`–`T07`, `project/*`, `README` con'),
     ];
@@ -1431,7 +1425,7 @@ function cmdCheck() {
   const ucCount = model.ids.filter((x) => x.group === 'UC').length;
   if (ucCount !== 7) errors.push(`Expected 7 Use Cases, got ${ucCount}`);
   if (model.tableMappings.length !== 13) errors.push(`Expected 13 SQL tables, got ${model.tableMappings.length}`);
-  if (model.designScreens.length !== 31) errors.push(`Expected 31 UI design directories, got ${model.designScreens.length}`);
+  if (model.designScreens.length !== 25) errors.push(`Expected 25 UI design directories, got ${model.designScreens.length}`);
   if (model.umlEntries.length !== 15) errors.push(`Expected 15 inline UML blocks in T04-T07, got ${model.umlEntries.length}`);
 
   // 4. Compare generated content vs disk (normalize CRLF -> LF)
