@@ -84,7 +84,7 @@ CANCELED --> [*]
 | Chuyển trạng thái | Sự kiện / API Salespoint 11.0.0 | Guard Condition | Hành động & Tác động tồn kho |
 | :--- | :--- | :--- | :--- |
 | `[*]` → **`OPEN`** | `orderManagement.save(order)` | `Cart` không rỗng, số lượng `> 0` (`BR-01`), sản phẩm `ACTIVE` (`BR-02`), giá không đổi (`D10`), còn hạn `UTC+7` (`BR-PRD-08`), voucher hợp lệ (`EX05-BR04`), dữ liệu thanh toán hợp lệ (`PAY-BR02`). | Tạo `BonsaiOrder` (`orderCode`, `BonsaiPaymentMethod`), gắn `OrderLine`s, `OrderItemSnapshot`s, `ChargeLine`s âm (bỏ dòng `0 đ`), `appliedVoucherSnapshot` và bản chụp thanh toán an toàn (không lưu full số thẻ/CVV). |
-| **`OPEN`** → **`PAID`** | `orderManagement.payOrder(order)` *(trả `boolean`)* | Chiến lược thanh toán mô phỏng trả thành công (`simulateSuccess == true`, `A-08`, `D15`, `D17`). | Đánh dấu `OrderStatus.PAID` (bước trung gian bắt buộc của Salespoint trước `Order.complete()`), ghi nhận `BonsaiOrder.paymentStatus` (`PAID` cho Tiền mặt/Thẻ/QR, `PENDING_COD` cho COD, `DEFERRED` cho Trả sau). |
+| **`OPEN`** → **`PAID`** | `orderManagement.payOrder(order)` *(trả `boolean`)* | Thanh toán mô phỏng tại quầy thành công (`simulateSuccess == true`, `A-08`, `D18`). | Salespoint chuyển đơn sang `OrderStatus.PAID` trước khi gọi `completeOrder`. Cả tiền mặt, thẻ và QR đều ghi nhận `BonsaiOrder.paymentStatus = PAID`. |
 | **`PAID`** → **`COMPLETED`** | `orderManagement.completeOrder(order)` → `OrderCompleted` → `InventoryManagement.verifyAndUpdate(order)` | Toàn bộ dòng hàng đủ tồn dưới khóa `PESSIMISTIC_WRITE` (`BR-05`, `BR-06`). | **Trừ tồn kho chính thức** (`decreaseQuantity`), gán `completedAt`, làm trống `Cart` & `appliedVoucherCode`, làm mới `qrTransferReference`, commit & PRG redirect `302 → /orders/{orderId}`. |
 | **`OPEN`** → **`CANCELED`** | `orderManagement.cancelOrder(savedOrder, reason)` **trong cùng transaction** (`D9`) | **Dữ liệu thanh toán hợp lệ nhưng giả lập thất bại (`simulateSuccess == false`)** sau khi đã khóa & kiểm tra đủ tồn kho. | `Order.java:478–483` phát `OrderCompleted` (`-qty`) rồi `OrderCanceled` (`+qty`) → **tồn ròng `= 0`**. Commit đơn **`CANCELED`** (`paymentStatus = FAILED`) kèm `cancelReason`; giữ nguyên `Cart`. |
 | **`OPEN`/`PAID`** → **`[*]`** *(rollback)* | Spring `@Transactional(rollbackFor = OrderCompletionFailure.class)` | Lỗi validate, đổi giá (`PriceChangedException`), voucher lỗi, lỗi dữ liệu thanh toán (`InvalidPaymentException` `400`), hoặc `OrderCompletionFailure`. | Rollback sạch (**`0` đơn lưu, `0` trừ tồn**); giữ nguyên `Cart`. |
@@ -95,11 +95,11 @@ CANCELED --> [*]
 
 ## 3. Sơ đồ 2 — Sequence Diagram Luồng Mua hàng áp Voucher & Thanh toán Strategy (`UC-SAL-01`, BẮT BUỘC Mục 8.3)
 
-Sơ đồ mô tả đầy đủ luồng checkout phía máy chủ từ **nhân viên bán hàng (`STAFF`/`MANAGER + STAFF`) hoặc khách hàng (`CUSTOMER`)** đến **`CartController`** *(gộp `POST /sales/checkout`, dùng `@SessionAttributes({"cart", "appliedVoucherCode", "qrTransferReference"})`, bỏ `SalesController` — `D12`, `D17`)*, `SalesService`, `VoucherService`, cụm **Decorator Pattern** (`PricingPipelineFactory`, `OrderThresholdPolicyRepository`, `PriceCalculator`), cụm **Strategy Pattern** (`PaymentProcessor`, `PaymentStrategy`), `BonsaiCatalog`, `UniqueInventory`, `OrderManagement`, `InventoryManagement` và `BusinessTime` (`UTC+7`, `Asia/Ho_Chi_Minh`).
+Nhân viên có vai trò `STAFF` (kể cả `MANAGER + STAFF`) gửi `POST /sales/checkout` qua `CartController`. Có thể nhập tên và số điện thoại của khách vãng lai. `SalesService` tính lại giá trên máy chủ, kiểm tra thanh toán và tồn kho, rồi lưu đơn với tài khoản nhân viên là người lập.
 
 <a id="t05-02"></a>
 
-![Bán tại quầy hoặc khách hàng mua hàng có áp dụng voucher và chọn phương thức thanh toán mô phỏng](images/t05_02.png)
+![Bán tại quầy có áp dụng voucher và chọn phương thức thanh toán mô phỏng](images/t05_02.png)
 
 [Xem PNG gốc](images/t05_02.png) · [Phóng to bản SVG](images/t05_02.svg)
 
@@ -110,7 +110,7 @@ Sơ đồ mô tả đầy đủ luồng checkout phía máy chủ từ **nhân v
 @startuml
 title Sales Checkout with Voucher and Payment Strategy (UC-SAL-01)
 
-actor "Sales Staff or Customer" as Buyer
+actor SalesStaff
 participant ":CartController" as CC
 participant ":SalesService" as SS
 participant ":BusinessTime" as BT
@@ -125,9 +125,9 @@ participant ":UniqueInventory" as UI
 participant ":OrderManagement" as OM
 participant ":InventoryManagement" as IM
 
-Buyer -> CC : POST /sales/checkout (paymentRequest, CSRF token)
+SalesStaff -> CC : POST /sales/checkout (paymentRequest, CSRF token)
 activate CC
-CC -> CC : Read session cart, voucher, qrTransferReference and authenticated STAFF or CUSTOMER
+CC -> CC : Require STAFF and read session cart, voucher and qrTransferReference
 CC -> SS : checkout(cart, appliedVoucherCode, paymentRequest, currentUser)
 activate SS
 
@@ -147,10 +147,10 @@ end
 
 alt price changed while in cart
     SS --> CC : throw PriceChangedException
-    CC --> Buyer : 409 cart updated with new prices (re-confirm required)
+    CC --> SalesStaff : 409 cart updated with new prices (re-confirm required)
 else invalid item or INACTIVE or expired
     SS --> CC : throw ProductNotSellableException
-    CC --> Buyer : 400 error message (cart retained, zero stock change)
+    CC --> SalesStaff : 400 error message (cart retained, zero stock change)
 else all cart items valid
     SS -> SS : computeServerSubtotal(cart, catalogPrices)
     opt appliedVoucherCode is not blank
@@ -162,7 +162,7 @@ else all cart items valid
 
     alt voucher invalid or disabled or expired or below minOrderAmount
         SS --> CC : throw InvalidVoucherException
-        CC --> Buyer : 400 voucher error reason (cart retained, zero stock change)
+        CC --> SalesStaff : 400 voucher error reason (cart retained, zero stock change)
     else no voucher or voucher valid
         SS -> PPF : buildCalculator(voucher)
         activate PPF
@@ -179,9 +179,9 @@ else all cart items valid
         PC --> SS : priceBreakdown (skip zero-VND discounts)
         deactivate PC
 
-        SS -> PProc : validate(paymentRequest, payableTotal, currentUser, now)
+        SS -> PProc : validate(paymentRequest, payableTotal, now)
         activate PProc
-        PProc -> PProc : verifyChannelAllowed(paymentRequest.methodType, currentUser)
+        PProc -> PProc : resolve(paymentRequest.methodType)
         PProc -> PStrat : validate(paymentRequest, payableTotal, now)
         activate PStrat
         PStrat --> PProc : valid or throw InvalidPaymentException
@@ -189,9 +189,9 @@ else all cart items valid
         PProc --> SS : paymentInputValidated or error
         deactivate PProc
 
-        alt invalid payment input or disallowed channel or over limit
+        alt invalid payment input
             SS --> CC : throw InvalidPaymentException
-            CC --> Buyer : 400 payment form error (no lock, zero order, cart retained)
+            CC --> SalesStaff : 400 payment form error (no lock, zero order, cart retained)
         else payment input valid
             loop for each CartItem sorted by productId
                 SS -> SS : acquirePessimisticLock(bonsaiProduct)
@@ -204,25 +204,25 @@ else all cart items valid
 
             alt insufficient stock for any item
                 SS --> CC : throw InsufficientStockException
-                CC --> Buyer : 409 stock shortage details (tx rolled back, cart retained)
+                CC --> SalesStaff : 409 stock shortage details (tx rolled back, cart retained)
             else all items have sufficient stock
                 SS -> PProc : process(paymentRequest, payableTotal, orderCode, now)
                 activate PProc
                 PProc -> PStrat : execute(paymentRequest, payableTotal, orderCode, now)
                 activate PStrat
-                PStrat --> PProc : paymentResult (maskedSummary, status, ref, dueDate)
+                PStrat --> PProc : paymentResult (maskedSummary, status, ref)
                 deactivate PStrat
                 PProc --> SS : paymentResult
                 deactivate PProc
 
-                SS -> SS : buildBonsaiOrder(orderCode, cart, priceBreakdown, paymentResult, currentUser)
+                SS -> SS : buildBonsaiOrder(orderCode, cart, priceBreakdown, paymentResult,\ncurrentUser, paymentRequest.customerName, paymentRequest.customerPhone)
                 SS -> OM : save(order)
                 activate OM
                 OM --> SS : savedOrder (OPEN)
                 deactivate OM
 
                 alt not paymentResult.succeeded
-                    SS -> SS : savedOrder.setCancelReason(paymentResult.failureReason)
+                    SS -> SS : savedOrder.recordCancelReason(paymentResult.failureReason)
                     SS -> OM : cancelOrder(savedOrder, reason)
                     activate OM
                     OM -> IM : onOrderCompleted -> verifyAndUpdate(savedOrder)
@@ -234,7 +234,7 @@ else all cart items valid
                     OM --> SS : true (CANCELED committed in same tx)
                     deactivate OM
                     SS --> CC : CheckoutResult.paymentFailed(savedOrder)
-                    CC --> Buyer : 200 cart view (CANCELED, paymentStatus FAILED, zero net stock change, cart kept)
+                    CC --> SalesStaff : 200 cart view (CANCELED, paymentStatus FAILED, zero net stock change, cart kept)
                 else paymentResult.succeeded
                     SS -> OM : payOrder(savedOrder)
                     activate OM
@@ -260,11 +260,11 @@ else all cart items valid
                     alt OrderCompletionFailure caught
                         SS -> SS : rollbackTransaction()
                         SS --> CC : throw InsufficientStockException
-                        CC --> Buyer : 409 stock changed (zero stock change, cart retained)
+                        CC --> SalesStaff : 409 stock changed (zero stock change, cart retained)
                     else order completed
                         SS -> SS : clearCartAndResetQrReference(cart)
                         SS --> CC : CheckoutResult.succeeded(completedOrder)
-                        CC --> Buyer : 302 Redirect /orders/{orderId} (PRG flash success)
+                        CC --> SalesStaff : 302 Redirect /orders/{orderId} (PRG flash success)
                     end
                 end
             end
@@ -284,7 +284,7 @@ deactivate CC
 
 - **Kiểm tra 3 lớp, đổi giá & bảo toàn `BR-01`..`BR-04` (`D10`):** Mọi `CartItem` được đọc lại từ `BonsaiCatalog` (chặn `INACTIVE` lớp 3, chặn hết hạn `UTC+7` / `Asia/Ho_Chi_Minh`, kiểm tra đổi giá DB so với `CartItem` → ném `PriceChangedException` `409` cập nhật giỏ để xác nhận lại).
 - **Tích hợp Decorator Pattern đọc `OrderThresholdPolicy` từ DB (`D8`):** `PricingPipelineFactory` đọc chính sách ngưỡng qua `OrderThresholdPolicyRepository` (không còn đọc `application.yaml`) để bọc động `BaseOrderPriceCalculator` → `PercentageVoucherDecorator` / `FixedAmountVoucherDecorator` → `OrderThresholdDiscountDecorator`, bỏ qua không tạo `AppliedDiscount`/`ChargeLine` nếu khoản giảm sau kẹp bằng `0 VND`.
-- **Tích hợp Strategy Pattern cho 05 phương thức thanh toán tách kênh (`D15`, `D17`):** `SalesService` gọi `PaymentProcessor.validate(paymentRequest, payableTotal, currentUser, now)` **trước khi khóa kho** (nếu sai kênh hoặc dữ liệu sai/thiếu tiền khách đưa/vượt hạn mức trả sau → ném `InvalidPaymentException` `400`, giữ nguyên giỏ và form) và gọi `PaymentProcessor.process(...)` sau khi khóa & xác nhận đủ tồn để tạo `BonsaiPaymentMethod` và bản chụp an toàn (`cashReceived`/`changeAmount` cho `CASH`; chỉ 4 số cuối thẻ, không lưu CVV cho `CREDIT_CARD`).
+- **Thanh toán tại quầy (`D18`).** `SalesService` gọi `PaymentProcessor.validate(paymentRequest, payableTotal, now)` trước khi khóa kho. Nếu dữ liệu không hợp lệ, máy chủ trả `400` và giữ giỏ. Sau khi khóa và xác nhận đủ tồn, `process(...)` tạo `BonsaiPaymentMethod` và bản chụp thanh toán. Với tiền mặt, đơn lưu số tiền nhận và tiền thối. Với thẻ, đơn chỉ lưu bốn số cuối và không lưu CVV.
 - **Ranh giới `InventoryManagement`, `Order.cancel()` & tránh deadlock (`D9`):** Đã xác minh trực tiếp mã nguồn `salespoint-framework-11.0.0-sources.jar`: `InventoryManagement` là **package-private**; khi thanh toán mô phỏng thất bại (`!paymentResult.succeeded`), gọi `orderManagement.cancelOrder(savedOrder, reason)` **trong cùng transaction** phát tuần tự `OrderCompleted` (`-qty`) rồi `OrderCanceled` (`+qty`) → **tồn kho ròng `= 0`**, commit bản ghi **`CANCELED`** (`paymentStatus = FAILED`) kèm `cancelReason` (tuyệt đối **không** dùng `REQUIRES_NEW`).
 - **PRG Redirect (`D11`) & gộp `CartController` (`D12`):** Khi thành công, `CartController` trả **`302 Redirect → GET /orders/{orderId}`** kèm flash banner để tránh nhấn F5 gửi trùng đơn.
 
@@ -488,9 +488,9 @@ Nếu đặt toàn bộ công thức này bằng chuỗi `if-else` trong `SalesS
 
 ---
 
-## 6. Sơ đồ 4 — Sơ đồ lớp cụm Strategy Pattern thanh toán mô phỏng (Class Diagram, Mục 8.4, `D15`, `D17`)
+## 6. Sơ đồ 4 — Sơ đồ lớp cụm Strategy Pattern thanh toán mô phỏng (Class Diagram, Mục 8.4, `D18`)
 
-Sơ đồ dưới đây mô tả chi tiết các lớp, chữ ký phương thức và quan hệ của mẫu **Strategy Pattern** xử lý **05 phương thức thanh toán mô phỏng tách chặt theo kênh** (`CASH`, `COD`, `CREDIT_CARD`, `BANK_TRANSFER_QR`, `PAY_LATER`), tích hợp với lớp nền `PaymentMethod` của Salespoint 11.0.0.
+`PaymentProcessor` chọn một trong ba chiến lược thanh toán tại quầy theo `PaymentMethodType` (`CASH`, `CREDIT_CARD`, `BANK_TRANSFER_QR`). Kết quả được gắn vào đơn qua `BonsaiPaymentMethod`, lớp con của `PaymentMethod` trong Salespoint 11.0.0.
 
 <a id="t05-04"></a>
 
@@ -536,25 +536,20 @@ class BonsaiPaymentMethod <<ValueObject>> {
 
 enum PaymentMethodType <<enumeration>> {
     CASH
-    COD
     CREDIT_CARD
     BANK_TRANSFER_QR
-    PAY_LATER
 }
 
 enum PaymentStatus <<enumeration>> {
     PAID
-    PENDING_COD
-    DEFERRED
     FAILED
 }
 
 class PaymentProcessor <<Context>> {
     - strategies: Map<PaymentMethodType, PaymentStrategy>
     + PaymentProcessor(strategyList: List<PaymentStrategy>)
-    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
     + resolve(methodType: PaymentMethodType): PaymentStrategy
-    + validate(request: PaymentRequest, payableTotal: long, currentUser: UserAccount, now: LocalDateTime): void
+    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
     + process(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
     + generateQrPreview(payableTotal: long, transferReference: String): QrPaymentPreview
 }
@@ -566,12 +561,6 @@ interface PaymentStrategy <<interface>> <<Strategy>> {
 }
 
 class CashPaymentStrategy <<ConcreteStrategy>> {
-    + supports(): PaymentMethodType
-    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
-    + execute(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
-}
-
-class CodPaymentStrategy <<ConcreteStrategy>> {
     + supports(): PaymentMethodType
     + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
     + execute(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
@@ -591,28 +580,18 @@ class BankTransferQrPaymentStrategy <<ConcreteStrategy>> {
     + execute(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
 }
 
-class PayLaterPaymentStrategy <<ConcreteStrategy>> {
-    + {static} MAX_PAY_LATER_LIMIT: long
-    + supports(): PaymentMethodType
-    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
-    + execute(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
-}
-
 class PaymentRequest <<ValueObject>> {
     - methodType: PaymentMethodType
     - simulateSuccess: boolean
     - cashReceived: Long
-    - recipientName: String
-    - recipientPhone: String
-    - shippingAddress: String
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - cardNumber: String
     - cardHolderName: String
     - cardExpiry: String
     - cardCvv: String
     - qrTransferReference: String
     - qrTransferConfirmed: boolean
-    - payLaterTermDays: Integer
-    - payLaterTermsAccepted: boolean
 }
 
 class PaymentExecutionResult <<ValueObject>> {
@@ -622,7 +601,6 @@ class PaymentExecutionResult <<ValueObject>> {
     - paymentStatus: PaymentStatus
     - paymentReference: String
     - paymentDetailsSnapshot: String
-    - paymentDueDate: LocalDate
     - failureReason: String
 }
 
@@ -641,10 +619,8 @@ BonsaiPaymentMethod --|> SP_PaymentMethod
 BonsaiPaymentMethod --> "1" PaymentMethodType
 
 CashPaymentStrategy ..|> PaymentStrategy
-CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy
-PayLaterPaymentStrategy ..|> PaymentStrategy
 
 PaymentProcessor o--> "1..*" PaymentStrategy : -strategies
 PaymentProcessor ..> PaymentRequest : <<uses>>

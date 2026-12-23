@@ -12,9 +12,9 @@
 | **Đề tài** | Đề tài 25 — Quản lý cửa hàng sản phẩm chăm sóc cây cảnh (`OOSD-BonsaiCare`) |
 | **Phụ trách** | Vương |
 | **Task phụ thuộc đầu vào** | [`T03`](../requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md) *(trọng tâm)*; đối chiếu hợp đồng nghiệp vụ & lớp với [`T01`](../requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md) và [`T02`](../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md) |
-| **Sản phẩm đầu ra** | Component Diagram kiến trúc hệ thống (`NFR-05`); 03 cụm Sequence Diagram (`UC-AUT-01` gồm xác thực & kiểm soát phân quyền, `UC-AUT-02` đăng ký tài khoản khách hàng, `UC-ORD-01` tra cứu lịch sử/chi tiết đơn); bảng phân định trách nhiệm Salespoint `User Accounts`; bản tổng hợp **05 nội dung bắt buộc sử dụng Salespoint Framework (Mục 9)** |
+| **Sản phẩm đầu ra** | Một sơ đồ thành phần (`NFR-05`) và ba sơ đồ tuần tự về đăng nhập, phân quyền (`UC-AUT-01`) và tra cứu đơn (`UC-ORD-01`). Tài liệu cũng phân định trách nhiệm của Salespoint `User Accounts` và tổng hợp 5 nội dung bắt buộc ở Mục 9. |
 | **Ngày lập** | 21/12/2026 |
-| **Phiên bản** | 1.5 — Đồng bộ `D17`: cập nhật `DataInitializer` (06 tài khoản hoạt động), `CartController` cho `STAFF`/`CUSTOMER`, `OrderQueryService` (`MANAGER` toàn cửa hàng; `STAFF` thuần & `CUSTOMER` chỉ đơn mình lập `A-07`) trong `t06_05`, và 05 chiến lược thanh toán tách chặt theo kênh. |
+| **Phiên bản** | 1.6 — Sơ đồ theo `D18` với hai vai trò nội bộ. Luồng tra cứu đơn hàng chuyển sang `t06_04`. |
 | **Tài liệu tham chiếu** | - [Đề án quản lý bán hàng Salespoint](../project/do_an_quan_ly_ban_hang_salespoint.md) *(Mục 8.3, 9, 17, 18)*<br>- [Kế hoạch giai đoạn đầu](../project/ke_hoach_giai_doan_dau.md) *(Chi tiết `T06`, đầu mối `T07`, `T08`)*<br>- [SecurityConfig.java](../../src/main/java/com/oosd/bonsaicare/config/SecurityConfig.java) *(hiện trạng cấu hình)*<br>- [WebMvcConfig.java](../../src/main/java/com/oosd/bonsaicare/config/WebMvcConfig.java)<br>- [pom.xml](../../pom.xml) *(Java 25, Spring Boot 4.2.0, Salespoint 11.0.0)*<br>- [README.md](../../README.md) |
 
 ### 1.2. Ghi chú nhất quán giữa Hiện trạng (`Baseline`) và Kiến trúc mục tiêu (`Target Architecture`)
@@ -73,7 +73,6 @@ package "Web Controllers" {
 }
 
 package "Business Services" {
-    component "AccountService" as accSvc
     component "ProductService" as prodSvc
     component "InventoryService" as invSvc
     component "VoucherService" as vchSvc
@@ -122,12 +121,11 @@ vchCtrl ..> views : <<renders>>
 ordCtrl ..> views : <<renders>>
 errHandler ..> views : <<renders>>
 
-init ..> accSvc : <<seed>>
+init ..> spAcc : <<seed>>
 init ..> prodSvc : <<seed>>
 init ..> invSvc : <<seed>>
 init ..> vchSvc : <<seed>>
 
-authCtrl ..> accSvc : <<uses>>
 prodCtrl ..> prodSvc : <<uses>>
 invCtrl ..> invSvc : <<uses>>
 cartCtrl ..> cartSvc : <<uses>>
@@ -135,7 +133,6 @@ cartCtrl ..> salesSvc : <<uses>>
 vchCtrl ..> vchSvc : <<uses>>
 ordCtrl ..> ordQSvc : <<uses>>
 
-accSvc ..> spAcc : <<uses>>
 prodSvc ..> catRepo : <<uses>>
 prodSvc ..> spInv : <<uses>>
 prodSvc ..> spTime : <<uses>>
@@ -188,18 +185,18 @@ jpa --> db : <<JDBC>>
 | Tầng kiến trúc | Thành phần chính | Trách nhiệm cốt lõi | Quy tắc ranh giới (`NFR-05`) |
 | :--- | :--- | :--- | :--- |
 | **Client & View Layer** | `Web Browser`, `Thymeleaf + Bootstrap 5 Views` | Gửi HTTP request/form kèm token `_csrf`; kết xuất HTML tiếng Việt bằng **Bootstrap 5** (+ CSS tối thiểu `style.css`, `D13`), định dạng **`dd/MM/yyyy HH:mm:ss`**, thích ứng vai trò qua `sec:authorize`. | Tuyệt đối không chứa logic nghiệp vụ tính tiền/tồn kho; không tin tổng tiền hoặc trạng thái từ client (`BR-04`). |
-| **Security & Configuration** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` | Cấu hình `SecurityFilterChain` (cho phép công khai `/register` có CSRF — `D16`), `@EnableMethodSecurity`, CSRF, session timeout `30m`, handler đăng nhập/đăng xuất/lỗi `403`, ánh xạ tài nguyên tĩnh và seed lũy đẳng **06 tài khoản hoạt động mẫu** (`1 MANAGER`, `2 STAFF` `staff1`/`staff2`, `1 MANAGER+STAFF`, `2 CUSTOMER` `customer1`/`customer2`), SP, voucher và `OrderThresholdPolicy` mặc định (`A-09`, `D2`, `D8`, `D14`, `D17`). | Đứng trước toàn bộ `Controller` theo nguyên tắc *deny-by-default*; không bỏ qua kiểm soát quyền với request giả mạo. |
-| **Web Controllers** | **`06 Controller`**: `AuthController` *(gồm `GET`/`POST /register` — `D16`)*, `ProductController`, `InventoryController`, **`CartController`** *(gộp checkout, cho `STAFF` và `CUSTOMER` — `D12`, `D17`)*, `VoucherController` *(gộp `OrderThresholdPolicy` — `D8`)*, `OrderController`, kèm `GlobalExceptionHandler` | Nhận HTTP request, kiểm tra `@Valid` DTO (`CustomerRegistrationRequest`, ...), chuyển hướng PRG (`302 → /login?registered`, `302 → GET /orders/{orderId}`) và chuyển đổi ngoại lệ thành trang lỗi tiếng Việt `400`/`403`/`404`/`500`. | Mỏng (thin controller): **0** logic tính giá, thanh toán, trừ tồn kho hay lọc quyền sở hữu từng đơn bên trong Controller. |
-| **Business Services** | **`07 Service`**: `AccountService` *(gồm `registerCustomer` — `D16`)*, `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService`, cùng **`Pricing Decorator Pipeline`** (`service.pricing`) và **`Payment Strategy Pipeline`** (`service.payment`) | Trung tâm toàn bộ quy tắc nghiệp vụ (`BR-01`..`BR-10`, `BR-PRD-*`, `EX04-BR*`, `EX05-BR*`, `PAY-BR01`..`06`), gán cứng vai trò `CUSTOMER` khi tự đăng ký, kiểm tra sở hữu từng đơn cho `STAFF` thuần và `CUSTOMER` (`A-07`), khóa `PESSIMISTIC_WRITE`, thực thi chuỗi **Decorator** và **Strategy Pattern**. | Chạy với **`spring.jpa.open-in-view: false`** (`D13`); ánh xạ DTO đầy đủ bên trong `@Transactional(readOnly = true)`. |
+| **Security & Configuration** | `SecurityConfig`, `WebMvcConfig`, `DataInitializer` | Cấu hình `SecurityFilterChain`, `@EnableMethodSecurity`, CSRF, phiên, đăng nhập, đăng xuất và tài nguyên tĩnh. `DataInitializer` tạo bốn tài khoản nội bộ qua Salespoint (`manager`, `staff1`, `staff2`, `owner`) và khởi tạo dữ liệu mẫu nếu chưa có. | Kiểm tra quyền trước khi chuyển yêu cầu đến controller. |
+| **Web Controllers** | `AuthController`, `ProductController`, `InventoryController`, `CartController`, `VoucherController`, `OrderController` và `GlobalExceptionHandler` | Kiểm tra dữ liệu đầu vào, gọi dịch vụ và trả về giao diện hoặc chuyển hướng. `CartController` xử lý giỏ hàng và thanh toán cho người có vai trò `STAFF`. | Giao việc tính giá, thanh toán, trừ tồn và kiểm tra chủ đơn cho dịch vụ. |
+| **Business Services** | `ProductService`, `InventoryService`, `VoucherService`, `CartService`, `SalesService`, `OrderQueryService` và hai cụm `service.pricing`, `service.payment` | Thực thi quy tắc nghiệp vụ, kiểm tra quyền xem đơn (`A-07`), khóa tồn kho (`PESSIMISTIC_WRITE`), tính giá bằng Decorator và chọn chiến lược thanh toán tại quầy. | Hoàn tất ánh xạ DTO trong giao dịch khi `spring.jpa.open-in-view: false` (`D13`). |
 | **Custom Repositories** | **`04 Repository`**: `BonsaiCatalog`, `StockReceiptRepository`, `VoucherRepository`, **`OrderThresholdPolicyRepository`** (`D8`) | `BonsaiCatalog` mở rộng Salespoint `Catalog<BonsaiProduct>`; `StockReceiptRepository` (`existsByProduct`), `VoucherRepository` và `OrderThresholdPolicyRepository` lưu trữ thực thể miền *(không tạo `BonsaiOrderRepository`, `D12`)*. | Không truy cập trực tiếp từ `Controller` hay `View`. |
 | **Salespoint Framework 11.0.0** | `Catalog Module`, `Inventory Module`, `Orders Module`, `User Accounts Module`, `BusinessTime` | Cung cấp các cơ chế nền tảng đã kiểm chứng của framework; giao tiếp `Orders` → `Inventory` thông qua sự kiện miền (`OrderEvents.OrderCompleted` / `InventoryListeners.InventoryOrderEventListener`). | Tái sử dụng trực tiếp, không tự xây dựng lại. |
 | **Persistence Layer** | `Spring Data JPA / Hibernate`, `H2 File / MySQL` | Ánh xạ ORM và lưu trữ bền vững dữ liệu (`./data/bonsaicare` mặc định hoặc MySQL qua profile `mysql`). | Toàn bộ dữ liệu bảo toàn qua các lần khởi động lại (`A-09`, `NFR-04`). |
 
 ---
 
-## 3. Sequence Diagrams — Xác thực, Đăng ký khách hàng & Kiểm soát phân quyền (`UC-AUT-01`, `UC-AUT-02`)
+## 3. Sequence Diagrams — Xác thực và kiểm soát phân quyền (`UC-AUT-01`)
 
-Cụm `UC-AUT-01` và `UC-AUT-02` được tách thành **03 sơ đồ tuần tự** để đảm bảo độ rõ ràng khi xuất PDF (Mục 11) mà vẫn thể hiện trọn vẹn từng nhánh lỗi và lớp kiểm soát máy chủ.
+Hai sơ đồ mô tả quá trình đăng nhập và cách máy chủ kiểm tra quyền khi người dùng gửi yêu cầu quản trị.
 
 ### 3.1. Sơ đồ 2a — Đăng nhập & Phân nhánh kết quả xác thực (`UC-AUT-01`)
 
@@ -267,7 +264,7 @@ else CSRF token valid
         activate ok
         alt has MANAGER role only
             ok --> user : 302 Redirect /products
-        else has CUSTOMER or STAFF role only
+        else has STAFF role only
             ok --> user : 302 Redirect /catalog
         else has MANAGER and STAFF roles
             ok --> user : 302 Redirect /
@@ -323,7 +320,7 @@ else authenticated
         err --> user : 403 Forbidden (error/403.html)
         deactivate err
         deactivate adh
-    else lacks ROLE_MANAGER (e.g. Customer or SalesStaff)
+    else lacks ROLE_MANAGER (STAFF only)
         sec -> adh : handle(AccessDeniedException)
         activate adh
         adh -> err : forward /error (HTTP 403)
@@ -352,118 +349,20 @@ deactivate sec
 > **Ghi chú kỹ thuật khớp `T03`:**
 > - **Lớp 1 (`SecurityFilterChain`)** chặn ngay từ URL rule (`requestMatchers`). **Lớp 2 (`@EnableMethodSecurity` + `@PreAuthorize("hasRole('MANAGER')")`)** bảo vệ bổ sung ngay trước phương thức `ProductController.createProduct` / `ProductService.createProduct` phòng trường hợp thay đổi đường dẫn hoặc gọi chéo nội bộ.
 > - Trong nhánh `SalesStaff` gửi `POST /products`, `ProductService` hoàn toàn **không được kích hoạt**; cơ chế `AccessDeniedHandlerImpl` mặc định forward HTTP `403` tới `/error` để Spring Boot `BasicErrorController` tự động trả `templates/error/403.html` *(không dùng `.accessDeniedPage("/error/403")` chưa khai báo mapping)*.
-> - Tương tự, **`MANAGER` thuần** gọi `POST /cart/items` hoặc `POST /sales/checkout` (do **`CartController`** phụ trách — `hasAnyRole('STAFF','CUSTOMER')`, `D12`, `D17`), hay `STAFF` hoặc `CUSTOMER` gọi `POST /vouchers/threshold` (`D8`), đều bị chặn **`403 Forbidden`**; riêng `STAFF` hoặc `CUSTOMER` truy cập trực tiếp `GET /catalog/{inactiveId}` trả **`404 Not Found`** (`D6`).
+> - Tài khoản chỉ có `MANAGER` bị từ chối khi gọi `POST /cart/items` hoặc `POST /sales/checkout` vì hai thao tác này cần `STAFF`. Nhân viên chỉ có `STAFF` nhận `403` khi gọi `POST /vouchers/threshold` và `404` khi xem sản phẩm ngừng bán qua `GET /catalog/{inactiveId}`.
 > - Tương tự, `DisabledException` ở Sơ đồ 2a được bắt bởi `AuthenticationFailureHandler` tùy chỉnh (`GAP-06` ở `T03`), còn đăng xuất `POST /logout` (có `_csrf`) chuyển hướng về `/login?logout` để tái sử dụng banner `${param.logout}` đã có trong `templates/auth/login.html`.
-
-### 3.3. Sơ đồ 2c — Đăng ký tài khoản khách hàng (`UC-AUT-02` / `D16`)
-
-Sơ đồ mô tả luồng khách hàng mới tự đăng ký tài khoản tại `/register`: kiểm tra trạng thái chưa đăng nhập, token CSRF, xác thực dữ liệu `CustomerRegistrationRequest`, kiểm tra trùng `username` và `email` (chuẩn hóa chữ thường, kể cả trùng đồng thời), băm mật khẩu BCrypt và gán cứng duy nhất vai trò `CUSTOMER` qua Salespoint `UserAccountManagement` trước khi chuyển hướng PRG `/login?registered`.
-
-<a id="t06-04"></a>
-
-![Đăng ký tài khoản khách hàng](images/t06_04.png)
-
-[Xem PNG gốc](images/t06_04.png) · [Phóng to bản SVG](images/t06_04.svg)
-
-<details>
-<summary>Xem mã PlantUML</summary>
-
-```plantuml
-@startuml
-title UC-AUT-02 Customer Account Registration Flow
-
-skinparam shadowing false
-autonumber
-
-actor "Guest" as guest
-participant ":SecurityFilterChain" as sec
-participant ":AuthController" as auth
-participant ":AccountService" as acc
-participant ":UserAccountManagement" as uam
-
-guest -> sec : GET /register
-activate sec
-sec -> auth : registerPage()
-activate auth
-alt already authenticated
-    auth --> guest : 302 Redirect (role home)
-else not authenticated
-    auth --> guest : 200 OK (auth/register.html with _csrf)
-end
-deactivate auth
-deactivate sec
-
-guest -> sec : POST /register (registrationForm, _csrf)
-activate sec
-
-alt CSRF token missing or invalid
-    sec --> guest : 403 Forbidden (error/403.html)
-else CSRF token valid
-    sec -> auth : register(CustomerRegistrationRequest)
-    activate auth
-    alt already authenticated
-        auth --> guest : 302 Redirect (role home)
-    else DTO validation failed or password mismatch
-        auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
-    else DTO valid
-        auth -> acc : registerCustomer(request)
-        activate acc
-        acc -> uam : findByUsername(normalizedUsername)
-        activate uam
-        uam --> acc : Optional<UserAccount>
-        deactivate uam
-        alt username already exists
-            acc --> auth : throw DuplicateUsernameException
-            auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
-        else username available
-            acc -> uam : findAll()
-            activate uam
-            uam --> acc : Streamable<UserAccount>
-            deactivate uam
-            alt email already exists
-                acc --> auth : throw DuplicateEmailException
-                auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
-            else username and email available
-                acc -> uam : create(normalizedUsername, rawPassword, normalizedEmail, Role.CUSTOMER)
-                activate uam
-                uam --> acc : UserAccount
-                deactivate uam
-                acc -> uam : save(account with firstname, lastname, enabled=true)
-                activate uam
-                alt concurrent duplicate constraint violated
-                    uam --> acc : throw DataIntegrityViolationException
-                    acc --> auth : throw DuplicateUsernameException or DuplicateEmailException
-                    auth --> guest : 400 Bad Request (auth/register.html, clear passwords)
-                else persisted cleanly
-                    uam --> acc : UserAccount
-                    acc --> auth : UserAccount
-                    auth --> guest : 302 Redirect /login?registered
-                end
-                deactivate uam
-            end
-        end
-        deactivate acc
-    end
-    deactivate auth
-end
-deactivate sec
-
-@enduml
-```
-
-</details>
 
 ---
 
 ## 4. Sequence Diagram — Tra cứu lịch sử & chi tiết đơn hàng theo vai trò (`UC-ORD-01`)
 
-Sơ đồ dưới đây mô tả đầy đủ hai luồng con của `FR-12`: **(1) Xem danh sách lịch sử đơn hàng** (`MANAGER` và `MANAGER + STAFF` xem toàn cửa hàng chỉ đọc; `STAFF` thuần và `CUSTOMER` chỉ xem đơn mình lập — `A-07`, `D17`) và **(2) Xem chi tiết từng đơn hàng** (kiểm tra sở hữu đối với `STAFF` thuần và `CUSTOMER` theo `A-07`, trả `404` nếu không tồn tại, trả `403` nếu xem đơn của người khác, hoặc dựng DTO chi tiết từ `OrderItemSnapshot`, `ChargeLine` âm, `appliedVoucherSnapshot`, bản chụp thanh toán an toàn và cờ trạng thái `ACTIVE`/`INACTIVE` chỉ đọc).
+Quản lý, kể cả người kiêm nhiệm bán hàng, xem được toàn bộ đơn của cửa hàng. Nhân viên chỉ có vai trò `STAFF` được xem các đơn mình lập. Khi tra cứu chi tiết, máy chủ trả `404` nếu đơn không tồn tại và `403` nếu nhân viên truy cập đơn của người khác.
 
-<a id="t06-05"></a>
+<a id="t06-04"></a>
 
-![Tra cứu lịch sử và chi tiết đơn hàng theo vai trò](images/t06_05.png)
+![Tra cứu lịch sử và chi tiết đơn hàng theo vai trò](images/t06_04.png)
 
-[Xem PNG gốc](images/t06_05.png) · [Phóng to bản SVG](images/t06_05.svg)
+[Xem PNG gốc](images/t06_04.png) · [Phóng to bản SVG](images/t06_04.svg)
 
 <details>
 <summary>Xem mã PlantUML</summary>
@@ -475,7 +374,7 @@ title UC-ORD-01 Role-Based Order History and Detail Lookup
 skinparam shadowing false
 autonumber
 
-actor "User" as user
+actor "Manager or Sales Staff" as user
 participant ":OrderController" as oc
 participant ":AuthenticationManagement" as auth
 participant ":OrderQueryService" as oqs
@@ -505,7 +404,7 @@ group Order History List (GET /orders)
             deactivate om
             oqs -> oqs : filterByKeywordIfPresent(keyword)
         end
-    else STAFF or CUSTOMER role
+    else STAFF only
         oqs -> om : findBy(currentUser)
         activate om
         om --> oqs : Streamable<BonsaiOrder>
@@ -544,7 +443,7 @@ group Order Detail Lookup (GET /orders/{orderId})
             cat --> oqs : Optional<BonsaiProduct>
             deactivate cat
         end
-        oqs --> oc : OrderDetailView (orderCode, paymentSnapshot, cancelReason, snapshots, ChargeLines, voucherSnapshot, discontinuedFlags)
+        oqs --> oc : OrderDetailView (orderCode, creatorUsername, customerName, customerPhone,\npaymentRows, cancelReason, snapshots, discounts, voucherSnapshot, discontinuedFlags)
         oc --> user : 200 OK (order/detail.html)
     end
     deactivate oqs
@@ -557,9 +456,9 @@ end
 </details>
 
 > **Lưu ý kiểm chứng ranh giới:**
-> - **Kiểm tra quyền sở hữu `A-07` (`D17`):** Dù `OrderController` gắn `@PreAuthorize("hasAnyRole('MANAGER','STAFF','CUSTOMER')")`, việc kiểm tra từng đơn hàng cụ thể (`MANAGER` hoặc `MANAGER + STAFF` xem mọi đơn chỉ đọc; `STAFF` thuần và `CUSTOMER` phải khớp `order.getUserAccountIdentifier().equals(currentUser.getId())`) luôn nằm ở `OrderQueryService`.
-> - **Bảo toàn lịch sử (`BR-08`, `EX05-BR07`, `PAY-BR06`):** Vòng lặp `findById(snapshot.productId)` chỉ để xác định cờ phụ *discontinuedIndicator*. Mọi thông tin dòng hàng, giảm giá và bản chụp thanh toán (`paymentMethodType`, `paymentStatus`, `paymentReference`, `paymentDetailsSnapshot` — `cashReceived`/`changeAmount` cho `CASH`; chỉ 4 số cuối thẻ, không CVV cho `CREDIT_CARD` — và `paymentDueDate`) đều lấy **100% từ dữ liệu đã chụp trong `BonsaiOrder`**.
-> - **Người lập đơn.** `OrderQueryService` kiểm tra quyền sở hữu bằng `userAccountIdentifier`. Chi tiết đơn hiển thị tên đăng nhập đã lưu trong `creatorUsernameSnapshot` của nhân viên hoặc khách hàng. `UserAccountManagement` chỉ bổ sung thông tin hiện hành nếu cần, không ghi đè bản chụp.
+> - **Quyền xem đơn (`A-07`, `D18`).** `OrderController` yêu cầu `MANAGER` hoặc `STAFF`. Với nhân viên không có quyền quản lý, `OrderQueryService` so sánh `order.getUserAccountIdentifier()` với `currentUser.getId()` trước khi dựng DTO.
+> - **Bảo toàn lịch sử (`BR-08`, `EX05-BR07`, `PAY-BR06`).** `findById(snapshot.productId)` chỉ kiểm tra trạng thái ngừng bán. Dòng hàng, giảm giá và thanh toán lấy từ bản chụp trên đơn. Đơn tiền mặt lưu tiền nhận và tiền thối. Đơn thẻ chỉ lưu bốn số cuối, không lưu CVV.
+> - **Người lập và người mua.** `creatorUsernameSnapshot` lưu tên đăng nhập của nhân viên lập đơn. `customerName` và `customerPhone` là thông tin tùy chọn của khách vãng lai, không dùng để kiểm tra quyền.
 > - **Ranh giới phạm vi:** Tham số tùy chọn `status` dùng lại API `OrderManagement.findBy(OrderStatus)` có sẵn của Salespoint; **không** bổ sung lọc khoảng thời gian `EX-01` ngoài phạm vi đã chốt.
 
 ---
@@ -644,13 +543,13 @@ Hệ thống sử dụng **04 cơ chế tích hợp chuẩn OOP**, không ép m�
 
 ### 7.1. Bàn giao cho `T07` và `T08`
 
-- **Đã đồng bộ qua `/grill-me`, `D15`, `D16` và `D17` (20–21/12/2026):** Đã bổ sung luồng khách hàng tự đăng ký tài khoản `CUSTOMER` (`UC-AUT-02`, `GET`/`POST /register`, `CustomerRegistrationRequest`, `DuplicateUsernameException`, `DuplicateEmailException`, `auth/register.html`), giữ gộp `POST /sales/checkout` vào `CartController` (06 Controller, cho `STAFF`/`MANAGER + STAFF`/`CUSTOMER`), `OrderThresholdPolicy` + `OrderThresholdPolicyRepository` (04 Repository), cụm **Strategy Pattern (`service.payment`)** cho **05 phương thức thanh toán mô phỏng tách chặt theo kênh** (bổ sung `CashPaymentStrategy` với `cashReceived`/`changeAmount`), `06` tài khoản hoạt động mẫu, `A-07` cho `STAFF` thuần & `CUSTOMER`, dùng `Bootstrap 5`, `spring.jpa.open-in-view: false`, múi giờ **`UTC+7` (`Asia/Ho_Chi_Minh`)** và định dạng **`dd/MM/yyyy HH:mm:ss`**.
+- Sơ đồ thành phần dùng trực tiếp mô-đun `User Accounts` của Salespoint để khởi tạo tài khoản. Hai sơ đồ ở Mục 3 mô tả đăng nhập và kiểm soát quyền. Sơ đồ thứ tư (`t06_04`, Hình 13 trong SRS) thể hiện cách kiểm tra quyền xem đơn trước khi trả về thông tin người mua.
 
 ### 7.2. Bảng kiểm tra Tiêu chí chấp nhận (`T06`)
 
 | STT | Tiêu chí chấp nhận trong Kế hoạch `T06` (`ke_hoach_giai_doan_dau.md`) | Vị trí đáp ứng trong tài liệu | Trạng thái |
 | :---: | :--- | :--- | :---: |
-| 1 | Cả các sơ đồ **PlantUML** (Component Diagram & Sequence Phân quyền / Đăng ký / Tra cứu đơn) viết hoàn toàn bằng tiếng Anh, tuân thủ UML 2.5, **không có `note`**, biên dịch sạch không lỗi cú pháp (`exit code 0`) | Mục 2 (1 sơ đồ), Mục 3 (3 sơ đồ `2a`/`2b`/`2c`), Mục 4 (1 sơ đồ) — đã kiểm tra tự động `plantuml.jar -checkonly` | Đạt |
+| 1 | Bốn sơ đồ PlantUML dùng tiếng Anh, đúng cú pháp UML 2.5 và không chứa `note`. | Mục 2 (1 sơ đồ), Mục 3 (2 sơ đồ), Mục 4 (1 sơ đồ). `plantuml.jar -checkonly` trả mã 0. | Đạt |
 | 2 | Component Diagram thể hiện rõ sự phân tách trách nhiệm giữa các tầng (`NFR-05`) và ranh giới rõ ràng với 04 mô-đun Salespoint (`Catalog`, `Inventory`, `Orders`, `User Accounts`) + `BusinessTime` | Mục 2 & Mục 2.1 | Đạt |
-| 3 | Sequence Diagram thể hiện đầy đủ luồng đăng nhập/chặn truy cập trái quyền phía máy chủ (`403 Forbidden`), luồng đăng ký khách hàng (`UC-AUT-02`, `D16`) và luồng tra cứu lịch sử/chi tiết đơn hàng theo vai trò (`MANAGER` toàn cửa hàng, `STAFF` thuần & `CUSTOMER` chỉ đơn mình lập, `A-07`, `403`/`404`) | Mục 3.1, Mục 3.2, Mục 3.3 & Mục 4 | Đạt |
+| 3 | Sơ đồ tuần tự mô tả đăng nhập, chặn truy cập trái quyền và tra cứu đơn theo `A-07`. Quản lý xem mọi đơn, nhân viên chỉ có `STAFF` xem đơn mình lập. Có nhánh xử lý `403` và `404`. | Mục 3.1, Mục 3.2 và Mục 4 | Đạt |
 | 4 | Phân định rõ trách nhiệm Salespoint `User Accounts` và bản tổng hợp trả lời đầy đủ **05 yêu cầu của Mục 9**, khẳng định không xây dựng lại mô-đun nền tảng Salespoint đã cung cấp | Mục 5 & Mục 6 (`6.1`–`6.5`) | Đạt |
