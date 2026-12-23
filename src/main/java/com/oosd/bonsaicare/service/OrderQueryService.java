@@ -80,10 +80,11 @@ public class OrderQueryService {
 				.orElseThrow(() -> new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu."));
 
 		boolean isManager = currentUser.hasRole(ROLE_MANAGER);
-		boolean isOwner = currentUser.getId() != null
+		boolean isStaffOwner = currentUser.hasRole(ROLE_STAFF)
+				&& currentUser.getId() != null
 				&& currentUser.getId().equals(order.getUserAccountIdentifier());
 
-		if (!isManager && !isOwner) {
+		if (!isManager && !isStaffOwner) {
 			throw new AccessDeniedException("Bạn không có quyền xem đơn hàng này.");
 		}
 
@@ -101,9 +102,7 @@ public class OrderQueryService {
 		String createdAtFormatted = createdAt != null ? createdAt.format(DATE_TIME_FORMAT) : "";
 
 		OrderStatus status = order.getOrderStatus();
-		boolean canReturnToCart = status == OrderStatus.CANCELED
-				&& isOwner
-				&& currentUser.hasRole(ROLE_STAFF);
+		boolean canReturnToCart = status == OrderStatus.CANCELED && isStaffOwner;
 
 		return new OrderDetailView(
 				orderId.toString(),
@@ -114,6 +113,8 @@ public class OrderQueryService {
 				createdAtFormatted,
 				order.getCreatorUsernameSnapshot(),
 				resolveCreatorRoleLabel(order),
+				order.getCustomerName(),
+				order.getCustomerPhone(),
 				order.getCancelReason(),
 				lineItems,
 				order.getPaymentMethodType(),
@@ -121,7 +122,6 @@ public class OrderQueryService {
 				order.getPaymentStatus(),
 				OrderPaymentSnapshotFormatter.paymentStatusLabel(order.getPaymentStatus()),
 				order.getPaymentReference(),
-				order.getPaymentDueDate(),
 				paymentRows,
 				order.getSubtotalAmount(),
 				discountLines,

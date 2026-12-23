@@ -1,6 +1,5 @@
 package com.oosd.bonsaicare.dto;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -23,6 +22,8 @@ public record OrderDetailView(
 		String createdAtFormatted,
 		String creatorUsername,
 		String creatorRoleLabel,
+		String customerName,
+		String customerPhone,
 		String cancelReason,
 		List<LineItem> items,
 		PaymentMethodType paymentMethodType,
@@ -30,7 +31,6 @@ public record OrderDetailView(
 		PaymentStatus paymentStatus,
 		String paymentStatusLabel,
 		String paymentReference,
-		LocalDate paymentDueDate,
 		List<PaymentDetailRow> paymentRows,
 		long subtotalAmount,
 		List<DiscountLine> discountLines,
