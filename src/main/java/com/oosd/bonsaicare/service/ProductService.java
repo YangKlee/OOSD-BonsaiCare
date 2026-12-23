@@ -3,7 +3,6 @@ package com.oosd.bonsaicare.service;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,6 +24,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.oosd.bonsaicare.dto.CatalogSearchCriteria;
+import com.oosd.bonsaicare.dto.CatalogSearchResult;
 import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
 import com.oosd.bonsaicare.dto.ProductUpdateRequest;
@@ -45,8 +46,7 @@ import com.oosd.bonsaicare.repository.StockReceiptRepository;
 import jakarta.persistence.PersistenceException;
 
 /**
- * Dịch vụ nghiệp vụ thêm mới và cập nhật sản phẩm chăm sóc cây cảnh (US-03, FR-04.1, FR-04.2,
- * D3, D4, D6, BR-PRD-01..07).
+ * Quản lý sản phẩm (US-03) và tra cứu danh mục theo vai trò (US-05, EX-04).
  */
 @Service
 public class ProductService {
@@ -215,6 +215,29 @@ public class ProductService {
 		return ProductDetailView.from(savedProduct, currentStock, today, fieldsLocked);
 	}
 
+	/** Đổi trạng thái sau khi lấy cùng khóa với luồng nhập kho, không điều chỉnh số tồn. */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional
+	public void changeStatus(ProductIdentifier id, ProductStatus status) {
+		Objects.requireNonNull(status, "Thiếu trạng thái kinh doanh");
+		catalog.findInventoryItemForUpdate(id);
+		BonsaiProduct product = catalog.findById(id)
+				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm"));
+		if (product.getBusinessStatus() == status) {
+			throw new InvalidProductException(status == ProductStatus.ACTIVE
+					? "Sản phẩm đang được bán." : "Sản phẩm đã ngừng bán.");
+		}
+		if (status == ProductStatus.INACTIVE) {
+			product.discontinue();
+		} else {
+			try {
+				product.reactivate(businessTime.getTime().toLocalDate());
+			} catch (IllegalStateException ex) {
+				throw new InvalidProductException("expiryDate", ex.getMessage() + ". Hãy tạo mã mới cho lô hàng mới.", ex);
+			}
+		}
+	}
+
 	/**
 	 * Xác định 04 trường đặc thù ({@code category}, {@code saleUnit}, {@code packagingSpec},
 	 * {@code expiryDate}) của sản phẩm có phải khóa bất biến hay không (D4, BR-PRD-07, A-03, A-05).
@@ -251,8 +274,25 @@ public class ProductService {
 	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional(readOnly = true)
 	public ProductDetailView getProductDetail(ProductIdentifier id) {
-		Objects.requireNonNull(id, "ID sản phẩm không được để trống");
-		BonsaiProduct product = catalog.findById(id)
+		return getManagedProductDetail(id);
+	}
+
+	@PreAuthorize("hasRole('STAFF')")
+	@Transactional(readOnly = true)
+	public ProductDetailView getActiveProductDetail(ProductIdentifier id) {
+		return readProductDetail(id, true);
+	}
+
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional(readOnly = true)
+	public ProductDetailView getManagedProductDetail(ProductIdentifier id) {
+		return readProductDetail(id, false);
+	}
+
+	private ProductDetailView readProductDetail(ProductIdentifier id, boolean activeOnly) {
+		BonsaiProduct product = Optional.ofNullable(id)
+				.flatMap(catalog::findById)
+				.filter(p -> !activeOnly || p.getBusinessStatus() == ProductStatus.ACTIVE)
 				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm với ID: " + id));
 		int currentStock = getCurrentStockQuantity(product);
 		boolean fieldsLocked = isFieldsLocked(product, currentStock);
@@ -272,30 +312,54 @@ public class ProductService {
 			PlantType plantType,
 			CarePurpose carePurpose,
 			ProductStatus status) {
-		String loweredKeyword = normalizeKeyword(keyword).toLowerCase(Locale.ROOT);
-		LocalDate today = businessTime.getTime().toLocalDate();
+		return searchManagedProducts(new CatalogSearchCriteria(keyword, category, plantType, carePurpose, status))
+				.products();
+	}
 
-		Map<ProductIdentifier, Integer> stockByProductId = new HashMap<>();
-		for (UniqueInventoryItem item : inventory.findAll()) {
-			if (item != null && item.getProduct() != null && item.getProduct().getId() != null) {
-				stockByProductId.put(
-						item.getProduct().getId(),
-						item.getQuantity().getAmount().intValueExact());
-			}
+	@PreAuthorize("hasRole('STAFF')")
+	@Transactional(readOnly = true)
+	public CatalogSearchResult searchActiveCatalog(CatalogSearchCriteria criteria) {
+		return search(Objects.requireNonNullElseGet(criteria, CatalogSearchCriteria::new).activeOnly());
+	}
+
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional(readOnly = true)
+	public CatalogSearchResult searchManagedProducts(CatalogSearchCriteria criteria) {
+		return search(Objects.requireNonNullElseGet(criteria, CatalogSearchCriteria::new));
+	}
+
+	private CatalogSearchResult search(CatalogSearchCriteria criteria) {
+		String loweredKeyword = criteria.keyword().toLowerCase(Locale.ROOT);
+		List<BonsaiProduct> products = catalog.findByBusinessStatus(criteria.status()).stream()
+				.filter(p -> criteria.category() == null || p.getCategory() == criteria.category())
+				.filter(p -> matchesPlantType(p, criteria.plantType()))
+				.filter(p -> criteria.carePurpose() == null || p.getCarePurposes().contains(criteria.carePurpose()))
+				.filter(p -> matchesKeyword(p, loweredKeyword))
+				.toList();
+		return new CatalogSearchResult(toCatalogViews(products), criteria);
+	}
+
+	private List<ProductDetailView> toCatalogViews(List<BonsaiProduct> products) {
+		if (products.isEmpty()) {
+			return List.of();
+		}
+		LocalDate today = businessTime.getTime().toLocalDate();
+		List<ProductIdentifier> ids = products.stream().map(BonsaiProduct::getId).toList();
+		Map<ProductIdentifier, Integer> stockById = new HashMap<>();
+		for (UniqueInventoryItem item : catalog.findInventoryItems(ids)) {
+			stockById.put(item.getProduct().getId(), item.getQuantity().getAmount().intValueExact());
 		}
 
-		return catalog.findAll().stream()
-				.filter(p -> status == null || p.getBusinessStatus() == status)
-				.filter(p -> category == null || p.getCategory() == category)
-				.filter(p -> matchesPlantType(p, plantType))
-				.filter(p -> carePurpose == null || p.getCarePurposes().contains(carePurpose))
-				.filter(p -> matchesKeyword(p, loweredKeyword))
-				.sorted(Comparator.comparing(BonsaiProduct::getProductCode, String.CASE_INSENSITIVE_ORDER))
-				.map(p -> {
-					int stock = stockByProductId.getOrDefault(p.getId(), 0);
-					return ProductDetailView.from(p, stock, today, isFieldsLocked(p, stock));
-				})
+		List<ProductIdentifier> withoutStock = ids.stream()
+				.filter(id -> stockById.getOrDefault(id, 0) <= 0)
 				.toList();
+		Set<ProductIdentifier> withHistory = withoutStock.isEmpty()
+				? Set.of() : catalog.findProductIdsWithHistory(withoutStock);
+		return products.stream().map(product -> {
+			int stock = stockById.getOrDefault(product.getId(), 0);
+			boolean locked = stock > 0 || withHistory.contains(product.getId());
+			return ProductDetailView.from(product, stock, today, locked);
+		}).toList();
 	}
 
 	/**
@@ -360,10 +424,6 @@ public class ProductService {
 		return lowered.contains("product_code") || lowered.contains("uk_product_code");
 	}
 
-	private static String normalizeKeyword(String keyword) {
-		return keyword == null ? "" : keyword.trim();
-	}
-
 	private static boolean matchesKeyword(BonsaiProduct product, String loweredKeyword) {
 		if (loweredKeyword.isEmpty()) {
 			return true;
@@ -377,10 +437,7 @@ public class ProductService {
 			return true;
 		}
 		Set<PlantType> suitable = product.getSuitablePlantTypes();
-		if (suitable.contains(plantType)) {
-			return true;
-		}
-		return plantType != PlantType.GENERAL && suitable.contains(PlantType.GENERAL);
+		return suitable.contains(plantType) || suitable.contains(PlantType.GENERAL);
 	}
 
 	private boolean isFieldsLocked(BonsaiProduct product, int currentStock) {

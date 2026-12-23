@@ -18,6 +18,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
@@ -42,11 +44,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
+import com.oosd.bonsaicare.dto.CatalogSearchCriteria;
 import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
 import com.oosd.bonsaicare.dto.ProductUpdateRequest;
 import com.oosd.bonsaicare.exception.DuplicateProductCodeException;
 import com.oosd.bonsaicare.exception.InvalidProductException;
+import com.oosd.bonsaicare.exception.ProductNotFoundException;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
 import com.oosd.bonsaicare.model.BonsaiProduct;
@@ -97,6 +101,74 @@ class ProductServiceIntegrationTest {
 
 	@Autowired
 	private EntityManager entityManager;
+
+	@Test
+	@WithMockUser(roles = { "MANAGER", "STAFF" })
+	void sameUserGetsDifferentCatalogAndManagementResultsWithOpenInViewDisabled() {
+		String prefix = uniqueCode("DC");
+		ProductDetailView active = productService.createProduct(durableRequest(prefix + "A", ProductCategory.PRUNING_TOOL));
+		ProductDetailView old = productService.createProduct(durableRequest(prefix + "B", ProductCategory.PRUNING_TOOL));
+		transactionTemplate.executeWithoutResult(tx -> {
+			catalog.findById(old.id()).orElseThrow().discontinue();
+			inventory.findByProductIdentifier(old.id()).orElseThrow().increaseQuantity(Quantity.of(2));
+		});
+
+		CatalogSearchCriteria inactive = new CatalogSearchCriteria(
+				prefix, ProductCategory.PRUNING_TOOL, PlantType.BONSAI, CarePurpose.PRUNING_SHAPING, ProductStatus.INACTIVE);
+		assertThat(productService.searchActiveCatalog(inactive).products())
+				.containsExactly(productService.getActiveProductDetail(active.id()));
+		assertThatThrownBy(() -> productService.getActiveProductDetail(old.id()))
+				.isInstanceOf(ProductNotFoundException.class);
+
+		ProductDetailView managed = productService.getManagedProductDetail(old.id());
+		assertThat(managed.businessStatus()).isEqualTo(ProductStatus.INACTIVE);
+		assertThat(managed.stockQuantity()).isEqualTo(2);
+		assertThat(managed.fieldsLocked()).isTrue();
+		assertThat(managed.canAddToCart()).isFalse();
+		assertThat(productService.searchManagedProducts(inactive).products()).containsExactly(managed);
+		assertThat(productService.searchManagedProducts(new CatalogSearchCriteria(prefix, null, null, null, null))
+				.products()).containsExactly(active, managed);
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void managerWithoutStaffCannotUseCounterCatalog() {
+		ProductDetailView product = productService.createProduct(durableRequest(uniqueCode("DC"), ProductCategory.PRUNING_TOOL));
+		assertThatThrownBy(() -> productService.searchActiveCatalog(new CatalogSearchCriteria()))
+				.isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> productService.getActiveProductDetail(product.id()))
+				.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@Test
+	@WithMockUser(roles = "MANAGER")
+	void catalogReadsAttributesStockAndLocksInBulkOutsideTransaction() {
+		String prefix = uniqueCode("EX04");
+		for (int i = 0; i < 6; i++) {
+			ProductCreateRequest request = fertilizerRequest(prefix + i, businessTime.getTime().toLocalDate());
+			request.setSuitablePlantTypes(Set.of(PlantType.BONSAI, PlantType.ORCHID));
+			request.setCarePurposes(Set.of(CarePurpose.NUTRITION, CarePurpose.ROOT_FLOWER_BOOST));
+			productService.createProduct(request);
+		}
+
+		Statistics stats = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+		boolean wasEnabled = stats.isStatisticsEnabled();
+		stats.setStatisticsEnabled(true);
+		try {
+			long before = stats.getPrepareStatementCount();
+			List<ProductDetailView> products = productService.searchProductsForManager(
+					prefix, ProductCategory.FERTILIZER, PlantType.BONSAI, CarePurpose.NUTRITION, null);
+			assertThat(products).hasSize(6).allSatisfy(product -> {
+				assertThat(product.suitablePlantTypes()).containsExactlyInAnyOrder(PlantType.BONSAI, PlantType.ORCHID);
+				assertThat(product.carePurposes()).containsExactlyInAnyOrder(CarePurpose.NUTRITION, CarePurpose.ROOT_FLOWER_BOOST);
+				assertThat(product.stockQuantity()).isZero();
+				assertThat(product.fieldsLocked()).isFalse();
+			});
+			assertThat(stats.getPrepareStatementCount() - before).isLessThanOrEqualTo(3);
+		} finally {
+			stats.setStatisticsEnabled(wasEnabled);
+		}
+	}
 
 	@Test
 	@WithMockUser(roles = "MANAGER")
@@ -181,6 +253,8 @@ class ProductServiceIntegrationTest {
 		ProductDetailView detailAfterReceipt = productService.getProductDetail(created.id());
 		assertThat(detailAfterReceipt.stockQuantity()).isZero();
 		assertThat(detailAfterReceipt.fieldsLocked()).isTrue();
+		assertThat(productService.searchManagedProducts(new CatalogSearchCriteria(code, null, null, null, null))
+				.products()).containsExactly(detailAfterReceipt);
 
 		ProductUpdateRequest changeSpec = ProductUpdateRequest.fromEntity(catalog.findById(created.id()).orElseThrow());
 		changeSpec.setPackagingSpec("Bao 10 lít");
@@ -254,6 +328,8 @@ class ProductServiceIntegrationTest {
 		ProductDetailView afterOrder = productService.getProductDetail(created.id());
 		assertThat(afterOrder.stockQuantity()).isZero();
 		assertThat(afterOrder.fieldsLocked()).isTrue();
+		assertThat(productService.searchManagedProducts(new CatalogSearchCriteria(code, null, null, null, null))
+				.products()).containsExactly(afterOrder);
 
 		// Cố sửa nhóm hàng -> bị chặn 400 (InvalidProductException)
 		ProductUpdateRequest changeCategory = transactionTemplate.execute(
@@ -333,6 +409,12 @@ class ProductServiceIntegrationTest {
 				.isInstanceOf(AccessDeniedException.class);
 		assertThatThrownBy(() -> productService.isFieldsLocked(existing))
 				.isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> productService.searchManagedProducts(new CatalogSearchCriteria()))
+				.isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> productService.getManagedProductDetail(existing.getId()))
+				.isInstanceOf(AccessDeniedException.class);
+		assertThat(productService.searchActiveCatalog(new CatalogSearchCriteria()).products())
+				.extracting(ProductDetailView::id).contains(existing.getId());
 		assertThat(catalog.findById(existing.getId()).orElseThrow().getName()).isEqualTo("Bình tưới kiểm thử quyền");
 	}
 
