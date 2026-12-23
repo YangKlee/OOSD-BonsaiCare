@@ -48,13 +48,13 @@ Khóa tệp: `SDD` `docs/SDD_BonsaiCare.md` · `SRS` `docs/SRS_BonsaiCare.md` ·
 | Mã | Tên ca sử dụng | SRS §7 | T01–T03 |
 | :--- | :--- | :--- | :--- |
 | `UC-AUT-01` | Đăng nhập và đăng xuất | `SRS:L304-319` | `T03:L299-357` |
-| `UC-AUT-02` | Đăng ký tài khoản khách hàng | `SRS:L320-335` | `T03:L358-401` |
-| `UC-PRD-01` | Quản lý sản phẩm | `SRS:L336-351` | `T01:L234-302` |
-| `UC-PRD-02` | Tìm và lọc sản phẩm | `SRS:L352-369` | `T01:L303-364` |
-| `UC-INV-01` | Nhập hàng và xem phiếu nhập | `SRS:L370-385` | `T02:L521-578` |
-| `UC-VCH-01` | Quản lý khuyến mãi | `SRS:L386-401` | `T02:L231-264` |
-| `UC-SAL-01` | Bán hàng tại quầy / Khách hàng mua hà… | `SRS:L402-417` | `T02:L467-520` |
-| `UC-ORD-01` | Tra cứu đơn hàng | `SRS:L418-435` | `T03:L402-464` |
+| `UC-AUT-02` | Đăng ký tài khoản khách hàng | `SRS:L320-333` | `T03:L358-401` |
+| `UC-PRD-01` | Quản lý sản phẩm | `SRS:L334-349` | `T01:L234-302` |
+| `UC-PRD-02` | Tìm và lọc sản phẩm | `SRS:L350-367` | `T01:L303-364` |
+| `UC-INV-01` | Nhập hàng và xem phiếu nhập | `SRS:L368-383` | `T02:L521-578` |
+| `UC-VCH-01` | Quản lý khuyến mãi | `SRS:L384-399` | `T02:L231-264` |
+| `UC-SAL-01` | Bán hàng tại quầy / Khách hàng mua hà… | `SRS:L400-415` | `T02:L467-520` |
+| `UC-ORD-01` | Tra cứu đơn hàng | `SRS:L416-433` | `T03:L402-464` |
 
 ## 4. Quy tắc nghiệp vụ (`BR`, `BR-PRD`, `EX04-BR`, `EX05-BR`, `PAY-BR`)
 
@@ -131,29 +131,29 @@ Khóa tệp: `SDD` `docs/SDD_BonsaiCare.md` · `SRS` `docs/SRS_BonsaiCare.md` ·
 | `D15` | 04 phương thức thanh toán mô phỏng theo… | `T08:L80-90` |
 | `D16` | Khách hàng tự đăng ký tài khoản (CUSTOM… | `T08:L91-100` |
 | `D17` | Khôi phục quyền bán tại quầy cho STAFF,… | `T08:L101-110` |
-| `ADR-01` | Modular Monolith Spring Boot MVC + Tái… | `SDD:L904` |
-| `ADR-02` | Tách chặt vai trò MANAGER / STAFF / CUS… | `SDD:L905` |
-| `ADR-03` | Tự đăng ký CUSTOMER gán cứng vai trò &… | `SDD:L906` |
-| `ADR-04` | Xóa mềm INACTIVE, Hạn dùng theo nhóm &… | `SDD:L907` |
-| `ADR-05` | Khuyến mãi EX-05 bằng Decorator + Templ… | `SDD:L908` |
-| `ADR-06` | 05 Phương thức thanh toán mô phỏng tách… | `SDD:L909` |
-| `ADR-07` | Single Transaction, PESSIMISTIC_WRITE c… | `SDD:L910` |
-| `ADR-08` | Bản chụp bất biến (OrderItemSnapshot, C… | `SDD:L911` |
-| `ADR-09` | H2 File / MySQL 8+, tắt open-in-view, U… | `SDD:L912` |
+| `ADR-01` | Modular Monolith Spring Boot MVC + Tái… | `SDD:L896` |
+| `ADR-02` | Tách chặt vai trò MANAGER / STAFF / CUS… | `SDD:L897` |
+| `ADR-03` | Tự đăng ký CUSTOMER gán cứng vai trò &… | `SDD:L898` |
+| `ADR-04` | Xóa mềm INACTIVE, Hạn dùng theo nhóm &… | `SDD:L899` |
+| `ADR-05` | Khuyến mãi EX-05 bằng Decorator + Templ… | `SDD:L900` |
+| `ADR-06` | 05 Phương thức thanh toán mô phỏng tách… | `SDD:L901` |
+| `ADR-07` | Single Transaction, PESSIMISTIC_WRITE c… | `SDD:L902` |
+| `ADR-08` | Bản chụp bất biến (OrderItemSnapshot, C… | `SDD:L903` |
+| `ADR-09` | H2 File / MySQL 8+, tắt open-in-view, U… | `SDD:L904` |
 
 ## 7. Khoảng cách mã nguồn (`GAP-01`–`GAP-09`)
 
 | Mã | Mục tiêu cài đặt | SDD |
 | :--- | :--- | :--- |
-| `GAP-01` | Thêm /register vào permitAll() (kèm CSR… | `SDD:L888` |
-| `GAP-02` | Bật @EnableMethodSecurity và gắn @PreAu… | `SDD:L889` |
-| `GAP-03` | Cài đặt OrderQueryService kiểm tra quyề… | `SDD:L890` |
-| `GAP-04` | Giới hạn /h2-console/ chỉ khi profile d… | `SDD:L891` |
-| `GAP-05` | Thêm AuthController, auth/register.html… | `SDD:L892` |
-| `GAP-06` | Đặt server.servlet.session.timeout: 30m… | `SDD:L893` |
-| `GAP-07` | Cài đặt BusinessRuleException, toàn bộ… | `SDD:L894` |
-| `GAP-08` | Tích hợp Bootstrap 5 (+ style.css tối t… | `SDD:L895` |
-| `GAP-09` | Đổi sang open-in-view: false; gọi TimeZ… | `SDD:L896` |
+| `GAP-01` | Thêm /register vào permitAll() (kèm CSR… | `SDD:L880` |
+| `GAP-02` | Bật @EnableMethodSecurity và gắn @PreAu… | `SDD:L881` |
+| `GAP-03` | Cài đặt OrderQueryService kiểm tra quyề… | `SDD:L882` |
+| `GAP-04` | Giới hạn /h2-console/ chỉ khi profile d… | `SDD:L883` |
+| `GAP-05` | Thêm AuthController, auth/register.html… | `SDD:L884` |
+| `GAP-06` | Đặt server.servlet.session.timeout: 30m… | `SDD:L885` |
+| `GAP-07` | Cài đặt BusinessRuleException, toàn bộ… | `SDD:L886` |
+| `GAP-08` | Tích hợp Bootstrap 5 (+ style.css tối t… | `SDD:L887` |
+| `GAP-09` | Đổi sang open-in-view: false; gọi TimeZ… | `SDD:L888` |
 
 ## 8. Nhóm kiểm thử dự kiến (`TC-*`, tổng 88 ca)
 
@@ -175,18 +175,18 @@ Khóa tệp: `SDD` `docs/SDD_BonsaiCare.md` · `SRS` `docs/SRS_BonsaiCare.md` ·
 
 | Mã | Câu hỏi | T08 §5 |
 | :--- | :--- | :--- |
-| `Q1` | Mô tả luồng mua/bán chính và chỉ ra các l… | `T08:L234` |
-| `Q2` | Vì sao lựa chọn các lớp nghiệp vụ và quan… | `T08:L235` |
-| `Q3` | Thành phần Salespoint nào được dùng? Phần… | `T08:L236` |
-| `Q4` | Nếu không dùng Salespoint, nhóm phải tự x… | `T08:L237` |
-| `Q5` | Kiểm tra tồn kho ở đâu và làm thế nào trá… | `T08:L238` |
-| `Q6` | Thanh toán thất bại sau khi xác nhận thì… | `T08:L239` |
-| `Q7` | Vì sao cần lưu giá bán tại thời điểm giao… | `T08:L240` |
-| `Q8` | Mẫu thiết kế nào được áp dụng? Vấn đề nào… | `T08:L241` |
-| `Q9` | Chỉ ra điểm thể hiện nguyên tắc OOP / quy… | `T08:L242` |
-| `Q10` | Nếu bổ sung phương thức thanh toán mới, t… | `T08:L243` |
-| `Q11` | Sản phẩm ngừng kinh doanh nhưng đã có tro… | `T08:L244` |
-| `Q12` | Những trường hợp kiểm thử nào kiểm tra qu… | `T08:L245` |
-| `Q13` | Hai nhân viên (hoặc hai khách hàng) cùng… | `T08:L246` |
-| `Q14` | Thêm một loại sản phẩm với thuộc tính đặc… | `T08:L247` |
-| `Q15` | Nếu có thêm thời gian, nhóm sẽ cải tiến p… | `T08:L248` |
+| `Q1` | Mô tả luồng mua/bán chính và chỉ ra các l… | `T08:L232` |
+| `Q2` | Vì sao lựa chọn các lớp nghiệp vụ và quan… | `T08:L233` |
+| `Q3` | Thành phần Salespoint nào được dùng? Phần… | `T08:L234` |
+| `Q4` | Nếu không dùng Salespoint, nhóm phải tự x… | `T08:L235` |
+| `Q5` | Kiểm tra tồn kho ở đâu và làm thế nào trá… | `T08:L236` |
+| `Q6` | Thanh toán thất bại sau khi xác nhận thì… | `T08:L237` |
+| `Q7` | Vì sao cần lưu giá bán tại thời điểm giao… | `T08:L238` |
+| `Q8` | Mẫu thiết kế nào được áp dụng? Vấn đề nào… | `T08:L239` |
+| `Q9` | Chỉ ra điểm thể hiện nguyên tắc OOP / quy… | `T08:L240` |
+| `Q10` | Nếu bổ sung phương thức thanh toán mới, t… | `T08:L241` |
+| `Q11` | Sản phẩm ngừng kinh doanh nhưng đã có tro… | `T08:L242` |
+| `Q12` | Những trường hợp kiểm thử nào kiểm tra qu… | `T08:L243` |
+| `Q13` | Hai nhân viên (hoặc hai khách hàng) cùng… | `T08:L244` |
+| `Q14` | Thêm một loại sản phẩm với thuộc tính đặc… | `T08:L245` |
+| `Q15` | Nếu có thêm thời gian, nhóm sẽ cải tiến p… | `T08:L246` |
