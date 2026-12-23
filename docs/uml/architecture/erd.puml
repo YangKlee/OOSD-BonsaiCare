@@ -87,6 +87,8 @@ entity "ORDERS" as Orders #EAF3FE {
   order_code : UUID  <<UK>>
   account_id : UUID  <<ref>>
   creator_username_snapshot : String
+  customer_name : VARCHAR(100)  <<nullable>>
+  customer_phone : VARCHAR(15)  <<nullable>>
   date_created : Timestamp
   order_status : OrderStatus
   completed_at : Timestamp
@@ -103,7 +105,6 @@ entity "ORDERS" as Orders #EAF3FE {
   payment_status : PaymentStatus
   payment_reference : UUID
   payment_details_snapshot : String
-  payment_due_date : Date
 }
 entity "ORDER_LINE" as Line #EAF3FE {
   <b>order_line_id : UUID</b>  <<PK>>
