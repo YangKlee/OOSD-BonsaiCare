@@ -2,12 +2,12 @@
   "generatedBy": "docs/index/docs-index.mjs",
   "totals": {
     "docCount": 19,
-    "docBytes": 1022367,
-    "docLines": 8620,
-    "docTokens": 319498,
+    "docBytes": 1008833,
+    "docLines": 8405,
+    "docTokens": 315269,
     "pumlCount": 14,
-    "pumlBytes": 50103,
-    "umlInlineCount": 16,
+    "pumlBytes": 49169,
+    "umlInlineCount": 15,
     "designDirCount": 31,
     "designPngCount": 109
   },
@@ -16,17 +16,17 @@
       "rel": "docs/SDD_BonsaiCare.md",
       "role": "SDD",
       "priority": 1,
-      "bytes": 129042,
-      "lineCount": 912,
-      "tokens": 40326
+      "bytes": 127973,
+      "lineCount": 904,
+      "tokens": 39992
     },
     {
       "rel": "docs/SRS_BonsaiCare.md",
       "role": "SRS",
       "priority": 2,
-      "bytes": 124041,
-      "lineCount": 659,
-      "tokens": 38763
+      "bytes": 123321,
+      "lineCount": 650,
+      "tokens": 38538
     },
     {
       "rel": "database.sql",
@@ -40,9 +40,9 @@
       "rel": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
       "role": "T08",
       "priority": 4,
-      "bytes": 59597,
-      "lineCount": 296,
-      "tokens": 18625
+      "bytes": 58750,
+      "lineCount": 294,
+      "tokens": 18360
     },
     {
       "rel": "README.md",
@@ -88,33 +88,33 @@
       "rel": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
       "role": "T04",
       "priority": 7,
-      "bytes": 59537,
-      "lineCount": 835,
-      "tokens": 18606
+      "bytes": 59233,
+      "lineCount": 820,
+      "tokens": 18511
     },
     {
       "rel": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
       "role": "T05",
       "priority": 7,
-      "bytes": 53336,
-      "lineCount": 724,
-      "tokens": 16668
+      "bytes": 51645,
+      "lineCount": 700,
+      "tokens": 16140
     },
     {
       "rel": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
       "role": "T06",
       "priority": 7,
-      "bytes": 48118,
-      "lineCount": 656,
-      "tokens": 15037
+      "bytes": 41285,
+      "lineCount": 555,
+      "tokens": 12902
     },
     {
       "rel": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
       "role": "T07",
       "priority": 7,
-      "bytes": 60324,
-      "lineCount": 1155,
-      "tokens": 18852
+      "bytes": 58523,
+      "lineCount": 1100,
+      "tokens": 18289
     },
     {
       "rel": "docs/project/do_an_quan_ly_ban_hang_salespoint.md",
@@ -144,17 +144,17 @@
       "rel": "docs/uml/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7489,
-      "lineCount": 59,
-      "tokens": 2341
+      "bytes": 7227,
+      "lineCount": 58,
+      "tokens": 2259
     },
     {
       "rel": "docs/uml/architecture/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7270,
+      "bytes": 7263,
       "lineCount": 78,
-      "tokens": 2272
+      "tokens": 2270
     },
     {
       "rel": "docs/design/README.md",
@@ -174,8 +174,8 @@
       "title": "BonsaiCare — Tài liệu Thiết kế Phần mềm (SDD)",
       "anchor": "",
       "startLine": 1,
-      "endLine": 912,
-      "tokens": 40326
+      "endLine": 904,
+      "tokens": 39992
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -559,8 +559,8 @@
       "title": "4. Thiết kế Chi tiết (Detailed Design)",
       "anchor": "4-detailed-design",
       "startLine": 466,
-      "endLine": 689,
-      "tokens": 11875
+      "endLine": 681,
+      "tokens": 11541
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -571,7 +571,7 @@
       "anchor": "",
       "startLine": 468,
       "endLine": 487,
-      "tokens": 1400
+      "tokens": 1378
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -582,7 +582,7 @@
       "anchor": "42-design-patterns",
       "startLine": 488,
       "endLine": 599,
-      "tokens": 7478
+      "tokens": 7474
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -626,7 +626,7 @@
       "anchor": "",
       "startLine": 548,
       "endLine": 580,
-      "tokens": 1891
+      "tokens": 1888
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -658,19 +658,19 @@
       "title": "4.3. Sơ đồ Tuần tự (Sequence Diagrams)",
       "anchor": "",
       "startLine": 600,
-      "endLine": 659,
-      "tokens": 2004
+      "endLine": 651,
+      "tokens": 1696
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
       "role": "SDD",
       "priority": 1,
       "level": 4,
-      "title": "A. Luồng bán hàng / mua hàng áp Voucher, Payment Strategy & Khóa tồn kho (UC-SAL-01)",
+      "title": "A. Luồng bán hàng tại quầy áp Voucher, Payment Strategy & Khóa tồn kho (UC-SAL-01)",
       "anchor": "",
       "startLine": 602,
       "endLine": 609,
-      "tokens": 354
+      "tokens": 347
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -692,7 +692,7 @@
       "anchor": "",
       "startLine": 618,
       "endLine": 625,
-      "tokens": 274
+      "tokens": 273
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
@@ -710,32 +710,21 @@
       "role": "SDD",
       "priority": 1,
       "level": 4,
-      "title": "E. Đăng ký tài khoản khách hàng (UC-AUT-02, D16)",
+      "title": "E. Tra cứu lịch sử & chi tiết đơn hàng theo vai trò (UC-ORD-01, A-07)",
       "anchor": "",
       "startLine": 634,
       "endLine": 641,
-      "tokens": 296
+      "tokens": 286
     },
     {
       "file": "docs/SDD_BonsaiCare.md",
       "role": "SDD",
       "priority": 1,
       "level": 4,
-      "title": "F. Tra cứu lịch sử & chi tiết đơn hàng theo vai trò (UC-ORD-01, A-07)",
+      "title": "F. Liên kết đối chiếu 03 sơ đồ tuần tự phụ (Cụm Sản phẩm — T04)",
       "anchor": "",
       "startLine": 642,
-      "endLine": 649,
-      "tokens": 290
-    },
-    {
-      "file": "docs/SDD_BonsaiCare.md",
-      "role": "SDD",
-      "priority": 1,
-      "level": 4,
-      "title": "G. Liên kết đối chiếu 03 sơ đồ tuần tự phụ (Cụm Sản phẩm — T04)",
-      "anchor": "",
-      "startLine": 650,
-      "endLine": 659,
+      "endLine": 651,
       "tokens": 267
     },
     {
@@ -745,8 +734,8 @@
       "level": 3,
       "title": "4.4. Sơ đồ Trạng thái (State Machine Diagram)",
       "anchor": "44-state-machine",
-      "startLine": 660,
-      "endLine": 689,
+      "startLine": 652,
+      "endLine": 681,
       "tokens": 980
     },
     {
@@ -756,8 +745,8 @@
       "level": 4,
       "title": "A. Vòng đời đơn hàng (OrderStatus Salespoint 11.0.0 × PaymentStatus)",
       "anchor": "",
-      "startLine": 662,
-      "endLine": 677,
+      "startLine": 654,
+      "endLine": 669,
       "tokens": 657
     },
     {
@@ -767,8 +756,8 @@
       "level": 4,
       "title": "B. Vòng đời trạng thái sản phẩm (ProductStatus × ExpiryStatus)",
       "anchor": "",
-      "startLine": 678,
-      "endLine": 689,
+      "startLine": 670,
+      "endLine": 681,
       "tokens": 305
     },
     {
@@ -778,8 +767,8 @@
       "level": 2,
       "title": "5. Thiết kế Giao tiếp & Giao diện (Interface & API Design)",
       "anchor": "5-interface-api",
-      "startLine": 690,
-      "endLine": 812,
+      "startLine": 682,
+      "endLine": 804,
       "tokens": 4972
     },
     {
@@ -789,8 +778,8 @@
       "level": 3,
       "title": "5.1. Đặc tả Hợp đồng HTTP MVC, Form DTO & View (HTTP MVC Interface Specification)",
       "anchor": "",
-      "startLine": 692,
-      "endLine": 773,
+      "startLine": 684,
+      "endLine": 765,
       "tokens": 3345
     },
     {
@@ -800,8 +789,8 @@
       "level": 4,
       "title": "1. AuthController & Tuyến Spring Security / Công khai",
       "anchor": "",
-      "startLine": 696,
-      "endLine": 707,
+      "startLine": 688,
+      "endLine": 699,
       "tokens": 495
     },
     {
@@ -811,8 +800,8 @@
       "level": 4,
       "title": "2. ProductController",
       "anchor": "",
-      "startLine": 708,
-      "endLine": 722,
+      "startLine": 700,
+      "endLine": 714,
       "tokens": 634
     },
     {
@@ -822,8 +811,8 @@
       "level": 4,
       "title": "3. InventoryController",
       "anchor": "",
-      "startLine": 723,
-      "endLine": 731,
+      "startLine": 715,
+      "endLine": 723,
       "tokens": 299
     },
     {
@@ -833,8 +822,8 @@
       "level": 4,
       "title": "4. CartController (gộp Checkout — @SessionAttributes({\"cart\", \"appliedVoucherCode\", \"qrTransferReference\"}))",
       "anchor": "",
-      "startLine": 732,
-      "endLine": 744,
+      "startLine": 724,
+      "endLine": 736,
       "tokens": 594
     },
     {
@@ -844,8 +833,8 @@
       "level": 4,
       "title": "5. VoucherController (gộp OrderThresholdPolicy)",
       "anchor": "",
-      "startLine": 745,
-      "endLine": 756,
+      "startLine": 737,
+      "endLine": 748,
       "tokens": 405
     },
     {
@@ -855,8 +844,8 @@
       "level": 4,
       "title": "6. OrderController",
       "anchor": "",
-      "startLine": 757,
-      "endLine": 763,
+      "startLine": 749,
+      "endLine": 755,
       "tokens": 228
     },
     {
@@ -866,8 +855,8 @@
       "level": 4,
       "title": "Đặc tả tóm tắt các Form DTO cốt lõi (com.oosd.bonsaicare.dto & service.payment)",
       "anchor": "",
-      "startLine": 764,
-      "endLine": 773,
+      "startLine": 756,
+      "endLine": 765,
       "tokens": 549
     },
     {
@@ -877,8 +866,8 @@
       "level": 3,
       "title": "5.2. Tham chiếu UI/UX & Thiết kế Slot/Hook Giao diện Thymeleaf (UI/UX Reference & View Slots)",
       "anchor": "",
-      "startLine": 774,
-      "endLine": 812,
+      "startLine": 766,
+      "endLine": 804,
       "tokens": 1605
     },
     {
@@ -888,8 +877,8 @@
       "level": 4,
       "title": "Ánh xạ 11 Section thiết kế (docs/design/index.html) ↔ Template Thymeleaf mục tiêu",
       "anchor": "",
-      "startLine": 782,
-      "endLine": 797,
+      "startLine": 774,
+      "endLine": 789,
       "tokens": 734
     },
     {
@@ -899,8 +888,8 @@
       "level": 4,
       "title": "Thiết kế Slot & Hook tầng View Thymeleaf",
       "anchor": "",
-      "startLine": 798,
-      "endLine": 812,
+      "startLine": 790,
+      "endLine": 804,
       "tokens": 578
     },
     {
@@ -910,8 +899,8 @@
       "level": 2,
       "title": "6. Yếu tố Phi chức năng & Dùng chung (Non-Functional & Cross-Cutting Concerns)",
       "anchor": "6-nfr-cross-cutting",
-      "startLine": 813,
-      "endLine": 865,
+      "startLine": 805,
+      "endLine": 857,
       "tokens": 2571
     },
     {
@@ -921,8 +910,8 @@
       "level": 3,
       "title": "6.1. Bảo mật (Security — NFR-02, NFR-03, BR-09)",
       "anchor": "",
-      "startLine": 815,
-      "endLine": 825,
+      "startLine": 807,
+      "endLine": 817,
       "tokens": 712
     },
     {
@@ -932,8 +921,8 @@
       "level": 3,
       "title": "6.2. Hiệu năng, Đồng thời & Khả năng mở rộng (Performance, Concurrency & Scalability)",
       "anchor": "",
-      "startLine": 826,
-      "endLine": 832,
+      "startLine": 818,
+      "endLine": 824,
       "tokens": 462
     },
     {
@@ -943,8 +932,8 @@
       "level": 3,
       "title": "6.3. Xử lý Lỗi & Ghi Log (Error Handling & Logging)",
       "anchor": "",
-      "startLine": 833,
-      "endLine": 865,
+      "startLine": 825,
+      "endLine": 857,
       "tokens": 1369
     },
     {
@@ -954,8 +943,8 @@
       "level": 4,
       "title": "A. Cây ngoại lệ BusinessRuleException & Quy chuẩn mã lỗi HTTP",
       "anchor": "",
-      "startLine": 835,
-      "endLine": 852,
+      "startLine": 827,
+      "endLine": 844,
       "tokens": 1014
     },
     {
@@ -965,8 +954,8 @@
       "level": 4,
       "title": "B. Quy chuẩn ghi Log (SLF4J / Logback)",
       "anchor": "",
-      "startLine": 853,
-      "endLine": 865,
+      "startLine": 845,
+      "endLine": 857,
       "tokens": 336
     },
     {
@@ -976,8 +965,8 @@
       "level": 2,
       "title": "7. Quyết định Thiết kế & Ràng buộc (Design Decisions & Constraints)",
       "anchor": "7-decisions-constraints",
-      "startLine": 866,
-      "endLine": 912,
+      "startLine": 858,
+      "endLine": 904,
       "tokens": 3264
     },
     {
@@ -987,8 +976,8 @@
       "level": 3,
       "title": "7.1. Ràng buộc hệ thống & Khoảng cách Hiện trạng (Baseline → Target)",
       "anchor": "71-constraints",
-      "startLine": 870,
-      "endLine": 897,
+      "startLine": 862,
+      "endLine": 889,
       "tokens": 1470
     },
     {
@@ -998,8 +987,8 @@
       "level": 4,
       "title": "A. Ràng buộc kỹ thuật và nghiệp vụ chính",
       "anchor": "",
-      "startLine": 872,
-      "endLine": 881,
+      "startLine": 864,
+      "endLine": 873,
       "tokens": 399
     },
     {
@@ -1009,8 +998,8 @@
       "level": 4,
       "title": "B. Bảng khoảng cách so với khung mã nguồn src/ hiện có (GAP-01..GAP-09, đối chiếu T03/T06)",
       "anchor": "",
-      "startLine": 882,
-      "endLine": 897,
+      "startLine": 874,
+      "endLine": 889,
       "tokens": 1042
     },
     {
@@ -1020,8 +1009,8 @@
       "level": 3,
       "title": "7.2. Hồ sơ Quyết định Kiến trúc — ADR (Architecture Decision Records)",
       "anchor": "",
-      "startLine": 898,
-      "endLine": 912,
+      "startLine": 890,
+      "endLine": 904,
       "tokens": 1759
     },
     {
@@ -1032,8 +1021,8 @@
       "title": "BonsaiCare — Đặc tả yêu cầu phần mềm (SRS)",
       "anchor": "",
       "startLine": 1,
-      "endLine": 659,
-      "tokens": 38557
+      "endLine": 650,
+      "tokens": 38335
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1252,8 +1241,8 @@
       "title": "7. Sơ đồ và đặc tả ca sử dụng",
       "anchor": "use-cases",
       "startLine": 288,
-      "endLine": 435,
-      "tokens": 12530
+      "endLine": 433,
+      "tokens": 12465
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1285,8 +1274,8 @@
       "title": "7.2. UC-AUT-02 — Đăng ký tài khoản khách hàng · FR-01, FR-02, D16",
       "anchor": "",
       "startLine": 320,
-      "endLine": 335,
-      "tokens": 1195
+      "endLine": 333,
+      "tokens": 1183
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1295,8 +1284,8 @@
       "level": 3,
       "title": "7.3. UC-PRD-01 — Quản lý sản phẩm · FR-04",
       "anchor": "",
-      "startLine": 336,
-      "endLine": 351,
+      "startLine": 334,
+      "endLine": 349,
       "tokens": 1460
     },
     {
@@ -1306,8 +1295,8 @@
       "level": 3,
       "title": "7.4. UC-PRD-02 — Tìm và lọc sản phẩm · FR-03, FR-05, EX-04",
       "anchor": "",
-      "startLine": 352,
-      "endLine": 369,
+      "startLine": 350,
+      "endLine": 367,
       "tokens": 1145
     },
     {
@@ -1317,8 +1306,8 @@
       "level": 3,
       "title": "7.5. UC-INV-01 — Nhập hàng và xem phiếu nhập · FR-05, FR-06",
       "anchor": "uc-inv-01",
-      "startLine": 370,
-      "endLine": 385,
+      "startLine": 368,
+      "endLine": 383,
       "tokens": 1233
     },
     {
@@ -1328,8 +1317,8 @@
       "level": 3,
       "title": "7.6. UC-VCH-01 — Quản lý khuyến mãi · EX-05, phần cấu hình",
       "anchor": "",
-      "startLine": 386,
-      "endLine": 401,
+      "startLine": 384,
+      "endLine": 399,
       "tokens": 1144
     },
     {
@@ -1339,8 +1328,8 @@
       "level": 3,
       "title": "7.7. UC-SAL-01 — Bán hàng tại quầy / Khách hàng mua hàng và thanh toán mô phỏng · FR-07 đến FR-11, EX-05, D15, D17",
       "anchor": "",
-      "startLine": 402,
-      "endLine": 417,
+      "startLine": 400,
+      "endLine": 415,
       "tokens": 3225
     },
     {
@@ -1350,8 +1339,8 @@
       "level": 3,
       "title": "7.8. UC-ORD-01 — Tra cứu đơn hàng · FR-02, FR-12",
       "anchor": "",
-      "startLine": 418,
-      "endLine": 435,
+      "startLine": 416,
+      "endLine": 433,
       "tokens": 1373
     },
     {
@@ -1361,9 +1350,9 @@
       "level": 2,
       "title": "8. Sơ đồ phân tích và thiết kế",
       "anchor": "uml",
-      "startLine": 436,
-      "endLine": 651,
-      "tokens": 6582
+      "startLine": 434,
+      "endLine": 642,
+      "tokens": 6425
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1372,9 +1361,9 @@
       "level": 3,
       "title": "8.1. Sơ đồ lớp mức yêu cầu (Mô hình khái niệm miền) · SRS",
       "anchor": "analysis",
-      "startLine": 444,
-      "endLine": 460,
-      "tokens": 736
+      "startLine": 442,
+      "endLine": 459,
+      "tokens": 808
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1383,8 +1372,8 @@
       "level": 3,
       "title": "8.2. Trình tự quản lý và tra cứu sản phẩm · T04",
       "anchor": "products",
-      "startLine": 461,
-      "endLine": 492,
+      "startLine": 460,
+      "endLine": 491,
       "tokens": 570
     },
     {
@@ -1394,8 +1383,8 @@
       "level": 4,
       "title": "8.2.1. Tạo và ngừng kinh doanh sản phẩm · UC-PRD-01",
       "anchor": "",
-      "startLine": 463,
-      "endLine": 480,
+      "startLine": 462,
+      "endLine": 479,
       "tokens": 335
     },
     {
@@ -1405,8 +1394,8 @@
       "level": 4,
       "title": "8.2.2. Tìm kiếm và lọc sản phẩm · UC-PRD-02, EX-04",
       "anchor": "",
-      "startLine": 481,
-      "endLine": 492,
+      "startLine": 480,
+      "endLine": 491,
       "tokens": 215
     },
     {
@@ -1416,8 +1405,8 @@
       "level": 3,
       "title": "8.3. Đơn hàng, thanh toán và khuyến mãi · T05",
       "anchor": "sales",
-      "startLine": 493,
-      "endLine": 565,
+      "startLine": 492,
+      "endLine": 564,
       "tokens": 2444
     },
     {
@@ -1427,8 +1416,8 @@
       "level": 4,
       "title": "8.3.1. Trạng thái đơn hàng · BR-10",
       "anchor": "",
-      "startLine": 495,
-      "endLine": 504,
+      "startLine": 494,
+      "endLine": 503,
       "tokens": 204
     },
     {
@@ -1438,8 +1427,8 @@
       "level": 4,
       "title": "8.3.2. Trình tự bán tại quầy / khách hàng mua hàng · UC-SAL-01",
       "anchor": "",
-      "startLine": 505,
-      "endLine": 514,
+      "startLine": 504,
+      "endLine": 513,
       "tokens": 311
     },
     {
@@ -1449,8 +1438,8 @@
       "level": 4,
       "title": "8.3.3. Decorator trong tính tiền và khuyến mãi · FR-08, FR-09, EX-05",
       "anchor": "",
-      "startLine": 515,
-      "endLine": 540,
+      "startLine": 514,
+      "endLine": 539,
       "tokens": 935
     },
     {
@@ -1460,8 +1449,8 @@
       "level": 4,
       "title": "8.3.4. Strategy Pattern trong thanh toán mô phỏng · FR-09, D15, D17",
       "anchor": "",
-      "startLine": 541,
-      "endLine": 565,
+      "startLine": 540,
+      "endLine": 564,
       "tokens": 977
     },
     {
@@ -1471,9 +1460,9 @@
       "level": 3,
       "title": "8.4. Kiến trúc, phân quyền và tra cứu đơn · T06",
       "anchor": "architecture",
-      "startLine": 566,
-      "endLine": 615,
-      "tokens": 1056
+      "startLine": 565,
+      "endLine": 606,
+      "tokens": 831
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1482,8 +1471,8 @@
       "level": 4,
       "title": "8.4.1. Các thành phần hệ thống · NFR-05",
       "anchor": "",
-      "startLine": 568,
-      "endLine": 577,
+      "startLine": 567,
+      "endLine": 576,
       "tokens": 242
     },
     {
@@ -1491,11 +1480,11 @@
       "role": "SRS",
       "priority": 2,
       "level": 4,
-      "title": "8.4.2. Đăng nhập, đăng ký khách hàng và kiểm tra quyền · UC-AUT-01, UC-AUT-02, BR-09",
+      "title": "8.4.2. Đăng nhập và kiểm tra quyền · UC-AUT-01, BR-09",
       "anchor": "",
-      "startLine": 578,
-      "endLine": 603,
-      "tokens": 551
+      "startLine": 577,
+      "endLine": 594,
+      "tokens": 328
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1504,9 +1493,9 @@
       "level": 4,
       "title": "8.4.3. Lịch sử và chi tiết đơn hàng · UC-ORD-01, A-07",
       "anchor": "",
-      "startLine": 604,
-      "endLine": 615,
-      "tokens": 244
+      "startLine": 595,
+      "endLine": 606,
+      "tokens": 242
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1515,9 +1504,9 @@
       "level": 3,
       "title": "8.5. Sơ đồ lớp thiết kế · T07",
       "anchor": "design",
-      "startLine": 616,
-      "endLine": 641,
-      "tokens": 829
+      "startLine": 607,
+      "endLine": 632,
+      "tokens": 824
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1526,9 +1515,9 @@
       "level": 4,
       "title": "8.5.1. Toàn hệ thống",
       "anchor": "",
-      "startLine": 620,
-      "endLine": 631,
-      "tokens": 422
+      "startLine": 611,
+      "endLine": 622,
+      "tokens": 418
     },
     {
       "file": "docs/SRS_BonsaiCare.md",
@@ -1537,8 +1526,8 @@
       "level": 4,
       "title": "8.5.2. Miền nghiệp vụ, Salespoint, Decorator và Payment Strategy",
       "anchor": "",
-      "startLine": 632,
-      "endLine": 641,
+      "startLine": 623,
+      "endLine": 632,
       "tokens": 296
     },
     {
@@ -1548,8 +1537,8 @@
       "level": 3,
       "title": "8.6. Tổng hợp sử dụng Salespoint Framework (Mục 9 đề bài)",
       "anchor": "",
-      "startLine": 642,
-      "endLine": 651,
+      "startLine": 633,
+      "endLine": 642,
       "tokens": 715
     },
     {
@@ -1559,8 +1548,8 @@
       "level": 2,
       "title": "9. Tài liệu đối chiếu",
       "anchor": "",
-      "startLine": 652,
-      "endLine": 659,
+      "startLine": 643,
+      "endLine": 650,
       "tokens": 394
     },
     {
@@ -1714,8 +1703,8 @@
       "title": "[T08] Biên bản Review chéo & Chốt hồ sơ Yêu cầu – Thiết kế (D01, D02)",
       "anchor": "",
       "startLine": 1,
-      "endLine": 296,
-      "tokens": 18625
+      "endLine": 294,
+      "tokens": 18360
     },
     {
       "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
@@ -1857,8 +1846,8 @@
       "title": "3. Ma trận truy vết tổng thể End-to-End (D01 ↔ D02)",
       "anchor": "",
       "startLine": 117,
-      "endLine": 144,
-      "tokens": 2290
+      "endLine": 143,
+      "tokens": 2080
     },
     {
       "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
@@ -1867,9 +1856,9 @@
       "level": 2,
       "title": "4. Tổng hợp chất lượng biên dịch PlantUML & Sẵn sàng xuất PDF (D02)",
       "anchor": "uml-review",
-      "startLine": 145,
-      "endLine": 229,
-      "tokens": 2340
+      "startLine": 144,
+      "endLine": 227,
+      "tokens": 2285
     },
     {
       "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
@@ -1878,8 +1867,8 @@
       "level": 3,
       "title": "Xuất lại ảnh PNG và SVG từ PlantUML",
       "anchor": "export-uml",
-      "startLine": 170,
-      "endLine": 229,
+      "startLine": 168,
+      "endLine": 227,
       "tokens": 1170
     },
     {
@@ -1889,8 +1878,8 @@
       "level": 2,
       "title": "5. Bảng chuẩn bị trả lời 15 Câu hỏi gợi ý bảo vệ (Mục 18)",
       "anchor": "",
-      "startLine": 230,
-      "endLine": 251,
+      "startLine": 228,
+      "endLine": 249,
       "tokens": 3309
     },
     {
@@ -1900,8 +1889,8 @@
       "level": 2,
       "title": "6. Checklist chốt hồ sơ D01–D02 & Kế hoạch chuyển tiếp sang Cài đặt (Bước 5–14)",
       "anchor": "",
-      "startLine": 252,
-      "endLine": 289,
+      "startLine": 250,
+      "endLine": 287,
       "tokens": 2013
     },
     {
@@ -1911,8 +1900,8 @@
       "level": 3,
       "title": "6.1. Các hạng mục mở cần xác nhận nhanh & triển khai khi bắt đầu code",
       "anchor": "",
-      "startLine": 254,
-      "endLine": 269,
+      "startLine": 252,
+      "endLine": 267,
       "tokens": 1156
     },
     {
@@ -1922,8 +1911,8 @@
       "level": 3,
       "title": "6.2. Lộ trình cài đặt & kiểm thử (bám sát Mục 13 Bước 5–14)",
       "anchor": "",
-      "startLine": 270,
-      "endLine": 279,
+      "startLine": 268,
+      "endLine": 277,
       "tokens": 611
     },
     {
@@ -1933,8 +1922,8 @@
       "level": 3,
       "title": "6.3. Xác nhận đồng thuận nội bộ trước khi cài đặt (để trống để nhóm ký tay/xác nhận Git)",
       "anchor": "",
-      "startLine": 280,
-      "endLine": 289,
+      "startLine": 278,
+      "endLine": 287,
       "tokens": 211
     },
     {
@@ -1944,8 +1933,8 @@
       "level": 2,
       "title": "7. Bảng kiểm tra Tiêu chí chấp nhận (T08)",
       "anchor": "",
-      "startLine": 290,
-      "endLine": 296,
+      "startLine": 288,
+      "endLine": 294,
       "tokens": 421
     },
     {
@@ -3573,8 +3562,8 @@
       "title": "[T04] Use Case Diagram, Analysis Class Diagram, Sequence Sản phẩm & Định hướng Salespoint Catalog",
       "anchor": "",
       "startLine": 1,
-      "endLine": 835,
-      "tokens": 18606
+      "endLine": 820,
+      "tokens": 18511
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3617,8 +3606,8 @@
       "title": "2. Sơ đồ 1 — System Use Case Diagram (Tổng thể hệ thống)",
       "anchor": "",
       "startLine": 34,
-      "endLine": 198,
-      "tokens": 4085
+      "endLine": 187,
+      "tokens": 4002
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3628,8 +3617,8 @@
       "title": "2.1. Biểu diễn PlantUML",
       "anchor": "",
       "startLine": 36,
-      "endLine": 156,
-      "tokens": 1119
+      "endLine": 145,
+      "tokens": 1037
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3638,8 +3627,8 @@
       "level": 3,
       "title": "2.2. Bảng ánh xạ Use Case Diagram với FR-, EX-, UC- và Phân quyền (BR-09)",
       "anchor": "",
-      "startLine": 157,
-      "endLine": 187,
+      "startLine": 146,
+      "endLine": 176,
       "tokens": 2210
     },
     {
@@ -3649,8 +3638,8 @@
       "level": 3,
       "title": "2.3. Giải thích các quan hệ >, > & Quy tắc tách vai trò",
       "anchor": "",
-      "startLine": 188,
-      "endLine": 198,
+      "startLine": 177,
+      "endLine": 187,
       "tokens": 733
     },
     {
@@ -3660,9 +3649,9 @@
       "level": 2,
       "title": "3. Sơ đồ 2 — Analysis Class Diagram (Mô hình lớp miền nghiệp vụ cốt lõi)",
       "anchor": "",
-      "startLine": 199,
-      "endLine": 505,
-      "tokens": 5043
+      "startLine": 188,
+      "endLine": 490,
+      "tokens": 5035
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3671,9 +3660,9 @@
       "level": 3,
       "title": "3.1. Biểu diễn PlantUML",
       "anchor": "",
-      "startLine": 203,
-      "endLine": 460,
-      "tokens": 1714
+      "startLine": 192,
+      "endLine": 445,
+      "tokens": 1705
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3682,8 +3671,8 @@
       "level": 3,
       "title": "3.2. Trách nhiệm của các lớp nghiệp vụ (Mục 8.2)",
       "anchor": "",
-      "startLine": 461,
-      "endLine": 485,
+      "startLine": 446,
+      "endLine": 470,
       "tokens": 2312
     },
     {
@@ -3693,8 +3682,8 @@
       "level": 4,
       "title": "3.2.1. Các lớp khái niệm miền nghiệp vụ",
       "anchor": "",
-      "startLine": 463,
-      "endLine": 479,
+      "startLine": 448,
+      "endLine": 464,
       "tokens": 2062
     },
     {
@@ -3704,8 +3693,8 @@
       "level": 4,
       "title": "3.2.2. Tham chiếu thiết kế mẫu (Decorator & Strategy)",
       "anchor": "",
-      "startLine": 480,
-      "endLine": 485,
+      "startLine": 465,
+      "endLine": 470,
       "tokens": 229
     },
     {
@@ -3715,8 +3704,8 @@
       "level": 3,
       "title": "3.3. Bảng ánh xạ Enum khái niệm (EN ↔ VI theo T01 Mục 2.2)",
       "anchor": "",
-      "startLine": 486,
-      "endLine": 505,
+      "startLine": 471,
+      "endLine": 490,
       "tokens": 778
     },
     {
@@ -3726,8 +3715,8 @@
       "level": 2,
       "title": "4. Sơ đồ 3 — Sequence Diagrams: Quản lý & Ngừng kinh doanh sản phẩm (UC-PRD-01)",
       "anchor": "",
-      "startLine": 506,
-      "endLine": 690,
+      "startLine": 491,
+      "endLine": 675,
       "tokens": 2854
     },
     {
@@ -3737,8 +3726,8 @@
       "level": 3,
       "title": "4.1. Sơ đồ 3a — Tạo mới sản phẩm (UC-PRD-01: Luồng chính, AF-4, EF-2..EF-4)",
       "anchor": "",
-      "startLine": 512,
-      "endLine": 616,
+      "startLine": 497,
+      "endLine": 601,
       "tokens": 1564
     },
     {
@@ -3748,8 +3737,8 @@
       "level": 3,
       "title": "4.2. Sơ đồ 3b — Ngừng kinh doanh sản phẩm (UC-PRD-01: AF-2, EF-5)",
       "anchor": "",
-      "startLine": 617,
-      "endLine": 690,
+      "startLine": 602,
+      "endLine": 675,
       "tokens": 1012
     },
     {
@@ -3759,9 +3748,9 @@
       "level": 2,
       "title": "5. Sơ đồ 4 — Sequence Diagram: Xem, Tìm kiếm & Lọc sản phẩm (UC-PRD-02 / EX-04)",
       "anchor": "",
-      "startLine": 691,
-      "endLine": 789,
-      "tokens": 1628
+      "startLine": 676,
+      "endLine": 774,
+      "tokens": 1623
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3770,9 +3759,9 @@
       "level": 3,
       "title": "5.1. Biểu diễn PlantUML",
       "anchor": "",
-      "startLine": 693,
-      "endLine": 775,
-      "tokens": 744
+      "startLine": 678,
+      "endLine": 760,
+      "tokens": 739
     },
     {
       "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
@@ -3781,8 +3770,8 @@
       "level": 3,
       "title": "5.2. Diễn giải nghiệp vụ Sơ đồ 4",
       "anchor": "",
-      "startLine": 776,
-      "endLine": 789,
+      "startLine": 761,
+      "endLine": 774,
       "tokens": 852
     },
     {
@@ -3792,8 +3781,8 @@
       "level": 2,
       "title": "6. Phân định trách nhiệm thiết kế với Salespoint Catalog (Mục 9)",
       "anchor": "",
-      "startLine": 790,
-      "endLine": 826,
+      "startLine": 775,
+      "endLine": 811,
       "tokens": 2699
     },
     {
@@ -3803,8 +3792,8 @@
       "level": 3,
       "title": "6.1. Bảng ranh giới Salespoint Framework 11.0.0 Catalog vs Phần nhóm mở rộng",
       "anchor": "",
-      "startLine": 792,
-      "endLine": 802,
+      "startLine": 777,
+      "endLine": 787,
       "tokens": 1396
     },
     {
@@ -3814,8 +3803,8 @@
       "level": 3,
       "title": "6.2. Lý do không xây dựng lại mô-đun Catalog",
       "anchor": "",
-      "startLine": 803,
-      "endLine": 808,
+      "startLine": 788,
+      "endLine": 793,
       "tokens": 393
     },
     {
@@ -3825,8 +3814,8 @@
       "level": 3,
       "title": "6.3. Cách BonsaiProduct lưu trữ thuộc tính đặc thù & tương tác liên phân hệ",
       "anchor": "",
-      "startLine": 809,
-      "endLine": 826,
+      "startLine": 794,
+      "endLine": 811,
       "tokens": 884
     },
     {
@@ -3836,8 +3825,8 @@
       "level": 2,
       "title": "7. Bảng kiểm tra Tiêu chí chấp nhận (T04 — theo ke_hoach_giai_doan_dau.md)",
       "anchor": "",
-      "startLine": 827,
-      "endLine": 835,
+      "startLine": 812,
+      "endLine": 820,
       "tokens": 585
     },
     {
@@ -3848,8 +3837,8 @@
       "title": "[T05] Thiết kế Luồng Bán hàng áp Voucher, Trạng thái Đơn hàng, Decorator Pattern & Salespoint Inventory/Orders",
       "anchor": "",
       "startLine": 1,
-      "endLine": 724,
-      "tokens": 16668
+      "endLine": 700,
+      "tokens": 16140
     },
     {
       "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
@@ -3904,7 +3893,7 @@
       "anchor": "",
       "startLine": 39,
       "endLine": 95,
-      "tokens": 1400
+      "tokens": 1375
     },
     {
       "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
@@ -3915,7 +3904,7 @@
       "anchor": "",
       "startLine": 82,
       "endLine": 95,
-      "tokens": 903
+      "tokens": 878
     },
     {
       "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
@@ -3926,7 +3915,7 @@
       "anchor": "",
       "startLine": 96,
       "endLine": 292,
-      "tokens": 3311
+      "tokens": 3140
     },
     {
       "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
@@ -3937,7 +3926,7 @@
       "anchor": "",
       "startLine": 283,
       "endLine": 292,
-      "tokens": 731
+      "tokens": 681
     },
     {
       "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
@@ -4010,11 +3999,11 @@
       "role": "T05",
       "priority": 7,
       "level": 2,
-      "title": "6. Sơ đồ 4 — Sơ đồ lớp cụm Strategy Pattern thanh toán mô phỏng (Class Diagram, Mục 8.4, D15, D17)",
+      "title": "6. Sơ đồ 4 — Sơ đồ lớp cụm Strategy Pattern thanh toán mô phỏng (Class Diagram, Mục 8.4, D18)",
       "anchor": "",
       "startLine": 491,
-      "endLine": 691,
-      "tokens": 3644
+      "endLine": 667,
+      "tokens": 3312
     },
     {
       "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
@@ -4023,8 +4012,8 @@
       "level": 3,
       "title": "6.1. Đặc tả đầy đủ Mẫu thiết kế Strategy Pattern (04 mục bắt buộc theo Mục 8.4)",
       "anchor": "",
-      "startLine": 668,
-      "endLine": 691,
+      "startLine": 644,
+      "endLine": 667,
       "tokens": 1639
     },
     {
@@ -4034,8 +4023,8 @@
       "level": 2,
       "title": "7. Ranh giới trách nhiệm Salespoint Inventory & Orders & Cơ chế giữ nhất quán (Mục 9)",
       "anchor": "",
-      "startLine": 692,
-      "endLine": 716,
+      "startLine": 668,
+      "endLine": 692,
       "tokens": 2022
     },
     {
@@ -4045,8 +4034,8 @@
       "level": 3,
       "title": "7.1. Bảng phân định trách nhiệm Framework vs Nhóm thiết kế",
       "anchor": "",
-      "startLine": 694,
-      "endLine": 702,
+      "startLine": 670,
+      "endLine": 678,
       "tokens": 882
     },
     {
@@ -4056,8 +4045,8 @@
       "level": 3,
       "title": "7.2. Cơ chế giữ nhất quán Đơn hàng – Tồn kho – Giao dịch đồng thời (Mục 9 ý 5)",
       "anchor": "",
-      "startLine": 703,
-      "endLine": 716,
+      "startLine": 679,
+      "endLine": 692,
       "tokens": 1106
     },
     {
@@ -4067,8 +4056,8 @@
       "level": 2,
       "title": "8. Bảng kiểm tra Tiêu chí chấp nhận (T05 — theo ke_hoach_giai_doan_dau.md)",
       "anchor": "",
-      "startLine": 717,
-      "endLine": 724,
+      "startLine": 693,
+      "endLine": 700,
       "tokens": 469
     },
     {
@@ -4079,8 +4068,8 @@
       "title": "[T06] Thiết kế Component Diagram, Sequence Phân quyền – Tra cứu Đơn & Tổng hợp sử dụng Salespoint Framework",
       "anchor": "",
       "startLine": 1,
-      "endLine": 656,
-      "tokens": 15037
+      "endLine": 555,
+      "tokens": 12902
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4091,7 +4080,7 @@
       "anchor": "",
       "startLine": 3,
       "endLine": 31,
-      "tokens": 1298
+      "tokens": 1198
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4102,7 +4091,7 @@
       "anchor": "",
       "startLine": 5,
       "endLine": 19,
-      "tokens": 716
+      "tokens": 616
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4123,8 +4112,8 @@
       "title": "2. Sơ đồ kiến trúc hệ thống — Component Diagram (NFR-05)",
       "anchor": "",
       "startLine": 32,
-      "endLine": 199,
-      "tokens": 2754
+      "endLine": 196,
+      "tokens": 2450
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4133,20 +4122,20 @@
       "level": 3,
       "title": "2.1. Giải thích phân tách trách nhiệm các tầng kiến trúc (NFR-05)",
       "anchor": "",
-      "startLine": 186,
-      "endLine": 199,
-      "tokens": 1295
+      "startLine": 183,
+      "endLine": 196,
+      "tokens": 1022
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
       "role": "T06",
       "priority": 7,
       "level": 2,
-      "title": "3. Sequence Diagrams — Xác thực, Đăng ký khách hàng & Kiểm soát phân quyền (UC-AUT-01, UC-AUT-02)",
+      "title": "3. Sequence Diagrams — Xác thực và kiểm soát phân quyền (UC-AUT-01)",
       "anchor": "",
-      "startLine": 200,
-      "endLine": 457,
-      "tokens": 3161
+      "startLine": 197,
+      "endLine": 356,
+      "tokens": 1942
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4155,9 +4144,9 @@
       "level": 3,
       "title": "3.1. Sơ đồ 2a — Đăng nhập & Phân nhánh kết quả xác thực (UC-AUT-01)",
       "anchor": "",
-      "startLine": 204,
-      "endLine": 284,
-      "tokens": 714
+      "startLine": 201,
+      "endLine": 281,
+      "tokens": 710
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4166,20 +4155,9 @@
       "level": 3,
       "title": "3.2. Sơ đồ 2b — Kiểm soát phân quyền phía máy chủ (UC-AUT-01 / BR-09)",
       "anchor": "",
-      "startLine": 285,
-      "endLine": 357,
-      "tokens": 1200
-    },
-    {
-      "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
-      "role": "T06",
-      "priority": 7,
-      "level": 3,
-      "title": "3.3. Sơ đồ 2c — Đăng ký tài khoản khách hàng (UC-AUT-02 / D16)",
-      "anchor": "",
-      "startLine": 358,
-      "endLine": 457,
-      "tokens": 1136
+      "startLine": 282,
+      "endLine": 356,
+      "tokens": 1162
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4188,9 +4166,9 @@
       "level": 2,
       "title": "4. Sequence Diagram — Tra cứu lịch sử & chi tiết đơn hàng theo vai trò (UC-ORD-01)",
       "anchor": "",
-      "startLine": 458,
-      "endLine": 566,
-      "tokens": 1661
+      "startLine": 357,
+      "endLine": 465,
+      "tokens": 1433
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4199,8 +4177,8 @@
       "level": 2,
       "title": "5. Phân định trách nhiệm với Salespoint User Accounts",
       "anchor": "",
-      "startLine": 567,
-      "endLine": 576,
+      "startLine": 466,
+      "endLine": 475,
       "tokens": 765
     },
     {
@@ -4210,8 +4188,8 @@
       "level": 2,
       "title": "6. Tổng hợp 05 nội dung bắt buộc sử dụng Salespoint Framework (Mục 9)",
       "anchor": "",
-      "startLine": 577,
-      "endLine": 642,
+      "startLine": 476,
+      "endLine": 541,
       "tokens": 4529
     },
     {
@@ -4221,8 +4199,8 @@
       "level": 3,
       "title": "6.1. (1) Những thành phần Salespoint được sử dụng",
       "anchor": "",
-      "startLine": 583,
-      "endLine": 592,
+      "startLine": 482,
+      "endLine": 491,
       "tokens": 702
     },
     {
@@ -4232,8 +4210,8 @@
       "level": 3,
       "title": "6.2. (2) Những lớp / dịch vụ nghiệp vụ nhóm tự phát triển",
       "anchor": "",
-      "startLine": 593,
-      "endLine": 604,
+      "startLine": 492,
+      "endLine": 503,
       "tokens": 1257
     },
     {
@@ -4243,8 +4221,8 @@
       "level": 3,
       "title": "6.3. (3) Cách các lớp tự phát triển tương tác với Salespoint",
       "anchor": "",
-      "startLine": 605,
-      "endLine": 623,
+      "startLine": 504,
+      "endLine": 522,
       "tokens": 748
     },
     {
@@ -4254,8 +4232,8 @@
       "level": 3,
       "title": "6.4. (4) Những điểm mở rộng / điều chỉnh cho bối cảnh Quản lý cửa hàng sản phẩm chăm sóc cây cảnh (Đề tài 25)",
       "anchor": "",
-      "startLine": 624,
-      "endLine": 632,
+      "startLine": 523,
+      "endLine": 531,
       "tokens": 827
     },
     {
@@ -4265,8 +4243,8 @@
       "level": 3,
       "title": "6.5. (5) Cách xử lý vòng đời đơn hàng và cập nhật tồn kho tránh giao dịch không hợp lệ",
       "anchor": "",
-      "startLine": 633,
-      "endLine": 642,
+      "startLine": 532,
+      "endLine": 541,
       "tokens": 701
     },
     {
@@ -4276,9 +4254,9 @@
       "level": 2,
       "title": "7. Đầu mối bàn giao & Kiểm tra Tiêu chí chấp nhận (T06)",
       "anchor": "",
-      "startLine": 643,
-      "endLine": 656,
-      "tokens": 830
+      "startLine": 542,
+      "endLine": 555,
+      "tokens": 547
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4287,9 +4265,9 @@
       "level": 3,
       "title": "7.1. Bàn giao cho T07 và T08",
       "anchor": "",
-      "startLine": 645,
-      "endLine": 648,
-      "tokens": 300
+      "startLine": 544,
+      "endLine": 547,
+      "tokens": 121
     },
     {
       "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
@@ -4298,9 +4276,9 @@
       "level": 3,
       "title": "7.2. Bảng kiểm tra Tiêu chí chấp nhận (T06)",
       "anchor": "",
-      "startLine": 649,
-      "endLine": 656,
-      "tokens": 507
+      "startLine": 548,
+      "endLine": 555,
+      "tokens": 403
     },
     {
       "file": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
@@ -4310,8 +4288,8 @@
       "title": "[T07] Design Class Diagram Tổng thể & Giải thích Quyết định Thiết kế",
       "anchor": "",
       "startLine": 1,
-      "endLine": 1155,
-      "tokens": 18852
+      "endLine": 1100,
+      "tokens": 18289
     },
     {
       "file": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
@@ -4354,8 +4332,8 @@
       "title": "2. Sơ đồ 1 — Master Design Class Diagram (Toàn hệ thống)",
       "anchor": "",
       "startLine": 35,
-      "endLine": 793,
-      "tokens": 7920
+      "endLine": 746,
+      "tokens": 7448
     },
     {
       "file": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
@@ -4364,9 +4342,9 @@
       "level": 2,
       "title": "3. Sơ đồ 2 — Zoom View: Miền lõi, Salespoint, Decorator & Payment Strategy (Hỗ trợ in PDF)",
       "anchor": "",
-      "startLine": 794,
-      "endLine": 1077,
-      "tokens": 2817
+      "startLine": 747,
+      "endLine": 1022,
+      "tokens": 2726
     },
     {
       "file": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
@@ -4375,8 +4353,8 @@
       "level": 2,
       "title": "4. Ma trận kiểm chứng tính nhất quán liên sơ đồ (T04 ↔ T05 ↔ T06 ↔ T07)",
       "anchor": "",
-      "startLine": 1078,
-      "endLine": 1091,
+      "startLine": 1023,
+      "endLine": 1036,
       "tokens": 1537
     },
     {
@@ -4386,8 +4364,8 @@
       "level": 2,
       "title": "5. Giải thích các Quyết định Thiết kế đáng chú ý (Mục 8.3 & Mục 18)",
       "anchor": "",
-      "startLine": 1092,
-      "endLine": 1148,
+      "startLine": 1037,
+      "endLine": 1093,
       "tokens": 4471
     },
     {
@@ -4397,8 +4375,8 @@
       "level": 3,
       "title": "5.1. Nhóm 1 — Phân chia trách nhiệm giữa các lớp & tầng (NFR-05, Câu hỏi 2 Mục 18)",
       "anchor": "",
-      "startLine": 1094,
-      "endLine": 1105,
+      "startLine": 1039,
+      "endLine": 1050,
       "tokens": 838
     },
     {
@@ -4408,8 +4386,8 @@
       "level": 3,
       "title": "5.2. Nhóm 2 — Chiến lược xử lý lỗi nghiệp vụ chính (BR-01..BR-07, EX05-BR06)",
       "anchor": "",
-      "startLine": 1106,
-      "endLine": 1124,
+      "startLine": 1051,
+      "endLine": 1069,
       "tokens": 1926
     },
     {
@@ -4419,8 +4397,8 @@
       "level": 3,
       "title": "5.3. Nhóm 3 — Cập nhật tồn kho, Đồng thời (Concurrency) & An toàn giao dịch (BR-05..BR-07, Câu hỏi 5, 6, 13 Mục 18)",
       "anchor": "",
-      "startLine": 1125,
-      "endLine": 1134,
+      "startLine": 1070,
+      "endLine": 1079,
       "tokens": 712
     },
     {
@@ -4430,8 +4408,8 @@
       "level": 3,
       "title": "5.4. Nhóm 4 — Bảo toàn nhất quán lịch sử đơn hàng & Khả năng mở rộng (Defense Q7, Q8, Q10, Q11, Q14)",
       "anchor": "",
-      "startLine": 1135,
-      "endLine": 1148,
+      "startLine": 1080,
+      "endLine": 1093,
       "tokens": 967
     },
     {
@@ -4441,8 +4419,8 @@
       "level": 2,
       "title": "6. Bảng kiểm tra Tiêu chí chấp nhận (T07 — theo ke_hoach_giai_doan_dau.md)",
       "anchor": "",
-      "startLine": 1149,
-      "endLine": 1155,
+      "startLine": 1094,
+      "endLine": 1100,
       "tokens": 510
     },
     {
@@ -5223,8 +5201,8 @@
       "title": "Sơ đồ UML của BonsaiCare",
       "anchor": "",
       "startLine": 1,
-      "endLine": 59,
-      "tokens": 2341
+      "endLine": 58,
+      "tokens": 2259
     },
     {
       "file": "docs/uml/README.md",
@@ -5245,8 +5223,8 @@
       "title": "Sơ đồ phân tích và thiết kế",
       "anchor": "",
       "startLine": 9,
-      "endLine": 31,
-      "tokens": 1163
+      "endLine": 30,
+      "tokens": 1090
     },
     {
       "file": "docs/uml/README.md",
@@ -5255,8 +5233,8 @@
       "level": 2,
       "title": "Sơ đồ lớp thực thể và quan hệ JPA",
       "anchor": "entity",
-      "startLine": 32,
-      "endLine": 41,
+      "startLine": 31,
+      "endLine": 40,
       "tokens": 155
     },
     {
@@ -5266,9 +5244,9 @@
       "level": 2,
       "title": "Sơ đồ tóm tắt độc lập cho SRS (srs/)",
       "anchor": "srs",
-      "startLine": 42,
-      "endLine": 56,
-      "tokens": 636
+      "startLine": 41,
+      "endLine": 55,
+      "tokens": 627
     },
     {
       "file": "docs/uml/README.md",
@@ -5277,8 +5255,8 @@
       "level": 2,
       "title": "Cập nhật ảnh",
       "anchor": "",
-      "startLine": 57,
-      "endLine": 59,
+      "startLine": 56,
+      "endLine": 58,
       "tokens": 95
     },
     {
@@ -5290,7 +5268,7 @@
       "anchor": "",
       "startLine": 1,
       "endLine": 78,
-      "tokens": 2272
+      "tokens": 2270
     },
     {
       "file": "docs/uml/architecture/README.md",
@@ -5301,7 +5279,7 @@
       "anchor": "erd",
       "startLine": 17,
       "endLine": 28,
-      "tokens": 450
+      "tokens": 480
     },
     {
       "file": "docs/uml/architecture/README.md",
@@ -5312,7 +5290,7 @@
       "anchor": "context",
       "startLine": 29,
       "endLine": 36,
-      "tokens": 181
+      "tokens": 148
     },
     {
       "file": "docs/uml/architecture/README.md",
@@ -5323,7 +5301,7 @@
       "anchor": "class",
       "startLine": 37,
       "endLine": 56,
-      "tokens": 618
+      "tokens": 620
     },
     {
       "file": "docs/uml/architecture/README.md",
@@ -6784,7 +6762,7 @@
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
         "startLine": 320,
-        "endLine": 335
+        "endLine": 333
       },
       "detail": [
         {
@@ -6800,8 +6778,8 @@
       "summary": "Quản lý sản phẩm",
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
-        "startLine": 336,
-        "endLine": 351
+        "startLine": 334,
+        "endLine": 349
       },
       "detail": [
         {
@@ -6817,8 +6795,8 @@
       "summary": "Tìm và lọc sản phẩm",
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
-        "startLine": 352,
-        "endLine": 369
+        "startLine": 350,
+        "endLine": 367
       },
       "detail": [
         {
@@ -6834,8 +6812,8 @@
       "summary": "Nhập hàng và xem phiếu nhập",
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
-        "startLine": 370,
-        "endLine": 385
+        "startLine": 368,
+        "endLine": 383
       },
       "detail": [
         {
@@ -6851,8 +6829,8 @@
       "summary": "Quản lý khuyến mãi",
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
-        "startLine": 386,
-        "endLine": 401
+        "startLine": 384,
+        "endLine": 399
       },
       "detail": [
         {
@@ -6868,8 +6846,8 @@
       "summary": "Bán hàng tại quầy / Khách hàng mua hàng và thanh toán mô phỏng",
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
-        "startLine": 402,
-        "endLine": 417
+        "startLine": 400,
+        "endLine": 415
       },
       "detail": [
         {
@@ -6885,8 +6863,8 @@
       "summary": "Tra cứu đơn hàng",
       "primary": {
         "file": "docs/SRS_BonsaiCare.md",
-        "startLine": 418,
-        "endLine": 435
+        "startLine": 416,
+        "endLine": 433
       },
       "detail": [
         {
@@ -7680,8 +7658,8 @@
       "summary": "Thêm /register vào permitAll() (kèm CSRF) và đủ requestMatchers the…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 888,
-        "endLine": 888
+        "startLine": 880,
+        "endLine": 880
       },
       "detail": []
     },
@@ -7691,8 +7669,8 @@
       "summary": "Bật @EnableMethodSecurity và gắn @PreAuthorize tại Controller/Servi…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 889,
-        "endLine": 889
+        "startLine": 881,
+        "endLine": 881
       },
       "detail": []
     },
@@ -7702,8 +7680,8 @@
       "summary": "Cài đặt OrderQueryService kiểm tra quyền sở hữu A-07 cho STAFF thuầ…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 890,
-        "endLine": 890
+        "startLine": 882,
+        "endLine": 882
       },
       "detail": []
     },
@@ -7713,8 +7691,8 @@
       "summary": "Giới hạn /h2-console/ chỉ khi profile dev H2 (!mysql / property h2.…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 891,
-        "endLine": 891
+        "startLine": 883,
+        "endLine": 883
       },
       "detail": []
     },
@@ -7724,8 +7702,8 @@
       "summary": "Thêm AuthController, auth/register.html, AuthenticationSuccessHandl…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 892,
-        "endLine": 892
+        "startLine": 884,
+        "endLine": 884
       },
       "detail": []
     },
@@ -7735,8 +7713,8 @@
       "summary": "Đặt server.servlet.session.timeout: 30m, AuthenticationFailureHandl…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 893,
-        "endLine": 893
+        "startLine": 885,
+        "endLine": 885
       },
       "detail": []
     },
@@ -7746,8 +7724,8 @@
       "summary": "Cài đặt BusinessRuleException, toàn bộ ngoại lệ (gồm DuplicateUsern…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 894,
-        "endLine": 894
+        "startLine": 886,
+        "endLine": 886
       },
       "detail": []
     },
@@ -7757,8 +7735,8 @@
       "summary": "Tích hợp Bootstrap 5 (+ style.css tối thiểu), thêm menu sec:authori…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 895,
-        "endLine": 895
+        "startLine": 887,
+        "endLine": 887
       },
       "detail": []
     },
@@ -7768,8 +7746,8 @@
       "summary": "Đổi sang open-in-view: false; gọi TimeZone.setDefault(TimeZone.getT…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 896,
-        "endLine": 896
+        "startLine": 888,
+        "endLine": 888
       },
       "detail": []
     },
@@ -7779,8 +7757,8 @@
       "summary": "Modular Monolith Spring Boot MVC + Tái sử dụng 04 mô-đun Salespoint",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 904,
-        "endLine": 904
+        "startLine": 896,
+        "endLine": 896
       },
       "detail": []
     },
@@ -7790,8 +7768,8 @@
       "summary": "Tách chặt vai trò MANAGER / STAFF / CUSTOMER & Phòng thủ 03 lớp",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 905,
-        "endLine": 905
+        "startLine": 897,
+        "endLine": 897
       },
       "detail": []
     },
@@ -7801,8 +7779,8 @@
       "summary": "Tự đăng ký CUSTOMER gán cứng vai trò & Duy nhất cả username lẫn ema…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 906,
-        "endLine": 906
+        "startLine": 898,
+        "endLine": 898
       },
       "detail": []
     },
@@ -7812,8 +7790,8 @@
       "summary": "Xóa mềm INACTIVE, Hạn dùng theo nhóm & Khóa bất biến 04 trường",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 907,
-        "endLine": 907
+        "startLine": 899,
+        "endLine": 899
       },
       "detail": []
     },
@@ -7823,8 +7801,8 @@
       "summary": "Khuyến mãi EX-05 bằng Decorator + Template Method + Factory & Singl…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 908,
-        "endLine": 908
+        "startLine": 900,
+        "endLine": 900
       },
       "detail": []
     },
@@ -7834,8 +7812,8 @@
       "summary": "05 Phương thức thanh toán mô phỏng tách kênh bằng Strategy Pattern…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 909,
-        "endLine": 909
+        "startLine": 901,
+        "endLine": 901
       },
       "detail": []
     },
@@ -7845,8 +7823,8 @@
       "summary": "Single Transaction, PESSIMISTIC_WRITE có thứ tự & cancelOrder tồn r…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 910,
-        "endLine": 910
+        "startLine": 902,
+        "endLine": 902
       },
       "detail": []
     },
@@ -7856,8 +7834,8 @@
       "summary": "Bản chụp bất biến (OrderItemSnapshot, ChargeLine, Payment Snapshot)…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 911,
-        "endLine": 911
+        "startLine": 903,
+        "endLine": 903
       },
       "detail": []
     },
@@ -7867,8 +7845,8 @@
       "summary": "H2 File / MySQL 8+, tắt open-in-view, UTC+7, số nguyên VND & Bootst…",
       "primary": {
         "file": "docs/SDD_BonsaiCare.md",
-        "startLine": 912,
-        "endLine": 912
+        "startLine": 904,
+        "endLine": 904
       },
       "detail": []
     },
@@ -8934,8 +8912,8 @@
       "summary": "Mô tả luồng mua/bán chính và chỉ ra các lớp tham gia",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 234,
-        "endLine": 234
+        "startLine": 232,
+        "endLine": 232
       },
       "detail": []
     },
@@ -8945,8 +8923,8 @@
       "summary": "Vì sao lựa chọn các lớp nghiệp vụ và quan hệ như trong Design Class D…",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 235,
-        "endLine": 235
+        "startLine": 233,
+        "endLine": 233
       },
       "detail": []
     },
@@ -8956,8 +8934,8 @@
       "summary": "Thành phần Salespoint nào được dùng? Phần nào nhóm tự phát triển?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 236,
-        "endLine": 236
+        "startLine": 234,
+        "endLine": 234
       },
       "detail": []
     },
@@ -8967,8 +8945,8 @@
       "summary": "Nếu không dùng Salespoint, nhóm phải tự xây dựng chức năng nền nào?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 237,
-        "endLine": 237
+        "startLine": 235,
+        "endLine": 235
       },
       "detail": []
     },
@@ -8978,8 +8956,8 @@
       "summary": "Kiểm tra tồn kho ở đâu và làm thế nào tránh bán vượt?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 238,
-        "endLine": 238
+        "startLine": 236,
+        "endLine": 236
       },
       "detail": []
     },
@@ -8989,8 +8967,8 @@
       "summary": "Thanh toán thất bại sau khi xác nhận thì xử lý thế nào?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 239,
-        "endLine": 239
+        "startLine": 237,
+        "endLine": 237
       },
       "detail": []
     },
@@ -9000,8 +8978,8 @@
       "summary": "Vì sao cần lưu giá bán tại thời điểm giao dịch trong đơn hàng?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 240,
-        "endLine": 240
+        "startLine": 238,
+        "endLine": 238
       },
       "detail": []
     },
@@ -9011,8 +8989,8 @@
       "summary": "Mẫu thiết kế nào được áp dụng? Vấn đề nào khiến nhóm chọn?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 241,
-        "endLine": 241
+        "startLine": 239,
+        "endLine": 239
       },
       "detail": []
     },
@@ -9022,8 +9000,8 @@
       "summary": "Chỉ ra điểm thể hiện nguyên tắc OOP / quyết định thiết kế trong mã ng…",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 242,
-        "endLine": 242
+        "startLine": 240,
+        "endLine": 240
       },
       "detail": []
     },
@@ -9033,8 +9011,8 @@
       "summary": "Nếu bổ sung phương thức thanh toán mới, thay đổi thành phần nào?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 243,
-        "endLine": 243
+        "startLine": 241,
+        "endLine": 241
       },
       "detail": []
     },
@@ -9044,8 +9022,8 @@
       "summary": "Sản phẩm ngừng kinh doanh nhưng đã có trong đơn cũ xử lý thế nào?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 244,
-        "endLine": 244
+        "startLine": 242,
+        "endLine": 242
       },
       "detail": []
     },
@@ -9055,8 +9033,8 @@
       "summary": "Những trường hợp kiểm thử nào kiểm tra quy tắc nghiệp vụ?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 245,
-        "endLine": 245
+        "startLine": 243,
+        "endLine": 243
       },
       "detail": []
     },
@@ -9066,8 +9044,8 @@
       "summary": "Hai nhân viên (hoặc hai khách hàng) cùng bán/mua sản phẩm khi tồn chỉ…",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 246,
-        "endLine": 246
+        "startLine": 244,
+        "endLine": 244
       },
       "detail": []
     },
@@ -9077,8 +9055,8 @@
       "summary": "Thêm một loại sản phẩm với thuộc tính đặc thù thì mở rộng thế nào?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 247,
-        "endLine": 247
+        "startLine": 245,
+        "endLine": 245
       },
       "detail": []
     },
@@ -9088,8 +9066,8 @@
       "summary": "Nếu có thêm thời gian, nhóm sẽ cải tiến phần nào? Vì sao?",
       "primary": {
         "file": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
-        "startLine": 248,
-        "endLine": 248
+        "startLine": 246,
+        "endLine": 246
       },
       "detail": []
     }
@@ -9256,8 +9234,8 @@
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "GET",
       "url": "/",
@@ -9265,14 +9243,14 @@
       "status": "200",
       "view": "index.html (hiển thị lối tắt theo vai trò; trang chủ chính của MANAGER + STAFF)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 700,
-      "endLine": 700
+      "startLine": 692,
+      "endLine": 692
     },
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "GET",
       "url": "/login",
@@ -9280,14 +9258,14 @@
       "status": "200 / 302",
       "view": "auth/login.html (banner theo param)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 701,
-      "endLine": 701
+      "startLine": 693,
+      "endLine": 693
     },
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "POST",
       "url": "/login",
@@ -9295,14 +9273,14 @@
       "status": "302 / 403",
       "view": "Thành công → /products (MANAGER), /catalog (STAFF/CUSTOMER), / (MANAGER + STAFF…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 702,
-      "endLine": 702
+      "startLine": 694,
+      "endLine": 694
     },
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "POST",
       "url": "/logout",
@@ -9310,14 +9288,14 @@
       "status": "302 / 403 / 405",
       "view": "Hủy session + giỏ → /login?logout (GET /logout → 405)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 703,
-      "endLine": 703
+      "startLine": 695,
+      "endLine": 695
     },
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "GET",
       "url": "/register",
@@ -9325,14 +9303,14 @@
       "status": "200 / 302",
       "view": "auth/register.html (form: CustomerRegistrationRequest)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 704,
-      "endLine": 704
+      "startLine": 696,
+      "endLine": 696
     },
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "POST",
       "url": "/register",
@@ -9340,14 +9318,14 @@
       "status": "302 / 400 / 403",
       "view": "Hợp lệ → 302 /login?registered; lỗi validation/trùng username/email → 400 rende…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 705,
-      "endLine": 705
+      "startLine": 697,
+      "endLine": 697
     },
     {
       "controller": "AuthController",
       "controllerSection": {
-        "startLine": 696,
-        "endLine": 707
+        "startLine": 688,
+        "endLine": 699
       },
       "method": "ANY",
       "url": "/h2-console/**",
@@ -9355,14 +9333,14 @@
       "status": "200 / 404",
       "view": "Ở profile mysql: 302 /login (chưa đăng nhập) hoặc 404 (đã đăng nhập)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 706,
-      "endLine": 706
+      "startLine": 698,
+      "endLine": 698
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "GET",
       "url": "/catalog",
@@ -9370,14 +9348,14 @@
       "status": "200 / 302 / 403",
       "view": "catalog/list.html (ép status=ACTIVE, result: CatalogSearchResult, criteria, nút…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 712,
-      "endLine": 712
+      "startLine": 704,
+      "endLine": 704
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "GET",
       "url": "/catalog/{id}",
@@ -9385,14 +9363,14 @@
       "status": "200 / 404 / 403",
       "view": "catalog/detail.html (INACTIVE hoặc không tồn tại → 404)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 713,
-      "endLine": 713
+      "startLine": 705,
+      "endLine": 705
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "GET",
       "url": "/products",
@@ -9400,14 +9378,14 @@
       "status": "200 / 403",
       "view": "catalog/manage.html (cả ACTIVE & INACTIVE)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 714,
-      "endLine": 714
+      "startLine": 706,
+      "endLine": 706
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "GET",
       "url": "/products/{id}",
@@ -9415,14 +9393,14 @@
       "status": "200 / 404 / 403",
       "view": "catalog/detail.html (kèm cờ khóa 04 trường & tồn kho)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 715,
-      "endLine": 715
+      "startLine": 707,
+      "endLine": 707
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "GET",
       "url": "/products/new",
@@ -9430,14 +9408,14 @@
       "status": "200 / 403",
       "view": "catalog/form.html (form: ProductCreateRequest, danh mục enum)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 716,
-      "endLine": 716
+      "startLine": 708,
+      "endLine": 708
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "POST",
       "url": "/products",
@@ -9445,14 +9423,14 @@
       "status": "302 / 400 / 403",
       "view": "Hợp lệ → 302 /products (tồn = 0, flashSuccess); trùng mã/lỗi HSD/validation → 4…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 717,
-      "endLine": 717
+      "startLine": 709,
+      "endLine": 709
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "GET",
       "url": "/products/{id}/edit",
@@ -9460,14 +9438,14 @@
       "status": "200 / 404 / 403",
       "view": "catalog/form.html (form: ProductUpdateRequest, fieldsLocked theo D4)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 718,
-      "endLine": 718
+      "startLine": 710,
+      "endLine": 710
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "POST",
       "url": "/products/{id}",
@@ -9475,14 +9453,14 @@
       "status": "302 / 400 / 404 / 403",
       "view": "Hợp lệ → 302 /products/{id}; cố sửa mã/4 trường khóa hoặc lỗi → 400",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 719,
-      "endLine": 719
+      "startLine": 711,
+      "endLine": 711
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "POST",
       "url": "/products/{id}/deactivate",
@@ -9490,14 +9468,14 @@
       "status": "302 / 404 / 409 / 403",
       "view": "Hợp lệ → 302 /products; đã INACTIVE → 409",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 720,
-      "endLine": 720
+      "startLine": 712,
+      "endLine": 712
     },
     {
       "controller": "ProductController",
       "controllerSection": {
-        "startLine": 708,
-        "endLine": 722
+        "startLine": 700,
+        "endLine": 714
       },
       "method": "POST",
       "url": "/products/{id}/activate",
@@ -9505,14 +9483,14 @@
       "status": "302 / 400 / 404 / 403",
       "view": "Hợp lệ → 302 /products; quá hạn → 400",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 721,
-      "endLine": 721
+      "startLine": 713,
+      "endLine": 713
     },
     {
       "controller": "InventoryController",
       "controllerSection": {
-        "startLine": 723,
-        "endLine": 731
+        "startLine": 715,
+        "endLine": 723
       },
       "method": "GET",
       "url": "/inventory",
@@ -9520,14 +9498,14 @@
       "status": "200 / 403",
       "view": "inventory/list.html (items: List)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 727,
-      "endLine": 727
+      "startLine": 719,
+      "endLine": 719
     },
     {
       "controller": "InventoryController",
       "controllerSection": {
-        "startLine": 723,
-        "endLine": 731
+        "startLine": 715,
+        "endLine": 723
       },
       "method": "GET",
       "url": "/inventory/restock",
@@ -9535,14 +9513,14 @@
       "status": "200 / 404 / 403",
       "view": "inventory/restock.html (form nhập hàng)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 728,
-      "endLine": 728
+      "startLine": 720,
+      "endLine": 720
     },
     {
       "controller": "InventoryController",
       "controllerSection": {
-        "startLine": 723,
-        "endLine": 731
+        "startLine": 715,
+        "endLine": 723
       },
       "method": "POST",
       "url": "/inventory/restock",
@@ -9550,14 +9528,14 @@
       "status": "302 / 400 / 404 / 403",
       "view": "Hợp lệ → 302 /inventory (flashSuccess kèm receiptNumber GUID); SP INACTIVE/hết…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 729,
-      "endLine": 729
+      "startLine": 721,
+      "endLine": 721
     },
     {
       "controller": "InventoryController",
       "controllerSection": {
-        "startLine": 723,
-        "endLine": 731
+        "startLine": 715,
+        "endLine": 723
       },
       "method": "GET",
       "url": "/inventory/receipts",
@@ -9565,14 +9543,14 @@
       "status": "200 / 403",
       "view": "inventory/receipts.html (receipts: List, mới nhất trước)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 730,
-      "endLine": 730
+      "startLine": 722,
+      "endLine": 722
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "GET",
       "url": "/cart",
@@ -9580,14 +9558,14 @@
       "status": "200 / 403",
       "view": "cart/index.html (cartView, allowedMethods, qrPreview, paymentRequest)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 736,
-      "endLine": 736
+      "startLine": 728,
+      "endLine": 728
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/cart/items",
@@ -9595,14 +9573,14 @@
       "status": "302 / 400 / 409 / 403",
       "view": "Hợp lệ → 302 /cart; SP INACTIVE/hết hạn/qty <= 0 → 400; vượt tồn → 409",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 737,
-      "endLine": 737
+      "startLine": 729,
+      "endLine": 729
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/cart/items/{id}",
@@ -9610,14 +9588,14 @@
       "status": "302 / 400 / 409 / 403",
       "view": "Cập nhật số lượng, tính lại giá & voucher; lỗi giữ số lượng cũ",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 738,
-      "endLine": 738
+      "startLine": 730,
+      "endLine": 730
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/cart/items/{id}/remove",
@@ -9625,14 +9603,14 @@
       "status": "302 / 403",
       "view": "Xóa dòng; nếu giỏ rỗng thì tự gỡ appliedVoucherCode",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 739,
-      "endLine": 739
+      "startLine": 731,
+      "endLine": 731
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/cart/clear",
@@ -9640,14 +9618,14 @@
       "status": "302 / 403",
       "view": "Làm trống giỏ & gỡ appliedVoucherCode",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 740,
-      "endLine": 740
+      "startLine": 732,
+      "endLine": 732
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/cart/voucher",
@@ -9655,14 +9633,14 @@
       "status": "302 / 400 / 403",
       "view": "Chuẩn hóa hoa; hợp lệ → 302 /cart; sai/mã thứ 2 → 400 chặn checkout",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 741,
-      "endLine": 741
+      "startLine": 733,
+      "endLine": 733
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/cart/voucher/remove",
@@ -9670,14 +9648,14 @@
       "status": "302 / 403",
       "view": "Gỡ mã voucher & tính lại ưu đãi ngưỡng",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 742,
-      "endLine": 742
+      "startLine": 734,
+      "endLine": 734
     },
     {
       "controller": "CartController",
       "controllerSection": {
-        "startLine": 732,
-        "endLine": 744
+        "startLine": 724,
+        "endLine": 736
       },
       "method": "POST",
       "url": "/sales/checkout",
@@ -9685,14 +9663,14 @@
       "status": "302 / 200 / 400 / 409 / 403",
       "view": "Thành công → 302 /orders/{orderId} (PRG); giả lập thất bại → 200 cart/index.htm…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 743,
-      "endLine": 743
+      "startLine": 735,
+      "endLine": 735
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "GET",
       "url": "/vouchers",
@@ -9700,14 +9678,14 @@
       "status": "200 / 403",
       "view": "voucher/list.html (vouchers, thresholdPolicy)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 749,
-      "endLine": 749
+      "startLine": 741,
+      "endLine": 741
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "GET",
       "url": "/vouchers/new",
@@ -9715,14 +9693,14 @@
       "status": "200 / 403",
       "view": "voucher/form.html (form: VoucherRequest)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 750,
-      "endLine": 750
+      "startLine": 742,
+      "endLine": 742
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "POST",
       "url": "/vouchers",
@@ -9730,14 +9708,14 @@
       "status": "302 / 400 / 403",
       "view": "Hợp lệ → 302 /vouchers; trùng mã / sai biên (1..99%, validTo <= validFrom) → 400",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 751,
-      "endLine": 751
+      "startLine": 743,
+      "endLine": 743
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "GET",
       "url": "/vouchers/{id}/edit",
@@ -9745,14 +9723,14 @@
       "status": "200 / 404 / 403",
       "view": "voucher/form.html (code khóa chỉ đọc)",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 752,
-      "endLine": 752
+      "startLine": 744,
+      "endLine": 744
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "POST",
       "url": "/vouchers/{id}",
@@ -9760,14 +9738,14 @@
       "status": "302 / 400 / 404 / 403",
       "view": "Hợp lệ → 302 /vouchers; cố đổi code / lỗi biên → 400",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 753,
-      "endLine": 753
+      "startLine": 745,
+      "endLine": 745
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "POST",
       "url": "/vouchers/{id}/toggle",
@@ -9775,14 +9753,14 @@
       "status": "302 / 404 / 403",
       "view": "Đảo trạng thái active",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 754,
-      "endLine": 754
+      "startLine": 746,
+      "endLine": 746
     },
     {
       "controller": "VoucherController",
       "controllerSection": {
-        "startLine": 745,
-        "endLine": 756
+        "startLine": 737,
+        "endLine": 748
       },
       "method": "POST",
       "url": "/vouchers/threshold",
@@ -9790,14 +9768,14 @@
       "status": "302 / 400 / 403",
       "view": "Lưu singleton DB, hiệu lực ngay; enabled=true mà discountAmount <= 0 → 400",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 755,
-      "endLine": 755
+      "startLine": 747,
+      "endLine": 747
     },
     {
       "controller": "OrderController",
       "controllerSection": {
-        "startLine": 757,
-        "endLine": 763
+        "startLine": 749,
+        "endLine": 755
       },
       "method": "GET",
       "url": "/orders",
@@ -9805,14 +9783,14 @@
       "status": "200 / 302 / 403",
       "view": "order/list.html (orders: Page; STAFF/CUSTOMER chỉ đơn mình; MANAGER tìm thêm th…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 761,
-      "endLine": 761
+      "startLine": 753,
+      "endLine": 753
     },
     {
       "controller": "OrderController",
       "controllerSection": {
-        "startLine": 757,
-        "endLine": 763
+        "startLine": 749,
+        "endLine": 755
       },
       "method": "GET",
       "url": "/orders/{orderId}",
@@ -9820,8 +9798,8 @@
       "status": "200 / 403 / 404",
       "view": "order/detail.html (detail: OrderDetailView chỉ đọc; khác chủ → 403; sai ID/khôn…",
       "file": "docs/SDD_BonsaiCare.md",
-      "startLine": 762,
-      "endLine": 762
+      "startLine": 754,
+      "endLine": 754
     }
   ],
   "types": [
@@ -9831,430 +9809,414 @@
       "file": "docs/uml/architecture/class.puml",
       "startLine": 39,
       "endLine": 41,
-      "tokens": 33
+      "tokens": 22
     },
     {
-      "name": "AccountService",
+      "name": "DataInitializer",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
       "startLine": 42,
-      "endLine": 45,
-      "tokens": 51
+      "endLine": 42,
+      "tokens": 8
     },
     {
       "name": "UserAccountManagement",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 46,
-      "endLine": 49,
+      "startLine": 43,
+      "endLine": 46,
       "tokens": 57
     },
     {
       "name": "UserAccount",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 50,
-      "endLine": 55,
+      "startLine": 47,
+      "endLine": 52,
       "tokens": 50
     },
     {
       "name": "Role",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 56,
-      "endLine": 60,
+      "startLine": 53,
+      "endLine": 57,
       "tokens": 36
     },
     {
       "name": "OrderController",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 68,
-      "endLine": 70,
+      "startLine": 64,
+      "endLine": 66,
       "tokens": 37
     },
     {
       "name": "OrderQueryService",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 71,
-      "endLine": 74,
+      "startLine": 67,
+      "endLine": 70,
       "tokens": 51
     },
     {
       "name": "Order",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 82,
-      "endLine": 88,
+      "startLine": 78,
+      "endLine": 84,
       "tokens": 84
     },
     {
       "name": "BonsaiOrder",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 89,
-      "endLine": 98,
-      "tokens": 100
+      "startLine": 85,
+      "endLine": 96,
+      "tokens": 121
     },
     {
       "name": "OrderItemSnapshot",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 99,
-      "endLine": 105,
+      "startLine": 97,
+      "endLine": 103,
       "tokens": 56
     },
     {
       "name": "OrderLine",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 106,
-      "endLine": 111,
+      "startLine": 104,
+      "endLine": 109,
       "tokens": 51
     },
     {
       "name": "ChargeLine",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 112,
-      "endLine": 115,
+      "startLine": 110,
+      "endLine": 113,
       "tokens": 30
     },
     {
       "name": "CartController",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 126,
-      "endLine": 129,
+      "startLine": 124,
+      "endLine": 127,
       "tokens": 62
     },
     {
       "name": "CartService",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 130,
-      "endLine": 137,
+      "startLine": 128,
+      "endLine": 135,
       "tokens": 116
     },
     {
       "name": "SalesService",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 138,
-      "endLine": 144,
+      "startLine": 136,
+      "endLine": 142,
       "tokens": 113
     },
     {
       "name": "Cart",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 145,
-      "endLine": 149,
+      "startLine": 143,
+      "endLine": 147,
       "tokens": 54
     },
     {
       "name": "CartItem",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 150,
-      "endLine": 156,
+      "startLine": 148,
+      "endLine": 154,
       "tokens": 51
     },
     {
       "name": "ProductController",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 165,
-      "endLine": 167,
+      "startLine": 163,
+      "endLine": 165,
       "tokens": 34
     },
     {
       "name": "ProductService",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 168,
-      "endLine": 172,
+      "startLine": 166,
+      "endLine": 170,
       "tokens": 68
     },
     {
       "name": "BonsaiCatalog",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 173,
-      "endLine": 175,
+      "startLine": 171,
+      "endLine": 173,
       "tokens": 41
     },
     {
       "name": "Product",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 179,
-      "endLine": 184,
+      "startLine": 177,
+      "endLine": 182,
       "tokens": 47
     },
     {
       "name": "BonsaiProduct",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 185,
-      "endLine": 192,
+      "startLine": 183,
+      "endLine": 190,
       "tokens": 73
     },
     {
       "name": "InventoryController",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 193,
-      "endLine": 195,
+      "startLine": 191,
+      "endLine": 193,
       "tokens": 30
     },
     {
       "name": "InventoryService",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 196,
-      "endLine": 200,
+      "startLine": 194,
+      "endLine": 198,
       "tokens": 78
     },
     {
       "name": "UniqueInventoryItem",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 204,
-      "endLine": 208,
+      "startLine": 202,
+      "endLine": 206,
       "tokens": 63
     },
     {
       "name": "StockReceiptRepository",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 209,
-      "endLine": 211,
+      "startLine": 207,
+      "endLine": 209,
       "tokens": 40
     },
     {
       "name": "StockReceipt",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 212,
-      "endLine": 218,
+      "startLine": 210,
+      "endLine": 216,
       "tokens": 50
     },
     {
       "name": "VoucherController",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 235,
-      "endLine": 237,
+      "startLine": 233,
+      "endLine": 235,
       "tokens": 32
     },
     {
       "name": "VoucherService",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 238,
-      "endLine": 241,
+      "startLine": 236,
+      "endLine": 239,
       "tokens": 54
     },
     {
       "name": "VoucherRepository",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 242,
-      "endLine": 244,
+      "startLine": 240,
+      "endLine": 242,
       "tokens": 36
     },
     {
       "name": "Voucher",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 245,
-      "endLine": 250,
+      "startLine": 243,
+      "endLine": 248,
       "tokens": 55
     },
     {
       "name": "OrderThresholdPolicyRepository",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 251,
-      "endLine": 253,
+      "startLine": 249,
+      "endLine": 251,
       "tokens": 44
     },
     {
       "name": "OrderThresholdPolicy",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 254,
-      "endLine": 259,
+      "startLine": 252,
+      "endLine": 257,
       "tokens": 52
     },
     {
       "name": "PricingPipelineFactory",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 261,
-      "endLine": 263,
+      "startLine": 259,
+      "endLine": 261,
       "tokens": 36
     },
     {
       "name": "PriceCalculator",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 264,
-      "endLine": 266,
+      "startLine": 262,
+      "endLine": 264,
       "tokens": 40
     },
     {
       "name": "BaseOrderPriceCalculator",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 267,
-      "endLine": 269,
+      "startLine": 265,
+      "endLine": 267,
       "tokens": 40
     },
     {
       "name": "PricingDecorator",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 270,
-      "endLine": 274,
+      "startLine": 268,
+      "endLine": 272,
       "tokens": 87
     },
     {
       "name": "PercentageVoucherDecorator",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 275,
-      "endLine": 278,
+      "startLine": 273,
+      "endLine": 276,
       "tokens": 58
     },
     {
       "name": "FixedAmountVoucherDecorator",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 279,
-      "endLine": 282,
+      "startLine": 277,
+      "endLine": 280,
       "tokens": 59
     },
     {
       "name": "OrderThresholdDiscountDecorator",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 283,
-      "endLine": 287,
+      "startLine": 281,
+      "endLine": 285,
       "tokens": 70
     },
     {
       "name": "PriceBreakdown",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 288,
-      "endLine": 293,
+      "startLine": 286,
+      "endLine": 291,
       "tokens": 60
     },
     {
       "name": "AppliedDiscount",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 294,
-      "endLine": 298,
+      "startLine": 292,
+      "endLine": 296,
       "tokens": 33
     },
     {
       "name": "PricingContext",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 313,
-      "endLine": 316,
+      "startLine": 311,
+      "endLine": 314,
       "tokens": 33
     },
     {
       "name": "PaymentProcessor",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 323,
-      "endLine": 329,
-      "tokens": 151
+      "startLine": 321,
+      "endLine": 326,
+      "tokens": 120
     },
     {
       "name": "PaymentStrategy",
       "kind": "interface",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 330,
-      "endLine": 334,
+      "startLine": 327,
+      "endLine": 331,
       "tokens": 100
     },
     {
       "name": "CashPaymentStrategy",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 335,
-      "endLine": 337,
+      "startLine": 332,
+      "endLine": 334,
       "tokens": 31
     },
     {
       "name": "CreditCardPaymentStrategy",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 338,
-      "endLine": 340,
+      "startLine": 335,
+      "endLine": 337,
       "tokens": 33
     },
     {
       "name": "BankTransferQrPaymentStrategy",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 341,
-      "endLine": 343,
+      "startLine": 338,
+      "endLine": 340,
       "tokens": 35
-    },
-    {
-      "name": "CodPaymentStrategy",
-      "kind": "class",
-      "file": "docs/uml/architecture/class.puml",
-      "startLine": 344,
-      "endLine": 346,
-      "tokens": 31
-    },
-    {
-      "name": "PayLaterPaymentStrategy",
-      "kind": "class",
-      "file": "docs/uml/architecture/class.puml",
-      "startLine": 347,
-      "endLine": 350,
-      "tokens": 45
     },
     {
       "name": "PaymentRequest",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 351,
-      "endLine": 356,
-      "tokens": 54
+      "startLine": 341,
+      "endLine": 348,
+      "tokens": 75
     },
     {
       "name": "PaymentExecutionResult",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 357,
-      "endLine": 362,
+      "startLine": 349,
+      "endLine": 354,
       "tokens": 57
     },
     {
       "name": "BonsaiPaymentMethod",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 363,
-      "endLine": 367,
+      "startLine": 355,
+      "endLine": 359,
       "tokens": 46
     },
     {
       "name": "PaymentMethod",
       "kind": "class",
       "file": "docs/uml/architecture/class.puml",
-      "startLine": 368,
-      "endLine": 371,
+      "startLine": 360,
+      "endLine": 363,
       "tokens": 35
     },
     {
@@ -10286,104 +10248,104 @@
       "kind": "class",
       "file": "docs/uml/entity_class_diagram.puml",
       "startLine": 161,
-      "endLine": 179,
-      "tokens": 198
+      "endLine": 180,
+      "tokens": 210
     },
     {
       "name": "OrderItemSnapshot",
       "kind": "class",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 181,
-      "endLine": 190,
+      "startLine": 182,
+      "endLine": 191,
       "tokens": 79
     },
     {
       "name": "Voucher",
       "kind": "class",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 192,
-      "endLine": 204,
+      "startLine": 193,
+      "endLine": 205,
       "tokens": 110
     },
     {
       "name": "OrderThresholdPolicy",
       "kind": "class",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 206,
-      "endLine": 214,
+      "startLine": 207,
+      "endLine": 215,
       "tokens": 71
     },
     {
       "name": "ProductCategory",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 216,
-      "endLine": 221,
+      "startLine": 217,
+      "endLine": 222,
       "tokens": 31
     },
     {
       "name": "SaleUnit",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 223,
-      "endLine": 229,
+      "startLine": 224,
+      "endLine": 230,
       "tokens": 25
     },
     {
       "name": "ProductStatus",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 231,
-      "endLine": 234,
+      "startLine": 232,
+      "endLine": 235,
       "tokens": 20
     },
     {
       "name": "ExpiryStatus",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 236,
-      "endLine": 240,
+      "startLine": 237,
+      "endLine": 241,
       "tokens": 25
     },
     {
       "name": "PlantType",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 242,
-      "endLine": 250,
+      "startLine": 243,
+      "endLine": 251,
       "tokens": 46
     },
     {
       "name": "CarePurpose",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 252,
-      "endLine": 259,
+      "startLine": 253,
+      "endLine": 260,
       "tokens": 49
     },
     {
       "name": "DiscountType",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 261,
-      "endLine": 264,
+      "startLine": 262,
+      "endLine": 265,
       "tokens": 22
     },
     {
       "name": "PaymentMethodType",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 266,
-      "endLine": 272,
-      "tokens": 35
+      "startLine": 267,
+      "endLine": 271,
+      "tokens": 28
     },
     {
       "name": "PaymentStatus",
       "kind": "enum",
       "file": "docs/uml/entity_class_diagram.puml",
-      "startLine": 274,
-      "endLine": 279,
-      "tokens": 28
+      "startLine": 273,
+      "endLine": 276,
+      "tokens": 19
     }
   ],
   "uml": {
@@ -10393,18 +10355,18 @@
         "name": "class",
         "group": "architecture",
         "title": "BonsaiCare  /  Design class diagram",
-        "bytes": 14635,
-        "lineCount": 407,
-        "tokens": 4574
+        "bytes": 14157,
+        "lineCount": 397,
+        "tokens": 4425
       },
       {
         "rel": "docs/uml/architecture/context.puml",
         "name": "context",
         "group": "architecture",
         "title": "BonsaiCare  /  System context",
-        "bytes": 1466,
-        "lineCount": 39,
-        "tokens": 459
+        "bytes": 1260,
+        "lineCount": 37,
+        "tokens": 394
       },
       {
         "rel": "docs/uml/architecture/deployment.puml",
@@ -10420,16 +10382,16 @@
         "name": "erd",
         "group": "architecture",
         "title": "BonsaiCare  /  Logical entity-relationship diagram",
-        "bytes": 4591,
-        "lineCount": 177,
-        "tokens": 1435
+        "bytes": 4655,
+        "lineCount": 178,
+        "tokens": 1455
       },
       {
         "rel": "docs/uml/architecture/subsystem.puml",
         "name": "subsystem",
         "group": "architecture",
         "title": "BonsaiCare  /  Subsystem dependencies",
-        "bytes": 2318,
+        "bytes": 2319,
         "lineCount": 49,
         "tokens": 725
       },
@@ -10438,27 +10400,27 @@
         "name": "entity_class_diagram",
         "group": "entity",
         "title": "Entity Class Diagram - OOSD-BonsaiCare (Salespoint 11.0.0 & JPA Domain Model)",
-        "bytes": 8961,
-        "lineCount": 319,
-        "tokens": 2801
+        "bytes": 8947,
+        "lineCount": 316,
+        "tokens": 2796
       },
       {
         "rel": "docs/uml/srs/checkout.puml",
         "name": "checkout",
         "group": "srs",
         "title": "",
-        "bytes": 3072,
+        "bytes": 3030,
         "lineCount": 87,
-        "tokens": 960
+        "tokens": 947
       },
       {
         "rel": "docs/uml/srs/design.puml",
         "name": "design",
         "group": "srs",
         "title": "",
-        "bytes": 3258,
-        "lineCount": 101,
-        "tokens": 1019
+        "bytes": 3167,
+        "lineCount": 99,
+        "tokens": 990
       },
       {
         "rel": "docs/uml/srs/domain.puml",
@@ -10474,9 +10436,9 @@
         "name": "order-state",
         "group": "srs",
         "title": "",
-        "bytes": 945,
+        "bytes": 918,
         "lineCount": 32,
-        "tokens": 296
+        "tokens": 287
       },
       {
         "rel": "docs/uml/srs/pricing.puml",
@@ -10492,9 +10454,9 @@
         "name": "requirements-class",
         "group": "srs",
         "title": "Requirements-Level Domain Class Diagram - BonsaiCare",
-        "bytes": 2132,
-        "lineCount": 123,
-        "tokens": 667
+        "bytes": 2167,
+        "lineCount": 124,
+        "tokens": 678
       },
       {
         "rel": "docs/uml/srs/restock.puml",
@@ -10510,12 +10472,12 @@
         "name": "use-case",
         "group": "srs",
         "title": "",
-        "bytes": 1729,
-        "lineCount": 62,
-        "tokens": 541
+        "bytes": 1553,
+        "lineCount": 53,
+        "tokens": 486
       }
     ],
-    "inline16": [
+    "inline": [
       {
         "num": 1,
         "task": "T04",
@@ -10526,8 +10488,8 @@
         "type": "Use Case Diagram",
         "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
         "startLine": 47,
-        "endLine": 153,
-        "tokens": 1032
+        "endLine": 142,
+        "tokens": 950
       },
       {
         "num": 2,
@@ -10538,54 +10500,54 @@
         "title": "Analysis Class Diagram - BonsaiCare Core Domain Model",
         "type": "Analysis Class Diagram",
         "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
-        "startLine": 214,
-        "endLine": 457,
-        "tokens": 1625
+        "startLine": 203,
+        "endLine": 442,
+        "tokens": 1616
       },
       {
         "num": 3,
         "task": "T04",
         "fig": "fig-3",
-        "figLine": 465,
+        "figLine": 464,
         "anchor": "",
         "title": "Sequence Diagram 3a - Create Product (UC-PRD-01)",
         "type": "Sequence Diagram",
         "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
-        "startLine": 523,
-        "endLine": 603,
+        "startLine": 508,
+        "endLine": 588,
         "tokens": 784
       },
       {
         "num": 4,
         "task": "T04",
         "fig": "fig-4",
-        "figLine": 473,
+        "figLine": 472,
         "anchor": "",
         "title": "Sequence Diagram 3b - Discontinue Product (UC-PRD-01)",
         "type": "Sequence Diagram",
         "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
-        "startLine": 628,
-        "endLine": 679,
+        "startLine": 613,
+        "endLine": 664,
         "tokens": 438
       },
       {
         "num": 5,
         "task": "T04",
         "fig": "fig-5",
-        "figLine": 483,
+        "figLine": 482,
         "anchor": "",
         "title": "Sequence Diagram 4 - Browse, Search & Filter Products (UC-PRD-02 / EX-04)",
         "type": "Sequence Diagram",
         "file": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
-        "startLine": 704,
-        "endLine": 772,
-        "tokens": 660
+        "startLine": 689,
+        "endLine": 757,
+        "tokens": 655
       },
       {
         "num": 6,
         "task": "T05",
         "fig": "fig-6",
-        "figLine": 497,
+        "figLine": 496,
         "anchor": "",
         "title": "BonsaiCare Order State Machine (Salespoint 11.0.0 OrderStatus)",
         "type": "State Machine Diagram",
@@ -10598,20 +10560,20 @@
         "num": 7,
         "task": "T05",
         "fig": "fig-7",
-        "figLine": 507,
+        "figLine": 506,
         "anchor": "",
         "title": "Sales Checkout with Voucher and Payment Strategy (UC-SAL-01)",
         "type": "Sequence Diagram",
         "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
         "startLine": 109,
         "endLine": 279,
-        "tokens": 2230
+        "tokens": 2225
       },
       {
         "num": 8,
         "task": "T05",
         "fig": "fig-8",
-        "figLine": 517,
+        "figLine": 516,
         "anchor": "",
         "title": "BonsaiCare Decorator Pattern - Pricing & Voucher Pipeline (EX-05)",
         "type": "Class Diagram (Pattern)",
@@ -10624,105 +10586,92 @@
         "num": 9,
         "task": "T05",
         "fig": "fig-9",
-        "figLine": 543,
+        "figLine": 542,
         "anchor": "",
         "title": "BonsaiCare Strategy Pattern - Simulated Payment Pipeline",
         "type": "Class Diagram (Pattern)",
         "file": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
         "startLine": 504,
-        "endLine": 664,
-        "tokens": 1786
+        "endLine": 640,
+        "tokens": 1479
       },
       {
         "num": 10,
         "task": "T06",
         "fig": "fig-10",
-        "figLine": 570,
+        "figLine": 569,
         "anchor": "",
         "title": "OOSD-BonsaiCare System Component Diagram (Target Architecture)",
         "type": "Component Diagram",
         "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
         "startLine": 45,
-        "endLine": 182,
-        "tokens": 1226
+        "endLine": 179,
+        "tokens": 1195
       },
       {
         "num": 11,
         "task": "T06",
         "fig": "fig-11",
-        "figLine": 580,
+        "figLine": 579,
         "anchor": "",
         "title": "UC-AUT-01a Authentication Flow (Login and Session Creation)",
         "type": "Sequence Diagram",
         "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
-        "startLine": 215,
-        "endLine": 281,
-        "tokens": 618
+        "startLine": 212,
+        "endLine": 278,
+        "tokens": 614
       },
       {
         "num": 12,
         "task": "T06",
         "fig": "fig-12",
-        "figLine": 588,
+        "figLine": 587,
         "anchor": "",
         "title": "UC-AUT-01b Server-Side Authorization Enforcement (BR-09)",
         "type": "Sequence Diagram",
         "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
-        "startLine": 298,
-        "endLine": 348,
-        "tokens": 453
+        "startLine": 295,
+        "endLine": 345,
+        "tokens": 448
       },
       {
         "num": 13,
         "task": "T06",
         "fig": "fig-13",
-        "figLine": 596,
-        "anchor": "",
-        "title": "UC-AUT-02 Customer Account Registration Flow",
-        "type": "Sequence Diagram",
-        "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
-        "startLine": 371,
-        "endLine": 452,
-        "tokens": 888
-      },
-      {
-        "num": 14,
-        "task": "T06",
-        "fig": "fig-14",
-        "figLine": 606,
+        "figLine": 597,
         "anchor": "",
         "title": "UC-ORD-01 Role-Based Order History and Detail Lookup",
         "type": "Sequence Diagram",
         "file": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
-        "startLine": 471,
-        "endLine": 555,
-        "tokens": 854
+        "startLine": 370,
+        "endLine": 454,
+        "tokens": 868
       },
       {
-        "num": 15,
+        "num": 14,
         "task": "T07",
-        "fig": "fig-15",
-        "figLine": 622,
+        "fig": "fig-14",
+        "figLine": 613,
         "anchor": "",
         "title": "Master Design Class Diagram - OOSD-BonsaiCare (Target Architecture)",
         "type": "Design Class Diagram",
         "file": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
         "startLine": 48,
-        "endLine": 788,
-        "tokens": 7743
+        "endLine": 741,
+        "tokens": 7271
       },
       {
-        "num": 16,
+        "num": 15,
         "task": "T07",
-        "fig": "fig-16",
-        "figLine": 634,
+        "fig": "fig-15",
+        "figLine": 625,
         "anchor": "",
         "title": "Core Domain, Salespoint Integration, Decorator and Payment Strategy Zoom View",
         "type": "Design Class Diagram (Zoom)",
         "file": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
-        "startLine": 807,
-        "endLine": 1070,
-        "tokens": 2602
+        "startLine": 760,
+        "endLine": 1015,
+        "tokens": 2511
       }
     ]
   },

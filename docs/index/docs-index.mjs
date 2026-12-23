@@ -895,7 +895,7 @@ function buildModel() {
   const { controllerSections, routes } = extractRoutes(sddDoc);
   const { ids, tcGroups } = extractIds(docsByRel);
 
-  // Build 16 UML block entries from T04..T07 paired with T08 §4 metadata
+  // Pair inline UML blocks from T04..T07 with the corresponding T08 §4 rows.
   const umlMeta = parseT08UmlTable(t08Doc);
   const inlineUml = [];
   for (const rel of [T04_REL, T05_REL, T06_REL, T07_REL]) {
@@ -908,7 +908,7 @@ function buildModel() {
     const m = srsDoc.lines[i].match(/<a\s+id="(fig-\d+)"\s*><\/a>/i);
     if (m) srsFigMap.set(m[1], i + 1);
   }
-  const umlEntries16 = inlineUml.map((blk, idx) => {
+  const umlEntries = inlineUml.map((blk, idx) => {
     const meta = umlMeta[idx] || {};
     const figLine = meta.fig ? srsFigMap.get(meta.fig) || null : null;
     return {
@@ -947,7 +947,7 @@ function buildModel() {
     docTokens: allParsed.reduce((sum, d) => sum + d.tokens, 0),
     pumlCount: pumlFiles.length,
     pumlBytes: pumlFiles.reduce((sum, p) => sum + p.bytes, 0),
-    umlInlineCount: umlEntries16.length,
+    umlInlineCount: umlEntries.length,
     designDirCount: designScreens.length,
     designPngCount: designScreens.reduce((sum, d) => sum + d.count, 0),
   };
@@ -964,7 +964,7 @@ function buildModel() {
     routes,
     ids,
     tcGroups,
-    umlEntries16,
+    umlEntries,
     tableMappings,
     totals,
   };
@@ -1062,6 +1062,7 @@ function renderIdsShard(model) {
 }
 
 function renderCodeMapShard(model) {
+  const { pumlCount, umlInlineCount } = model.totals;
   const sdd = model.docsByRel.get(SDD_REL);
   const t05 = model.docsByRel.get(T05_REL);
   const t07 = model.docsByRel.get(T07_REL);
@@ -1076,7 +1077,7 @@ function renderCodeMapShard(model) {
     GENERATED_NOTICE,
     '# Bản đồ kỹ thuật phục vụ cài đặt (`code-map.md`)',
     '',
-    'Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · 30 sơ đồ UML · 31 thư mục UI**. Quay lại [INDEX.md](INDEX.md).',
+    `Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · ${pumlCount + umlInlineCount} sơ đồ UML · 31 thư mục UI**. Quay lại [INDEX.md](INDEX.md).`,
     '',
     '## 1. 13 Bảng Cơ sở dữ liệu (`database.sql` ↔ `SDD §3.2`)',
     '',
@@ -1124,13 +1125,13 @@ function renderCodeMapShard(model) {
     out.push(`| ${escCell(truncate(sub.title, 62))} | ${mdRef(SDD_REL, sub.startLine, sub.endLine, `SDD:${fmtRange(sub.startLine, sub.endLine)}`)} | ${extra} |`);
   }
 
-  out.push('', `## 4. 30 Sơ đồ UML (14 tệp \`.puml\` độc lập + 16 sơ đồ \`T04\`–\`T07\`)`, '', '### 4.1. Sơ đồ `.puml` độc lập (`architecture/`, `entity`, `srs/`)', '', '| Tệp | Nhóm | Dòng | Tiêu đề |', '| :--- | :---: | :-: | :--- |');
+  out.push('', `## 4. ${pumlCount + umlInlineCount} Sơ đồ UML (${pumlCount} tệp \`.puml\` độc lập + ${umlInlineCount} sơ đồ \`T04\`–\`T07\`)`, '', '### 4.1. Sơ đồ `.puml` độc lập (`architecture/`, `entity`, `srs/`)', '', '| Tệp | Nhóm | Dòng | Tiêu đề |', '| :--- | :---: | :-: | :--- |');
   for (const p of model.pumlFiles) {
     out.push(`| [${p.name}.puml](${relLinkFromIndex(p.rel)}) | ${p.group} | ${p.lineCount} | ${escCell(truncate(p.title || p.name, 62))} |`);
   }
 
-  out.push('', '### 4.2. 16 Sơ đồ nhúng trong `T04`–`T07`', '', '| # | SRS | Tiêu đề | PlantUML (`T04`–`T07`) |', '| :-: | :--- | :--- | :--- |');
-  for (const u of model.umlEntries16) {
+  out.push('', `### 4.2. ${umlInlineCount} Sơ đồ nhúng trong \`T04\`–\`T07\``, '', '| # | SRS | Tiêu đề | PlantUML (`T04`–`T07`) |', '| :-: | :--- | :--- | :--- |');
+  for (const u of model.umlEntries) {
     const srsCell = u.fig && u.figLine ? mdRef(SRS_REL, u.figLine, u.figLine, `#${u.fig}`) : '*(D02)*';
     out.push(`| ${u.num} | ${srsCell} | ${escCell(truncate(u.title, 56))} | ${mdRef(u.file, u.startLine, u.endLine, `${u.task}:${fmtRange(u.startLine, u.endLine)}`)} |`);
   }
@@ -1259,7 +1260,7 @@ function generateArtifacts(model) {
     const stats = [
       countInfo('INDEX.md', indexMd || 'x'.repeat(5000), 'Định tuyến trung tâm theo phân hệ & lệnh CLI'),
       countInfo('ids.md', idsMd, 'Sổ cái mã `ACT`, `A`, `FR`, `EX`, `UC`, `BR`, `NFR`, `D`, `ADR`, `GAP`, `TC`, `Q`'),
-      countInfo('code-map.md', codeMapMd, '13 bảng SQL, 06 Controller/route, Patterns, 30 UML, 31 thư mục UI'),
+      countInfo('code-map.md', codeMapMd, `13 bảng SQL, 06 Controller/route, Patterns, ${model.totals.pumlCount + model.totals.umlInlineCount} UML, 31 thư mục UI`),
       countInfo('toc-core.md', tocCore, 'Mục lục `H2`–`H3` cho `SDD`, `SRS`, `database.sql`, `T08`, `README`'),
       countInfo('toc-detail.md', tocDetail, 'Mục lục `H2`–`H3` cho `T00`–`T07`, `project/*`, `README` con'),
     ];
@@ -1296,7 +1297,7 @@ function generateArtifacts(model) {
     types: model.types,
     uml: {
       pumlFiles: model.pumlFiles,
-      inline16: model.umlEntries16,
+      inline: model.umlEntries,
     },
     designScreens: model.designScreens,
   };
@@ -1325,7 +1326,7 @@ function cmdBuild() {
     const bytes = Buffer.byteLength(content, 'utf8');
     console.log(`  ${name.padEnd(16)} ${String(splitLines(content).length).padStart(5)} L  ${fmtKb(bytes).padStart(8)}  ~${fmtTok(estTokens(bytes))} tok`);
   }
-  console.log(`Indexed: ${model.totals.docCount} docs, ${model.ids.length} IDs, ${model.tableMappings.length} SQL tables, ${model.routes.length} routes, ${model.types.length} UML types, ${model.umlEntries16.length + model.pumlFiles.length} UML diagrams, ${model.designScreens.length} UI dirs.`);
+  console.log(`Indexed: ${model.totals.docCount} docs, ${model.ids.length} IDs, ${model.tableMappings.length} SQL tables, ${model.routes.length} routes, ${model.types.length} UML types, ${model.umlEntries.length + model.pumlFiles.length} UML diagrams, ${model.designScreens.length} UI dirs.`);
 }
 
 function cmdStats() {
@@ -1403,7 +1404,7 @@ function cmdCheck() {
   for (const t of model.tableMappings) checkRange(`table ${t.name}`, t.file, t.startLine, t.endLine);
   for (const r of model.routes) checkRange(`route ${r.method} ${r.url}`, r.file, r.startLine, r.endLine);
   for (const ty of model.types) checkRange(`type ${ty.name}`, ty.file, ty.startLine, ty.endLine);
-  for (const u of model.umlEntries16) checkRange(`uml #${u.num}`, u.file, u.startLine, u.endLine);
+  for (const u of model.umlEntries) checkRange(`uml #${u.num}`, u.file, u.startLine, u.endLine);
 
   // 3. Check required IDs and counts
   const idSet = new Set(model.ids.map((x) => x.id));
@@ -1432,7 +1433,7 @@ function cmdCheck() {
   if (ucCount !== 8) errors.push(`Expected 8 Use Cases, got ${ucCount}`);
   if (model.tableMappings.length !== 13) errors.push(`Expected 13 SQL tables, got ${model.tableMappings.length}`);
   if (model.designScreens.length !== 31) errors.push(`Expected 31 UI design directories, got ${model.designScreens.length}`);
-  if (model.umlEntries16.length !== 16) errors.push(`Expected 16 inline UML blocks in T04-T07, got ${model.umlEntries16.length}`);
+  if (model.umlEntries.length !== 15) errors.push(`Expected 15 inline UML blocks in T04-T07, got ${model.umlEntries.length}`);
 
   // 4. Compare generated content vs disk (normalize CRLF -> LF)
   for (const [name, expected] of Object.entries(artifacts)) {
@@ -1461,7 +1462,7 @@ function cmdCheck() {
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  console.log(`CHECK OK: ${model.totals.docCount} docs, ${model.pumlFiles.length} standalone .puml, ${model.umlEntries16.length} inline UML, ${model.tableMappings.length} tables, ${model.routes.length} routes, ${model.ids.length} IDs, ${model.designScreens.length} UI dirs.`);
+  console.log(`CHECK OK: ${model.totals.docCount} docs, ${model.pumlFiles.length} standalone .puml, ${model.umlEntries.length} inline UML, ${model.tableMappings.length} tables, ${model.routes.length} routes, ${model.ids.length} IDs, ${model.designScreens.length} UI dirs.`);
 }
 
 function cmdLookup(args) {
@@ -1573,8 +1574,8 @@ function cmdLookup(args) {
     }
   }
 
-  // UML Diagrams (inline 16 + standalone .puml)
-  for (const u of idx.uml.inline16) {
+  // UML diagrams (inline and standalone .puml)
+  for (const u of idx.uml.inline) {
     const key = `${u.fig || ''} ${u.anchor || ''} t0${u.num}`.trim();
     const sc = Math.max(
       scoreMatch(u.fig || '', `${u.title} ${u.type}`, 6, 150),
