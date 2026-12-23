@@ -31,8 +31,6 @@
 --       staff1    -> staff1-dev-only    (STAFF)
 --       staff2    -> staff2-dev-only    (STAFF)
 --       owner     -> owner-dev-only     (MANAGER, STAFF)
---       customer1 -> customer1-dev-only (CUSTOMER)
---       customer2 -> customer2-dev-only (CUSTOMER)
 --   - TUYỆT ĐỐI KHÔNG dùng bộ hash này cho môi trường sản xuất/thật; hãy thay
 --     bằng BCrypt hash của mật khẩu riêng hoặc đặt biến môi trường
 --     BONSAICARE_SEED_*_PASSWORD khi khởi chạy ứng dụng.
@@ -74,14 +72,6 @@ INSERT INTO tmp_bonsaicare_seed_users (user_account_id, username)
 SELECT '10000000-0000-4000-8000-000000000004', 'owner' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM user_account WHERE user_account_id = '10000000-0000-4000-8000-000000000004' OR username = 'owner' OR LOWER(email) = 'owner@bonsaicare.local');
 
-INSERT INTO tmp_bonsaicare_seed_users (user_account_id, username)
-SELECT '10000000-0000-4000-8000-000000000005', 'customer1' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM user_account WHERE user_account_id = '10000000-0000-4000-8000-000000000005' OR username = 'customer1' OR LOWER(email) = 'customer1@bonsaicare.local');
-
-INSERT INTO tmp_bonsaicare_seed_users (user_account_id, username)
-SELECT '10000000-0000-4000-8000-000000000006', 'customer2' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM user_account WHERE user_account_id = '10000000-0000-4000-8000-000000000006' OR username = 'customer2' OR LOWER(email) = 'customer2@bonsaicare.local');
-
 INSERT INTO user_account (user_account_id, username, "value", firstname, lastname, email, enabled)
 SELECT t.user_account_id, 'manager', '$2a$10$d2sWfYoN.LsDepAUSe3/FOqA9HE/VB71JV/y.Q.4POLxaewg57M5C', 'Minh', 'Quản lý', 'manager@bonsaicare.local', TRUE
 FROM tmp_bonsaicare_seed_users t
@@ -101,16 +91,6 @@ INSERT INTO user_account (user_account_id, username, "value", firstname, lastnam
 SELECT t.user_account_id, 'owner', '$2a$10$SOwsP5.Ie13nB33r1qhczuhBtWDwIXxvscHITgerFjsJ8UX7Fk4Qq', 'Tuấn', 'Chủ cửa hàng', 'owner@bonsaicare.local', TRUE
 FROM tmp_bonsaicare_seed_users t
 WHERE t.username = 'owner';
-
-INSERT INTO user_account (user_account_id, username, "value", firstname, lastname, email, enabled)
-SELECT t.user_account_id, 'customer1', '$2a$10$XzpM2AL9bdFZQtgCeQ7bNuWjVHXRybBXYVO7a/Fb6k5902YHHSuMS', 'An', 'Khách hàng 1', 'customer1@bonsaicare.local', TRUE
-FROM tmp_bonsaicare_seed_users t
-WHERE t.username = 'customer1';
-
-INSERT INTO user_account (user_account_id, username, "value", firstname, lastname, email, enabled)
-SELECT t.user_account_id, 'customer2', '$2a$10$ERNYlGZeDgg5rVifj0xlye7sMOdofX850k2SCtzTesz/nP6rzq3Pe', 'Bình', 'Khách hàng 2', 'customer2@bonsaicare.local', TRUE
-FROM tmp_bonsaicare_seed_users t
-WHERE t.username = 'customer2';
 
 -- Phân quyền (chỉ gán cho các tài khoản vừa được tạo mới trong lần chạy này)
 INSERT INTO user_account_roles (user_account_user_account_id, name)
@@ -132,14 +112,6 @@ WHERE t.username = 'owner';
 INSERT INTO user_account_roles (user_account_user_account_id, name)
 SELECT t.user_account_id, 'STAFF' FROM tmp_bonsaicare_seed_users t
 WHERE t.username = 'owner';
-
-INSERT INTO user_account_roles (user_account_user_account_id, name)
-SELECT t.user_account_id, 'CUSTOMER' FROM tmp_bonsaicare_seed_users t
-WHERE t.username = 'customer1';
-
-INSERT INTO user_account_roles (user_account_user_account_id, name)
-SELECT t.user_account_id, 'CUSTOMER' FROM tmp_bonsaicare_seed_users t
-WHERE t.username = 'customer2';
 
 DROP /*!80000 TEMPORARY */ TABLE IF EXISTS tmp_bonsaicare_seed_users;
 
