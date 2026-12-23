@@ -277,8 +277,8 @@ Hệ thống chạy dưới dạng **một tệp JAR thực thi duy nhất** tr�
 | `account_id` | `UUID` / `UserAccountIdentifier` | NO | **PK** | Định danh duy nhất tài khoản Salespoint. |
 | `username` | `VARCHAR(30)` | NO | **UK** | `trim().toLowerCase()`, 4–30 ký tự `[a-z0-9_-]`, duy nhất toàn hệ thống (không phân biệt hoa thường). |
 | `password` | `VARCHAR(100)` (`EncryptedPassword`) | NO | — | Băm một chiều **BCrypt**; tuyệt đối không lưu văn bản thuần (`NFR-02`). |
-| `firstname` | `VARCHAR(100)` | NO | — | Tách từ `fullName` (nếu 1 từ thì lưu toàn bộ vào `firstname`). |
-| `lastname` | `VARCHAR(100)` | YES | — | Tách từ `fullName` (nếu 1 từ thì lưu `""`). |
+| `firstname` | `VARCHAR(100)` | NO | — | Tên gọi của tài khoản nội bộ do `DataInitializer` khởi tạo. |
+| `lastname` | `VARCHAR(100)` | YES | — | Họ của tài khoản nội bộ (cho phép để trống). |
 | `email` | `VARCHAR(150)` | NO | **UK** | Email của tài khoản nội bộ, duy nhất trong hệ thống. |
 | `enabled` | `BOOLEAN` | NO | — | Chỉ tài khoản được kích hoạt mới có thể đăng nhập. |
 
@@ -452,12 +452,12 @@ Hệ thống **không sử dụng Redis hay NoSQL**. Ở quy mô một cửa hà
 | Key trong `HttpSession` / Cookie | Kiểu dữ liệu | Quản lý bởi | Vòng đời & Cơ chế dọn dẹp | Ghi chú bảo mật |
 | :--- | :--- | :--- | :--- | :--- |
 | Cookie **`JSESSIONID`** | `String` (opaque ID) | Servlet Container (Tomcat) | Tạo/tái sinh khi đăng nhập (`changeSessionId()`); `server.servlet.session.timeout: 30m`; xóa khi `POST /logout`. | `HttpOnly`, `SameSite=Lax`, bật `Secure` khi chạy sau HTTPS (`NFR-02`). |
-| **`SPRING_SECURITY_CONTEXT`** | `SecurityContext` | Spring Security | Tạo sau xác thực `POST /login`; xóa khi `POST /logout` hoặc hết phiên `30m`. | Chứa `UserDetails` và authorities `ROLE_MANAGER` / `ROLE_STAFF` / `ROLE_CUSTOMER`. |
+| **`SPRING_SECURITY_CONTEXT`** | `SecurityContext` | Spring Security | Tạo sau xác thực `POST /login`; xóa khi `POST /logout` hoặc hết phiên `30m`. | Chứa `UserDetails` và authorities `ROLE_MANAGER` / `ROLE_STAFF`. |
 | **`cart`** | `org.salespointframework.order.Cart` | `@SessionAttributes` (`CartController`) | Khởi tạo rỗng khi vào `/cart`; xóa sạch (`cart.clear()`) khi checkout `COMPLETED`; hủy cùng phiên khi logout/timeout. | **Không giữ chỗ tồn kho (`A-10`)**; không tin giá lưu cũ khi checkout (`PriceChangedException`). |
 | **`appliedVoucherCode`** | `String` (nullable) | `@SessionAttributes` (`CartController`) | Gán khi áp mã hợp lệ; tự gỡ khi giỏ rỗng, bấm **Gỡ mã**, checkout `COMPLETED`, hoặc hủy phiên. | Tối đa `01` mã; luôn được kiểm tra lại mỗi lần đổi giỏ và khi checkout (`EX05-BR06`). |
 | **`qrTransferReference`** | `String` (`GUID` 36 ký tự) | `@SessionAttributes` (`CartController`) | Sinh tự động khi dựng preview giỏ hàng; đối chiếu khớp trong `BankTransferQrPaymentStrategy`; **xoay vòng `GUID` mới** ngay sau checkout `COMPLETED`. | Ngăn dùng lại mã tham chiếu QR của giao dịch trước. |
 
-> **Chú ý bảo mật:** Không bao giờ lưu `password`, `confirmPassword`, `cardNumber` hay `cardCvv` vào `HttpSession`.
+> **Chú ý bảo mật:** Không bao giờ lưu `password`, `cardNumber` hay `cardCvv` vào `HttpSession`.
 
 ---
 
@@ -583,7 +583,7 @@ Ngoài 04 mẫu GoF cốt lõi do nhóm trực tiếp thiết kế, sản phẩm
 | Mẫu thiết kế | Thành phần áp dụng trong BonsaiCare | Vì sao sử dụng | Lợi ích cụ thể |
 | :--- | :--- | :--- | :--- |
 | **Repository Pattern** *(Data Access / DDD)* | 04 custom repositories (`BonsaiCatalog extends Catalog<BonsaiProduct>`, `StockReceiptRepository`, `VoucherRepository`, `OrderThresholdPolicyRepository`) + Salespoint (`UniqueInventory<UniqueInventoryItem>`, `OrderManagement<BonsaiOrder>`, `UserAccountManagement`) | Tách tầng dịch vụ nghiệp vụ khỏi truy vấn SQL/JPA và chi tiết CSDL vật lý (`H2 File` ↔ `MySQL 8+`), đồng thời tuân thủ khuyến nghị tái sử dụng Salespoint (`ADR-01`). | Loại bỏ mã CRUD lặp lại; dễ thay thế CSDL theo Spring profile mà không đổi Service; dễ mock khi viết unit test tầng `service/` (`NFR-07`). |
-| **DTO, Value Object & Immutable Snapshot Pattern** *(Enterprise / DDD)* | Form/View DTO (`ProductCreateRequest`/`ProductUpdateRequest`, `VoucherRequest`, `ThresholdPolicyRequest`, `CartView`, `OrderSummaryView`, `OrderDetailView`); Value Objects (`PricingContext`, `PriceBreakdown`, `AppliedDiscount`, `PaymentRequest`, `PaymentExecutionResult`, `QrPaymentPreview`, `BonsaiPaymentMethod`); Snapshot (`OrderItemSnapshot` `@Embeddable` và các cột `*Snapshot` trên `BonsaiOrder`/`StockReceipt`) | Tránh lộ thực thể Hibernate khi tắt `spring.jpa.open-in-view: false` (`D13`); tách dữ liệu form nhập liệu khỏi entity để chặn nhận trường nhạy cảm (`role`/`enabled`); ngăn thay đổi giá/tên SP hoặc voucher làm sai lệch đơn cũ (`BR-08`). | Triệt tiêu `LazyInitializationException`; chống *mass-assignment* bảo vệ gán cứng vai trò `CUSTOMER` khi đăng ký (`D16`); đảm bảo toàn vẹn lịch sử giao dịch, voucher và bản chụp thanh toán an toàn PCI (`EX05-BR07`, `PAY-BR03`/`06`). |
+| **DTO, Value Object & Immutable Snapshot Pattern** *(Enterprise / DDD)* | Form/View DTO (`ProductCreateRequest`/`ProductUpdateRequest`, `VoucherRequest`, `ThresholdPolicyRequest`, `CartView`, `OrderSummaryView`, `OrderDetailView`); Value Objects (`PricingContext`, `PriceBreakdown`, `AppliedDiscount`, `PaymentRequest`, `PaymentExecutionResult`, `QrPaymentPreview`, `BonsaiPaymentMethod`); Snapshot (`OrderItemSnapshot` `@Embeddable` và các cột `*Snapshot` trên `BonsaiOrder`/`StockReceipt`) | Tránh lộ thực thể Hibernate khi tắt `spring.jpa.open-in-view: false` (`D13`); tách dữ liệu form nhập liệu khỏi entity để chặn nhận trường nhạy cảm (`role`/`enabled`); ngăn thay đổi giá/tên SP hoặc voucher làm sai lệch đơn cũ (`BR-08`). | Triệt tiêu `LazyInitializationException`; chống *mass-assignment* bảo vệ các trường nhạy cảm và bất biến (`role`, `enabled`, `productCode`, đơn giá niêm yết); đảm bảo toàn vẹn lịch sử giao dịch, voucher và bản chụp thanh toán an toàn PCI (`EX05-BR07`, `PAY-BR03`/`06`). |
 | **Domain Event / Observer Pattern** *(tái sử dụng từ Salespoint 11.0.0)* | `OrderManagement.completeOrder` / `cancelOrder` phát `OrderEvents.OrderCompleted` và `OrderEvents.OrderCanceled` → `InventoryListeners.InventoryOrderEventListener` kích hoạt `InventoryManagement` *(package-private)* | `InventoryManagement` trong Salespoint 11.0.0 là lớp package-private nên tầng ứng dụng không gọi trực tiếp; giao tiếp qua sự kiện giúp tôn trọng đóng gói của framework (`FR-11`, `BR-07`). | Giảm ghép nối trực tiếp giữa mô-đun `Orders` và `Inventory`; tự động trừ tồn khi `COMPLETED` và phát cặp `OrderCompleted` (`-qty`) → `OrderCanceled` (`+qty`) giữ tồn ròng `= 0` khi `cancelOrder` trong cùng transaction (`D9`). |
 | **Layered MVC / Front Controller, `@ControllerAdvice`, Composite View & Post-Redirect-Get (PRG)** | `DispatcherServlet`, 06 Thin Controllers (`Auth`, `Product`, `Inventory`, `Cart`, `Voucher`, `Order`), `GlobalExceptionHandler` (`@ControllerAdvice`), Thymeleaf Layout Dialect (`layout:decorate="~{fragments/layout}"`), và chuyển hướng `302 Redirect` sau các thao tác `POST` | Phân tách rõ trách nhiệm biên HTTP, điều phối nghiệp vụ và hiển thị HTML SSR (`NFR-05`); cần thông báo lỗi tiếng Việt đồng nhất (`NFR-01`); tránh nhân bản khung header/footer/navbar và chặn người dùng nhấn F5 gửi trùng giao dịch (`D11`). | Giữ Controller mỏng, dễ bảo trì và phân quyền theo lớp; che toàn bộ stack trace trước người dùng; tái sử dụng bố cục Bootstrap 5 thống nhất; triệt tiêu lỗi đặt trùng đơn hàng, hoặc nhập trùng kho khi reload trang. |
 
@@ -688,7 +688,7 @@ Ngoài 04 mẫu GoF cốt lõi do nhóm trực tiếp thiết kế, sản phẩm
 | Method & URL | Quyền (`BR-09`) | CSRF | Params / Form DTO | Status Code | View / Redirect & Model Attributes |
 | :--- | :---: | :---: | :--- | :---: | :--- |
 | `GET /` | `permitAll` | — | — | `200` | `index.html` (hiển thị lối tắt theo vai trò; trang chủ chính của `MANAGER + STAFF`) |
-| `GET /login` | `permitAll` *(đã login → `302`)* | — | `?error`, `?logout`, `?registered`, `?disabled`, `?expired` | `200` / `302` | `auth/login.html` (banner theo param) |
+| `GET /login` | `permitAll` *(đã login → `302`)* | — | `?error`, `?logout`, `?disabled`, `?expired` | `200` / `302` | `auth/login.html` (banner theo param) |
 | `POST /login` | `permitAll` | **Có** | `username`, `password` | `302` / `403` | Thành công → `/products` (`MANAGER`), `/catalog` (`STAFF`), `/` (`MANAGER + STAFF`) hoặc `SavedRequest`; sai → `/login?error`; khóa → `/login?disabled` |
 | `POST /logout` | Đã đăng nhập | **Có** | — | `302` / `403` / `405` | Hủy session + giỏ → `/login?logout` (`GET /logout` → `405`) |
 | `/h2-console/**` | Dev only (`!mysql`) | Bỏ qua (dev) | — | `200` / `404` | Ở profile `mysql`: `302 /login` (chưa đăng nhập) hoặc `404` (đã đăng nhập) |
@@ -791,10 +791,10 @@ Mã nhóm bên dưới giữ số tham chiếu trong bản thiết kế hiện c
 | :---: | :--- | :--- |
 | **Layout Slot** | `layout:decorate="~{fragments/layout}"` · `layout:title-pattern="$CONTENT_TITLE - BonsaiCare"` · `layout:fragment="content"` | Khung dùng chung chứa `<header>`, `<main>`, `<footer>`, Bootstrap 5 CSS/JS; từng trang chỉ cung cấp tiêu đề và nội dung chính. |
 | **Navbar Role Slot** | `sec:authorize="isAnonymous()"`, `sec:authorize="hasRole('MANAGER')"`, `sec:authorize="hasRole('STAFF')"` | Ẩn/hiện liên kết điều hướng theo vai trò (chỉ phục vụ UX `NFR-01`, không thay thế kiểm soát server `NFR-03`). |
-| **Banner / Flash Slot** | `${param.error}`, `${param.logout}`, `${param.registered}`, `${param.disabled}`, `${param.expired}`, `${flashSuccess}`, `${flashError}` | Hiển thị thông báo trạng thái nhất quán bằng tiếng Việt mà không cần lặp mã markup. |
+| **Banner / Flash Slot** | `${param.error}`, `${param.logout}`, `${param.disabled}`, `${param.expired}`, `${flashSuccess}`, `${flashError}` | Hiển thị thông báo trạng thái nhất quán bằng tiếng Việt mà không cần lặp mã markup. |
 | **Biểu mẫu tại quầy** | `th:switch` theo `methodType` trong `cart/index.html` | Hiển thị trường tiền mặt, thẻ hoặc QR theo lựa chọn. Xóa nội dung số thẻ và CVV khi trả lại biểu mẫu. |
 | **Error View Slot** | `templates/error/403.html`, `404.html`, `500.html` | Tự động được Spring Boot `BasicErrorController` / `GlobalExceptionHandler` nạp theo mã lỗi HTTP, che toàn bộ stack trace. |
-| **CSRF & Validation Hook** | `th:action="@{...}"`, `th:object="${form}"`, `th:field="*{...}"`, `th:errors="*{...}"` | Tự chèn `_csrf` hidden input; khi `HTTP 400` giữ lại các trường hợp lệ và **chủ động xóa trắng trường nhạy cảm** (`password`, `confirmPassword`, `cardNumber`, `cardCvv`). |
+| **CSRF & Validation Hook** | `th:action="@{...}"`, `th:object="${form}"`, `th:field="*{...}"`, `th:errors="*{...}"` | Tự chèn `_csrf` hidden input; khi `HTTP 400` giữ lại các trường hợp lệ và **chủ động xóa trắng trường nhạy cảm** (`password`, `cardNumber`, `cardCvv`). |
 
 ---
 
@@ -818,7 +818,7 @@ Mã nhóm bên dưới giữ số tham chiếu trong bản thiết kế hiện c
 - **Tắt `spring.jpa.open-in-view: false` (`D13`):** Toàn bộ dữ liệu được ánh xạ sang DTO (`OrderSummaryView`, `OrderDetailView`, `CartView`, `CatalogSearchResult`) ngay trong `@Transactional(readOnly = true)` ở tầng Service, tránh mở kết nối DB kéo dài trong lúc render Thymeleaf và tránh lỗi `LazyInitializationException`.
 - **Phân trang & Chỉ mục:** `GET /orders` mặc định `20` đơn/trang (`Pageable`) kèm bộ 11 chỉ mục tại [Mục 3.2](#32-data-dictionary) tránh nạp toàn bộ lịch sử giao dịch vào RAM.
 - **Chống bán vượt & chống Deadlock (`BR-06`, `D12`):** Khóa `LockModeType.PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) trên `UniqueInventoryItem` trong **cả `SalesService.checkout`** (luôn sắp xếp `CartItem` theo **`productId` tăng dần** để phá điều kiện chờ vòng tròn) **lẫn `InventoryService.restock`**.
-- **Định hướng quy mô (`A-01`):** Phiên bản hiện tại phục vụ một cửa hàng nên **chủ đích không triển khai** Redis Distributed Cache, Message Queue hay Rate Limiting ứng dụng. Nếu mở rộng đa chi nhánh/lưu lượng cao sau này, điểm cắm mở rộng là: (1) thêm Spring Session + Redis cho `HttpSession`, (2) bật Rate Limiting tại Reverse Proxy (Nginx/Caddy) cho `/login`, `/register`, `/sales/checkout`.
+- **Định hướng quy mô (`A-01`):** Phiên bản hiện tại phục vụ một cửa hàng nên **chủ đích không triển khai** Redis Distributed Cache, Message Queue hay Rate Limiting ứng dụng. Nếu mở rộng đa chi nhánh/lưu lượng cao sau này, điểm cắm mở rộng là: (1) thêm Spring Session + Redis cho `HttpSession`, (2) bật Rate Limiting tại Reverse Proxy (Nginx/Caddy) cho `/login`, `/sales/checkout`.
 
 ### 6.3. Xử lý Lỗi & Ghi Log (Error Handling & Logging)
 
@@ -843,7 +843,7 @@ Tất cả ngoại lệ nghiệp vụ kế thừa `BusinessRuleException` (mang 
 - **Định dạng chuẩn:** `[dd/MM/yyyy HH:mm:ss.SSS +07:00] [LEVEL] [trace/request] [logger] - message` (đồng bộ múi giờ `Asia/Ho_Chi_Minh`).
 - **Phân mức log:**
   - `INFO`: Sự kiện khởi động (`DataInitializer`), nhập kho (`receiptNumber`, `productCode`, `quantity`, `performedBy`), chốt đơn `COMPLETED`/`CANCELED` (`orderCode`, `paymentMethodType`, `paymentStatus`, `payableTotal`).
-  - `WARN`: Truy cập vượt quyền `403`, dữ liệu thanh toán không hợp lệ, đổi giá `PriceChangedException`, thiếu tồn kho đồng thời, trùng `username`/`email`.
+  - `WARN`: Truy cập vượt quyền `403`, dữ liệu thanh toán không hợp lệ, đổi giá `PriceChangedException`, thiếu tồn kho đồng thời, trùng `username`/`email` khi khởi tạo dữ liệu mẫu.
   - `ERROR`: Lỗi hạ tầng CSDL hoặc ngoại lệ `500` (kèm stack trace chỉ ở log máy chủ, không trả ra HTML).
 - **Danh sách cấm ghi log (Redaction policy — `NFR-02`, `PAY-BR03`):** Tuyệt đối không ghi `password`, full `cardNumber`, `cardCvv`, `JSESSIONID` hay chuỗi `BONSAICARE_SEED_*_PASSWORD`.
 

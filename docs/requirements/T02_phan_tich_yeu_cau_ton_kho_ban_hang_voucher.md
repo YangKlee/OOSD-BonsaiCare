@@ -37,7 +37,7 @@ Cụm **Tồn kho – Bán hàng – Voucher** quản lý việc nhập hàng, t
   - Mọi endpoint thuộc `T02` (xem kho, nhập hàng, quản lý voucher, giỏ hàng, thanh toán) đều chịu kiểm soát phân quyền phía máy chủ (`BR-09`, `NFR-03`). Riêng phạm vi đơn hàng ở `FR-12` (`D18`): `MANAGER` (và `MANAGER + STAFF`) xem toàn bộ đơn hàng cửa hàng (chỉ đọc); **`STAFF` thuần chỉ xem đơn do chính mình tạo** và phải kiểm tra quyền trên từng đơn (`A-07`).
   - `T02` cung cấp dữ liệu đầu ra chuẩn (`BonsaiOrder`, `OrderItemSnapshot`, các `ChargeLine` âm, `appliedVoucherSnapshot`, bản chụp thanh toán, `OrderStatus`, `PaymentStatus`) để `FR-12` hiển thị nguyên vẹn lịch sử ngay cả khi sản phẩm ngừng kinh doanh hoặc voucher đã sửa/tắt sau này (`BR-08`, `EX05-BR07`, `PAY-BR06`).
 - **Ngoài phạm vi của `T02` (theo Mục 17 và `T00` Mục 3.4):**
-  - Không tích hợp cổng thanh toán trực tuyến thật, giao hàng, nhiều chi nhánh, quản lý nhà cung cấp/đơn mua hàng (PO), kế toán chuyên sâu, quản lý nhiều lô hạn dùng (`FEFO`), giới hạn số lượt dùng voucher theo khách hàng, hay chương trình tích điểm; **không** có luồng xác nhận đã thu hộ `COD` sau giao hàng hay tất toán khoản trả sau `PAY_LATER` sau khi chốt đơn.
+  - Không tích hợp cổng thanh toán trực tuyến thật, giao hàng, nhiều chi nhánh, quản lý nhà cung cấp/đơn mua hàng (PO), kế toán chuyên sâu, quản lý nhiều lô hạn dùng (`FEFO`), giới hạn số lượt dùng voucher theo khách hàng, hay chương trình tích điểm.
   - Không cài đặt chức năng hủy đơn sau hoàn tất (`EX-06`), cảnh báo sắp hết hàng tự động (`EX-03`), thống kê doanh thu (`EX-02`), hoặc audit tổng quát (`EX-08`) — lưu lịch sử phiếu nhập `StockReceipt` là một phần bắt buộc của `FR-06`, không phải `EX-08`.
 
 ### 1.3. Ánh xạ công nghệ & Lớp thiết kế cốt lõi (Salespoint 11.0.0)
@@ -140,7 +140,7 @@ Cấu hình **01 bản ghi duy nhất (singleton row)** lưu trong CSDL (quản 
 | 18 | **Tổng số tiền giảm** | `totalDiscountAmount` | `MonetaryAmount` / số nguyên `>= 0` (`VND`) | Nhóm | Tổng tuyệt đối của voucher + ưu đãi ngưỡng tự động (luôn `<= subtotalAmount`). |
 | 19 | **Tóm tắt các tầng giảm giá** | `appliedDiscountsSummary` | `String` hoặc danh sách mô tả | Nhóm | Ví dụ: `"Voucher BONSAI10: -50.000 VND; Ưu đãi đơn từ 500.000 VND: -20.000 VND"` — giúp tra cứu `FR-12` hiển thị minh bạch (`EX05-BR07`). |
 | 20 | **Tổng thanh toán cuối cùng** | `payableTotal` | `MonetaryAmount` / số nguyên `>= 0` (`VND`) | Nhóm / Salespoint | `payableTotal = max(0, subtotalAmount − totalDiscountAmount)` (`EX05-BR05`), khớp với `Order.getTotal()`. |
-| 21 | **Lý do hủy / thất bại** | `cancelReason` | `String` (nullable) | Nhóm | Lưu nguyên nhân từ chiến lược thanh toán khi đơn được ghi nhận ở trạng thái **`CANCELED`** (`simulateSuccess == false`, `D9`, `D15`). |
+| 21 | **Lý do hủy / thất bại** | `cancelReason` | `String` (nullable) | Nhóm | Lưu nguyên nhân từ chiến lược thanh toán khi đơn được ghi nhận ở trạng thái **`CANCELED`** (`simulateSuccess == false`, `D9`, `D18`). |
 
 ### 2.4. Thực thể `OrderItemSnapshot` — Bản chụp chi tiết dòng đơn hàng (`BR-08`)
 

@@ -299,5 +299,5 @@ try {
 | STT | Tiêu chí chấp nhận trong Kế hoạch `T08` (`ke_hoach_giai_doan_dau.md`) | Vị trí đáp ứng trong tài liệu | Trạng thái |
 | :---: | :--- | :--- | :---: |
 | 1 | Không còn mâu thuẫn về tên lớp, tác nhân, trạng thái đơn hàng hay quy tắc nghiệp vụ giữa các tài liệu đặc tả (`T00`–`T03`) và các sơ đồ UML (`T04`–`T07`) | Mục 2.1, Mục 2.2 và Mục 3 *(đã chốt chuẩn hóa `BR-01..10`, `SOIL`, `EX-05`, `MANAGER`, `STAFF` theo `D18`, Salespoint 11.0.0 APIs)* | Đạt |
-| 2 | 100% sơ đồ bắt buộc ở Mục 8 đều có đủ (`16` sơ đồ PlantUML thuộc `T04`–`T07`), viết 100% tiếng Anh, 0 `note`, 0 lỗi cú pháp (`-checkonly` & `-tsvg`), sẵn sàng xuất PDF (`D02`) | Mục 4 *(kèm lệnh tái kiểm tra và xuất PNG, SVG)* | Đạt |
+| 2 | 100% sơ đồ bắt buộc ở Mục 8 đều có đủ (`15` sơ đồ PlantUML thuộc `T04`–`T07`), viết 100% tiếng Anh, 0 `note`, 0 lỗi cú pháp (`-checkonly` & `-tsvg`), sẵn sàng xuất PDF (`D02`) | Mục 4 *(kèm lệnh tái kiểm tra và xuất PNG, SVG)* | Đạt |
 | 3 | Cả 03 thành viên (Dương, Hùng, Vương) có đủ tài liệu hiểu rõ luồng nghiệp vụ chính, thiết kế tổng thể, 15 câu hỏi bảo vệ và biểu mẫu xác nhận chốt hồ sơ trước khi bắt đầu cài đặt | Mục 1.2, Mục 5 & Mục 6.3 *(mục ký duyệt thực tế để trống trung thực cho nhóm tự xác nhận)* | Đạt *(chờ ký duyệt thủ công của nhóm)* |
