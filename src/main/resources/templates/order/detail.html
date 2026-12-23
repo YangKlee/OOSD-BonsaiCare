@@ -70,7 +70,15 @@
 				</div>
 				<div class="bonsai-order-kv-row">
 					<dt>Người lập</dt>
-					<dd th:text="${detail.creatorDisplay()}">customer1 · Khách hàng</dd>
+					<dd th:text="${detail.creatorDisplay()}">staff1 · Nhân viên</dd>
+				</div>
+				<div class="bonsai-order-kv-row" th:if="${detail.customerName != null}">
+					<dt>Người mua</dt>
+					<dd class="text-break" th:text="${detail.customerName}"></dd>
+				</div>
+				<div class="bonsai-order-kv-row" th:if="${detail.customerPhone != null}">
+					<dt>Số điện thoại</dt>
+					<dd th:text="${detail.customerPhone}"></dd>
 				</div>
 			</dl>
 		</div>
@@ -127,11 +135,11 @@
 				<dl class="bonsai-order-kv-list bonsai-order-payment-list mb-0">
 					<div class="bonsai-order-kv-row">
 						<dt>Phương thức</dt>
-						<dd th:text="${detail.paymentMethodLabel}">Thanh toán khi nhận hàng</dd>
+						<dd th:text="${detail.paymentMethodLabel}">Tiền mặt tại quầy</dd>
 					</div>
 					<div class="bonsai-order-kv-row">
 						<dt>Trạng thái thanh toán</dt>
-						<dd th:text="${detail.paymentStatusLabel}">Chờ thu hộ</dd>
+						<dd th:text="${detail.paymentStatusLabel}">Đã thanh toán</dd>
 					</div>
 					<div class="bonsai-order-kv-row" th:if="${detail.paymentReference != null and !#strings.isEmpty(detail.paymentReference)}">
 						<dt>Mã tham chiếu</dt>
