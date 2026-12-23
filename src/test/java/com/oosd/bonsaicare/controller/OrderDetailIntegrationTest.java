@@ -163,9 +163,9 @@ class OrderDetailIntegrationTest {
 						containsString("0901234567"),
 						containsString("Tiền mặt tại quầy"),
 						containsString("Tiền khách đưa"),
-						containsString("550.000 đ"),
+						containsString(">550.000 đ<"),
 						containsString("Tiền thối lại"),
-						containsString("50.000 đ"),
+						containsString(">50.000 đ<"),
 						not(containsString("Quay lại giỏ hàng")))));
 
 		mockMvc.perform(get("/orders/{orderId}", staff2CardOrder.getId()))
