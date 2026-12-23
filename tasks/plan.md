@@ -56,28 +56,28 @@ PricingCoreUnitTest (JUnit 5 + AssertJ, kiểm thử độc lập từng lớp)
 ## Task List
 
 ### Phase 1: Foundation — Immutable Value Objects
-- [ ] Task 1: Cài đặt `PricingContext` record với kiểm tra đầu vào bất biến
-- [ ] Task 2: Cài đặt `AppliedDiscount` record và bộ hằng số `sourceType`
-- [ ] Task 3: Cài đặt `PriceBreakdown` record và phương thức `withDiscount(AppliedDiscount)`
+- [x] Task 1: Cài đặt `PricingContext` record với kiểm tra đầu vào bất biến
+- [x] Task 2: Cài đặt `AppliedDiscount` record và bộ hằng số `sourceType`
+- [x] Task 3: Cài đặt `PriceBreakdown` record và phương thức `withDiscount(AppliedDiscount)`
 
 ### Checkpoint: Foundation
-- [ ] `.\mvnw.cmd test-compile` biên dịch sạch trên JDK 25
-- [ ] Kiểm tra không có `float`/`double` trong các Value Objects
+- [x] `.\mvnw.cmd test-compile` biên dịch sạch trên JDK 25
+- [x] Kiểm tra không có `float`/`double` trong các Value Objects
 
 ### Phase 2: Core Contract — Component & Concrete Component
-- [ ] Task 4: Cài đặt interface `PriceCalculator` và lớp `BaseOrderPriceCalculator`
+- [x] Task 4: Cài đặt interface `PriceCalculator` và lớp `BaseOrderPriceCalculator`
 
 ### Checkpoint: Core Contract
-- [ ] `.\mvnw.cmd test-compile` biên dịch sạch trên JDK 25
-- [ ] Chữ ký phương thức khớp `SDD §4.2.1`, `T05 (t05_03)` và sẵn sàng cho `TASK-47`
+- [x] `.\mvnw.cmd test-compile` biên dịch sạch trên JDK 25
+- [x] Chữ ký phương thức khớp `SDD §4.2.1`, `T05 (t05_03)` và sẵn sàng cho `TASK-47`
 
 ### Phase 3: Verification — Pure Unit Tests
-- [ ] Task 5: Viết bộ unit test thuần cho `PricingContext`, `AppliedDiscount`, `PriceBreakdown` và `BaseOrderPriceCalculator`
+- [x] Task 5: Viết bộ unit test thuần cho `PricingContext`, `AppliedDiscount`, `PriceBreakdown` và `BaseOrderPriceCalculator`
 
 ### Checkpoint: Complete (TASK-46 DoD)
-- [ ] Toàn bộ unit test mới pass (`.\mvnw.cmd test -Dtest=PricingCoreUnitTest`)
-- [ ] Toàn bộ test suite hiện hữu không hồi quy (`.\mvnw.cmd test`)
-- [ ] Không tồn tại `float`/`double` trong `com.oosd.bonsaicare.service.pricing`
+- [x] Toàn bộ unit test mới pass (`.\mvnw.cmd test -Dtest=PricingCoreUnitTest`)
+- [x] Toàn bộ test suite hiện hữu không hồi quy (`.\mvnw.cmd test`)
+- [x] Không tồn tại `float`/`double` trong `com.oosd.bonsaicare.service.pricing`
 - [ ] Review kế hoạch & mã nguồn trước khi chuyển sang `TASK-47`
 
 ## Risks and Mitigations
