@@ -42,7 +42,6 @@ import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.util.Streamable;
 
 import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
@@ -699,8 +698,9 @@ class ProductServiceCrudTest {
 					"Dụng cụ");
 			inactiveGeneral.discontinue();
 
-			when(catalog.findAll()).thenReturn(Streamable.of(activeBonsai, inactiveGeneral));
-			when(inventory.findAll()).thenReturn(Streamable.of(
+			when(catalog.findByBusinessStatus(null)).thenReturn(List.of(inactiveGeneral, activeBonsai));
+			when(catalog.findByBusinessStatus(ProductStatus.INACTIVE)).thenReturn(List.of(inactiveGeneral));
+			when(catalog.findInventoryItems(any())).thenReturn(List.of(
 					new UniqueInventoryItem(activeBonsai, Quantity.of(5)),
 					new UniqueInventoryItem(inactiveGeneral, Quantity.of(0))));
 

@@ -537,6 +537,165 @@ body {
 	font-size: 0.85rem;
 }
 
+/* Danh mục tại quầy và quản lý sản phẩm */
+.catalog-filters {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	align-items: end;
+}
+
+.catalog-filters .form-label {
+	font-size: 0.875rem;
+	font-weight: 500;
+	margin-bottom: 0.4rem;
+}
+
+.catalog-filters :is(.form-select, .form-control, .btn) {
+	font-size: 0.9rem;
+	min-height: 2.5rem;
+}
+
+@media (min-width: 1100px) {
+	.catalog-filters {
+		grid-template-columns: 1.45fr 1fr 1fr 1.35fr auto;
+	}
+}
+
+@media (max-width: 575.98px) {
+	.catalog-filters {
+		grid-template-columns: 1fr;
+	}
+}
+
+.catalog-table {
+	--bs-table-color: var(--bonsai-text);
+	font-size: 0.9rem;
+}
+
+.catalog-table > thead > tr > th {
+	padding-block: 0.75rem;
+	background: #f5f8f5;
+	color: var(--bonsai-text);
+	white-space: nowrap;
+}
+
+.catalog-table td {
+	padding-block: 0.8rem;
+	height: 5.5rem;
+}
+
+.catalog-table td:first-child {
+	width: 28%;
+	min-width: 11rem;
+}
+
+.catalog-table td:nth-child(2) {
+	width: 21%;
+}
+
+.catalog-table td:nth-child(3) {
+	width: 15%;
+}
+
+.catalog-table tbody tr:hover > td {
+	background: var(--bonsai-surface-hover);
+}
+
+.catalog-name {
+	color: var(--bonsai-ink);
+	text-decoration: none;
+}
+
+.catalog-name:hover {
+	text-decoration: underline;
+	color: var(--bonsai-primary);
+}
+
+.catalog-add {
+	padding: 0.45rem 0.9rem;
+}
+
+.catalog-add::before {
+	content: "+";
+	margin-right: 0.5rem;
+}
+
+.catalog-toggle {
+	width: 100%;
+	white-space: nowrap;
+}
+
+.catalog-table .catalog-toggle {
+	padding: 0.25rem 0.5rem;
+	font-size: 0.875rem;
+}
+
+@media (max-width: 991.98px) {
+	.catalog-table > thead > tr > th {
+		white-space: normal;
+	}
+
+	.catalog-table :is(th, td) {
+		padding-inline: 0.3rem;
+	}
+
+	.catalog-table td:first-child {
+		min-width: 9rem;
+	}
+
+	.catalog-table .bonsai-badge {
+		min-width: 0;
+		padding-inline: 0.45rem;
+		white-space: nowrap;
+	}
+
+	.catalog-table .btn {
+		padding-inline: 0.4rem;
+	}
+}
+
+.catalog-add:disabled,
+.catalog-toggle:disabled,
+.bonsai-summary-card button[type="submit"]:disabled {
+	background: var(--bonsai-disabled-bg);
+	color: var(--bonsai-muted);
+	border-color: transparent;
+	opacity: 1;
+}
+
+.catalog-attributes {
+	display: grid;
+	grid-template-columns: 36% 1fr;
+}
+
+.catalog-attributes > * {
+	padding-block: 0.85rem;
+	margin: 0;
+	border-bottom: 1px solid var(--bonsai-border);
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.catalog-attributes dt {
+	font-weight: 400;
+	color: var(--bonsai-muted);
+	padding-right: 0.75rem;
+}
+
+.catalog-quantity {
+	width: 9rem;
+}
+
+.catalog-quantity input {
+	appearance: textfield;
+	padding-inline: 0.25rem;
+}
+
+.catalog-quantity input::-webkit-inner-spin-button {
+	appearance: none;
+}
+
 /* Biểu mẫu sản phẩm (frames 06.07–06.09) */
 .bonsai-locked-field {
 	position: relative;
