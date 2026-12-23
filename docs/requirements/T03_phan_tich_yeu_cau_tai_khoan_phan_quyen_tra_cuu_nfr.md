@@ -297,7 +297,7 @@ Các tiêu chí dưới đây cụ thể hóa Mục 7 của đề bài thành y�
 | **Tác nhân phụ** | Không có *(Salespoint `UserAccountManagement`, `AuthenticationManagement` và Spring Security là thành phần nội bộ)* |
 | **Mô tả tóm tắt** | Cho phép người dùng xác thực vào hệ thống bằng tài khoản được khởi tạo/cấp sẵn, đăng xuất an toàn, hiển thị giao diện phù hợp vai trò và thực thi kiểm soát quyền truy cập ở phía máy chủ trên mọi đường dẫn và thao tác thay đổi dữ liệu. |
 | **Tiền điều kiện** | 1. Ứng dụng đã khởi động và `DataInitializer` đã khởi tạo các tài khoản mẫu hợp lệ với mật khẩu băm BCrypt (`A-09`).<br>2. Người dùng chưa đăng nhập (đối với luồng đăng nhập chính) hoặc đã có phiên đăng nhập hợp lệ (đối với luồng đăng xuất / kiểm tra quyền). |
-| **Hậu điều kiện** | - **Thành công (Đăng nhập):** Tạo phiên làm việc mới (đã tái sinh session ID), `SecurityContext` chứa đúng authority (`ROLE_CUSTOMER` hoặc các quyền nội bộ `ROLE_MANAGER` và/hoặc `ROLE_STAFF`), giao diện chỉ hiển thị menu đúng vai trò, người dùng được điều hướng tới trang đích phù hợp.<br>- **Thành công (Đăng xuất):** Hủy `HttpSession` máy chủ, xóa `SecurityContext` và cookie `JSESSIONID`, chuyển hướng về `/login?logout` kèm thông báo đăng xuất thành công.<br>- **Thất bại / Bị chặn quyền:** Không tạo phiên (khi lỗi đăng nhập) hoặc không thực hiện thao tác/biến đổi dữ liệu (khi lỗi quyền `403` / lỗi CSRF `403`); hiển thị thông báo tiếng Việt rõ ràng. |
+| **Hậu điều kiện** | - **Thành công (Đăng nhập):** Tạo phiên làm việc mới (đã tái sinh session ID), `SecurityContext` chứa đúng authority (`ROLE_MANAGER` và/hoặc `ROLE_STAFF`), giao diện chỉ hiển thị menu đúng vai trò, người dùng được điều hướng tới trang đích phù hợp.<br>- **Thành công (Đăng xuất):** Hủy `HttpSession` máy chủ, xóa `SecurityContext` và cookie `JSESSIONID`, chuyển hướng về `/login?logout` kèm thông báo đăng xuất thành công.<br>- **Thất bại / Bị chặn quyền:** Không tạo phiên (khi lỗi đăng nhập) hoặc không thực hiện thao tác/biến đổi dữ liệu (khi lỗi quyền `403` / lỗi CSRF `403`); hiển thị thông báo tiếng Việt rõ ràng. |
 
 #### Luồng sự kiện chi tiết của `UC-AUT-01`
 
@@ -307,7 +307,7 @@ Các tiêu chí dưới đây cụ thể hóa Mục 7 của đề bài thành y�
   3. Người dùng nhập `username` và `password`, sau đó nhấn **Đăng nhập**.
   4. Máy chủ xác nhận token CSRF hợp lệ và tiếp nhận yêu cầu `POST /login`.
   5. Spring Security phối hợp Salespoint (`UserDetailsService` / `UserAccountManagement`) tìm tài khoản theo `username`, xác minh tài khoản đang hoạt động (`isEnabled() == true`) và đối chiếu mật khẩu nhập vào với mật khẩu băm BCrypt trong CSDL (`NFR-02`).
-  6. Xác thực thành công: hệ thống tái sinh mã định danh phiên (`changeSessionId`), lưu `SecurityContext` kèm danh sách `Role` (`ROLE_CUSTOMER` hoặc các quyền nội bộ `ROLE_MANAGER` và/hoặc `ROLE_STAFF`) và cookie phiên `HttpOnly`.
+  6. Xác thực thành công: hệ thống tái sinh mã định danh phiên (`changeSessionId`), lưu `SecurityContext` kèm danh sách `Role` (`ROLE_MANAGER` và/hoặc `ROLE_STAFF`) và cookie phiên `HttpOnly`.
   7. Hệ thống điều hướng người dùng tới trang đích theo vai trò (xem `AF-3`) hoặc `SavedRequest` hợp lệ (xem `AF-4`).
   8. Giao diện (`fragments/layout.html`) hiển thị thanh điều hướng thích ứng theo vai trò qua `sec:authorize`.
   9. Khi người dùng chọn một chức năng trong menu hoặc gửi form thao tác, máy chủ tiếp tục kiểm tra đầy đủ 03 lớp quyền (`SecurityConfig` URL rules → `@PreAuthorize` → kiểm tra sở hữu dữ liệu ở Service nếu có) trước khi xử lý nghiệp vụ và trả kết quả.
