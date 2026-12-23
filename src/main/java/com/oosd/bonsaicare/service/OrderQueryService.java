@@ -47,7 +47,6 @@ public class OrderQueryService {
 
 	private static final Role ROLE_MANAGER = Role.of("MANAGER");
 	private static final Role ROLE_STAFF = Role.of("STAFF");
-	private static final Role ROLE_CUSTOMER = Role.of("CUSTOMER");
 	private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	private final OrderManagement<BonsaiOrder> orderManagement;
@@ -67,8 +66,8 @@ public class OrderQueryService {
 	}
 
 	/**
-	 * Nạp chi tiết chỉ đọc một đơn hàng theo đúng quy tắc sở hữu A-07 (D17):
-	 * {@code MANAGER} (gồm {@code MANAGER + STAFF}) xem mọi đơn; {@code STAFF} thuần và {@code CUSTOMER}
+	 * Tra cứu chi tiết đơn hàng theo quyền sở hữu (A-07, D18).
+	 * {@code MANAGER} (gồm {@code MANAGER + STAFF}) xem mọi đơn. {@code STAFF} thuần
 	 * chỉ xem đơn do chính mình lập (khác chủ ném {@link AccessDeniedException} 403, không tồn tại ném
 	 * {@link OrderNotFoundException} 404).
 	 */
@@ -104,7 +103,7 @@ public class OrderQueryService {
 		OrderStatus status = order.getOrderStatus();
 		boolean canReturnToCart = status == OrderStatus.CANCELED
 				&& isOwner
-				&& (currentUser.hasRole(ROLE_STAFF) || currentUser.hasRole(ROLE_CUSTOMER));
+				&& currentUser.hasRole(ROLE_STAFF);
 
 		return new OrderDetailView(
 				orderId.toString(),
@@ -215,7 +214,6 @@ public class OrderQueryService {
 				UserAccount account = creator.get();
 				boolean hasManager = account.hasRole(ROLE_MANAGER);
 				boolean hasStaff = account.hasRole(ROLE_STAFF);
-				boolean hasCustomer = account.hasRole(ROLE_CUSTOMER);
 				if (hasManager && hasStaff) {
 					return "Quản lý kiêm bán hàng";
 				}
@@ -225,9 +223,6 @@ public class OrderQueryService {
 				if (hasStaff) {
 					return "Nhân viên";
 				}
-				if (hasCustomer) {
-					return "Khách hàng";
-				}
 			}
 		}
 		return inferRoleFromPaymentMethod(order.getPaymentMethodType());
@@ -236,9 +231,6 @@ public class OrderQueryService {
 	private static String inferRoleFromPaymentMethod(PaymentMethodType methodType) {
 		if (methodType == PaymentMethodType.CASH) {
 			return "Nhân viên";
-		}
-		if (methodType == PaymentMethodType.COD || methodType == PaymentMethodType.PAY_LATER) {
-			return "Khách hàng";
 		}
 		return null;
 	}
