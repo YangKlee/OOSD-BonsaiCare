@@ -40,7 +40,7 @@ import com.oosd.bonsaicare.repository.VoucherRepository;
 
 /**
  * Khởi tạo lũy đẳng (idempotent) dữ liệu mẫu cho phát triển, kiểm thử và trình diễn đồ án
- * (A-09, D2, D3, D6, D8, D11, D13, D14, D16, D17).
+ * (A-09, D2, D3, D6, D8, D11, D13, D17, D18).
  *
  * <p>Thành phần này triển khai {@link org.salespointframework.core.DataInitializer} nên được
  * {@code DataInitializerInvoker} của Salespoint 11.0.0 tự động gọi khi ứng dụng khởi động.
@@ -52,8 +52,6 @@ import com.oosd.bonsaicare.repository.VoucherRepository;
  *   <li>{@value #ENV_STAFF2_PASSWORD} — tài khoản {@code staff2} ({@code STAFF})</li>
  *   <li>{@value #ENV_OWNER_PASSWORD} (hoặc alias {@value #ENV_MANAGER_STAFF_PASSWORD})
  *       — tài khoản kiêm nhiệm {@code owner} ({@code MANAGER}, {@code STAFF})</li>
- *   <li>{@value #ENV_CUSTOMER1_PASSWORD} — tài khoản {@code customer1} ({@code CUSTOMER})</li>
- *   <li>{@value #ENV_CUSTOMER2_PASSWORD} — tài khoản {@code customer2} ({@code CUSTOMER})</li>
  * </ul>
  *
  * <p>Chỉ khi toàn bộ profile đang kích hoạt thuộc nhóm môi trường cục bộ/dev/test/demo
@@ -84,12 +82,6 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 
 	/** Biến môi trường alias cho tài khoản kiêm nhiệm {@code owner} (MANAGER + STAFF). */
 	public static final String ENV_MANAGER_STAFF_PASSWORD = "BONSAICARE_SEED_MANAGER_STAFF_PASSWORD";
-
-	/** Biến môi trường mật khẩu cho tài khoản {@code customer1} (CUSTOMER). */
-	public static final String ENV_CUSTOMER1_PASSWORD = "BONSAICARE_SEED_CUSTOMER1_PASSWORD";
-
-	/** Biến môi trường mật khẩu cho tài khoản {@code customer2} (CUSTOMER). */
-	public static final String ENV_CUSTOMER2_PASSWORD = "BONSAICARE_SEED_CUSTOMER2_PASSWORD";
 
 	/** Thuộc tính Spring bật tường minh mật khẩu demo cục bộ (vd. khi chạy profile {@code mysql} ở máy dev). */
 	public static final String PROP_ALLOW_DEMO_PASSWORDS = "bonsaicare.seed.allow-demo-passwords";
@@ -139,23 +131,7 @@ public class DataInitializer implements org.salespointframework.core.DataInitial
 					"Chủ cửa hàng",
 					ENV_OWNER_PASSWORD,
 					ENV_MANAGER_STAFF_PASSWORD,
-					List.of(Role.of("MANAGER"), Role.of("STAFF"))),
-			new AccountSeedSpec(
-					"customer1",
-					"customer1@bonsaicare.local",
-					"An",
-					"Khách hàng 1",
-					ENV_CUSTOMER1_PASSWORD,
-					null,
-					List.of(Role.of("CUSTOMER"))),
-			new AccountSeedSpec(
-					"customer2",
-					"customer2@bonsaicare.local",
-					"Bình",
-					"Khách hàng 2",
-					ENV_CUSTOMER2_PASSWORD,
-					null,
-					List.of(Role.of("CUSTOMER"))));
+					List.of(Role.of("MANAGER"), Role.of("STAFF"))));
 
 	private final UserAccountManagement userAccountManagement;
 	private final BonsaiCatalog bonsaiCatalog;
