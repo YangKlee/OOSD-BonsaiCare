@@ -32,7 +32,6 @@ public class LayoutModelInterceptor implements HandlerInterceptor {
 
 	private static final String AUTHORITY_MANAGER = toSpringAuthority(Role.of("MANAGER"));
 	private static final String AUTHORITY_STAFF = toSpringAuthority(Role.of("STAFF"));
-	private static final String AUTHORITY_CUSTOMER = toSpringAuthority(Role.of("CUSTOMER"));
 
 	private final BusinessTime businessTime;
 
@@ -75,7 +74,6 @@ public class LayoutModelInterceptor implements HandlerInterceptor {
 
 		boolean isManager = authorities.contains(AUTHORITY_MANAGER);
 		boolean isStaff = authorities.contains(AUTHORITY_STAFF);
-		boolean isCustomer = authorities.contains(AUTHORITY_CUSTOMER);
 
 		if (isManager && isStaff) {
 			return "Quản lý kiêm bán hàng";
@@ -85,9 +83,6 @@ public class LayoutModelInterceptor implements HandlerInterceptor {
 		}
 		if (isStaff) {
 			return "Nhân viên bán hàng";
-		}
-		if (isCustomer) {
-			return "Khách hàng";
 		}
 		return "";
 	}

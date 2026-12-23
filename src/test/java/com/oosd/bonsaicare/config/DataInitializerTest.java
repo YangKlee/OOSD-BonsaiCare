@@ -105,26 +105,22 @@ class DataInitializerTest {
 		env.setProperty(DataInitializer.ENV_STAFF1_PASSWORD, "EnvStaff1Pass#2");
 		env.setProperty(DataInitializer.ENV_STAFF2_PASSWORD, "EnvStaff2Pass#3");
 		env.setProperty(DataInitializer.ENV_OWNER_PASSWORD, "EnvOwnerPass#4");
-		env.setProperty(DataInitializer.ENV_CUSTOMER1_PASSWORD, "EnvCustomer1Pass#5");
-		env.setProperty(DataInitializer.ENV_CUSTOMER2_PASSWORD, "EnvCustomer2Pass#6");
 
 		createInitializer(env).initialize();
 
 		ArgumentCaptor<String> usernameCaptor = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<UnencryptedPassword> passwordCaptor = ArgumentCaptor.forClass(UnencryptedPassword.class);
-		verify(userAccountManagement, times(6))
+		verify(userAccountManagement, times(4))
 				.create(usernameCaptor.capture(), passwordCaptor.capture(), anyString(), anyIterable());
 
 		assertThat(usernameCaptor.getAllValues())
-				.containsExactly("manager", "staff1", "staff2", "owner", "customer1", "customer2");
+				.containsExactly("manager", "staff1", "staff2", "owner");
 		assertThat(passwordCaptor.getAllValues())
 				.containsExactly(
 						UnencryptedPassword.of("EnvManagerPass#1"),
 						UnencryptedPassword.of("EnvStaff1Pass#2"),
 						UnencryptedPassword.of("EnvStaff2Pass#3"),
-						UnencryptedPassword.of("EnvOwnerPass#4"),
-						UnencryptedPassword.of("EnvCustomer1Pass#5"),
-						UnencryptedPassword.of("EnvCustomer2Pass#6"));
+						UnencryptedPassword.of("EnvOwnerPass#4"));
 
 		verify(bonsaiCatalog, times(8)).save(any(BonsaiProduct.class));
 		verify(inventory, times(8)).save(any(UniqueInventoryItem.class));
@@ -144,8 +140,6 @@ class DataInitializerTest {
 		env.setProperty(DataInitializer.ENV_STAFF1_PASSWORD, "EnvStaff1Pass#2");
 		env.setProperty(DataInitializer.ENV_STAFF2_PASSWORD, "EnvStaff2Pass#3");
 		env.setProperty(DataInitializer.ENV_MANAGER_STAFF_PASSWORD, "EnvAliasOwnerPass#4");
-		env.setProperty(DataInitializer.ENV_CUSTOMER1_PASSWORD, "EnvCustomer1Pass#5");
-		env.setProperty(DataInitializer.ENV_CUSTOMER2_PASSWORD, "EnvCustomer2Pass#6");
 
 		createInitializer(env).initialize();
 
@@ -227,16 +221,14 @@ class DataInitializerTest {
 			createInitializer(env).initialize();
 
 			ArgumentCaptor<UnencryptedPassword> passwordCaptor = ArgumentCaptor.forClass(UnencryptedPassword.class);
-			verify(userAccountManagement, times(6))
+			verify(userAccountManagement, times(4))
 					.create(anyString(), passwordCaptor.capture(), anyString(), anyIterable());
 			assertThat(passwordCaptor.getAllValues())
 					.containsExactly(
 							UnencryptedPassword.of("manager-dev-only"),
 							UnencryptedPassword.of("staff1-dev-only"),
 							UnencryptedPassword.of("staff2-dev-only"),
-							UnencryptedPassword.of("owner-dev-only"),
-							UnencryptedPassword.of("customer1-dev-only"),
-							UnencryptedPassword.of("customer2-dev-only"));
+							UnencryptedPassword.of("owner-dev-only"));
 		}
 	}
 
@@ -250,22 +242,18 @@ class DataInitializerTest {
 		env.setProperty(DataInitializer.ENV_STAFF1_PASSWORD, "MysqlStaff1Pass#2");
 		env.setProperty(DataInitializer.ENV_STAFF2_PASSWORD, "MysqlStaff2Pass#3");
 		env.setProperty(DataInitializer.ENV_OWNER_PASSWORD, "MysqlOwnerPass#4");
-		env.setProperty(DataInitializer.ENV_CUSTOMER1_PASSWORD, "MysqlCustomer1Pass#5");
-		env.setProperty(DataInitializer.ENV_CUSTOMER2_PASSWORD, "MysqlCustomer2Pass#6");
 
 		createInitializer(env).initialize();
 
 		ArgumentCaptor<UnencryptedPassword> passwordCaptor = ArgumentCaptor.forClass(UnencryptedPassword.class);
-		verify(userAccountManagement, times(6))
+		verify(userAccountManagement, times(4))
 				.create(anyString(), passwordCaptor.capture(), anyString(), anyIterable());
 		assertThat(passwordCaptor.getAllValues())
 				.containsExactly(
 						UnencryptedPassword.of("MysqlManagerPass#1"),
 						UnencryptedPassword.of("MysqlStaff1Pass#2"),
 						UnencryptedPassword.of("MysqlStaff2Pass#3"),
-						UnencryptedPassword.of("MysqlOwnerPass#4"),
-						UnencryptedPassword.of("MysqlCustomer1Pass#5"),
-						UnencryptedPassword.of("MysqlCustomer2Pass#6"));
+						UnencryptedPassword.of("MysqlOwnerPass#4"));
 	}
 
 	@Test
@@ -328,12 +316,12 @@ class DataInitializerTest {
 	@Test
 	void skipsSeedAccountWhenEmailAlreadyBelongsToAnotherUsername() {
 		LocalDateTime now = LocalDateTime.of(2026, 12, 22, 10, 0, 0);
-		UserAccount existingRenamedCustomer = mock(UserAccount.class);
-		when(existingRenamedCustomer.getEmail()).thenReturn("Customer1@bonsaicare.local");
+		UserAccount renamedStaff = mock(UserAccount.class);
+		when(renamedStaff.getEmail()).thenReturn("Staff2@bonsaicare.local");
 
 		when(businessTime.getTime()).thenReturn(now);
 		when(userAccountManagement.findByUsername(anyString())).thenReturn(Optional.empty());
-		when(userAccountManagement.findAll()).thenReturn(Streamable.of(existingRenamedCustomer));
+		when(userAccountManagement.findAll()).thenReturn(Streamable.of(renamedStaff));
 		when(userAccountManagement.create(anyString(), any(UnencryptedPassword.class), anyString(), anyIterable()))
 				.thenAnswer(invocation -> mock(UserAccount.class));
 		when(bonsaiCatalog.findByProductCode(anyString())).thenReturn(Optional.empty());
@@ -347,11 +335,11 @@ class DataInitializerTest {
 		createInitializer(env).initialize();
 
 		ArgumentCaptor<String> usernameCaptor = ArgumentCaptor.forClass(String.class);
-		verify(userAccountManagement, times(5))
+		verify(userAccountManagement, times(3))
 				.create(usernameCaptor.capture(), any(UnencryptedPassword.class), anyString(), anyIterable());
 		assertThat(usernameCaptor.getAllValues())
-				.containsExactly("manager", "staff1", "staff2", "owner", "customer2");
-		verify(userAccountManagement, never()).save(existingRenamedCustomer);
+				.containsExactly("manager", "staff1", "owner");
+		verify(userAccountManagement, never()).save(renamedStaff);
 	}
 
 	@Test
@@ -374,7 +362,7 @@ class DataInitializerTest {
 
 			ArgumentCaptor<String> usernameCaptor = ArgumentCaptor.forClass(String.class);
 			ArgumentCaptor<UnencryptedPassword> passwordCaptor = ArgumentCaptor.forClass(UnencryptedPassword.class);
-			verify(userAccountManagement, times(6))
+			verify(userAccountManagement, times(4))
 					.create(usernameCaptor.capture(), passwordCaptor.capture(), anyString(), anyIterable());
 
 			assertThat(passwordCaptor.getAllValues())
@@ -382,9 +370,7 @@ class DataInitializerTest {
 							UnencryptedPassword.of("manager-dev-only"),
 							UnencryptedPassword.of("staff1-dev-only"),
 							UnencryptedPassword.of("staff2-dev-only"),
-							UnencryptedPassword.of("owner-dev-only"),
-							UnencryptedPassword.of("customer1-dev-only"),
-							UnencryptedPassword.of("customer2-dev-only"));
+							UnencryptedPassword.of("owner-dev-only"));
 		}
 	}
 
@@ -479,8 +465,6 @@ class DataInitializerTest {
 				"BONSAICARE_SEED_STAFF2_PASSWORD",
 				"BONSAICARE_SEED_OWNER_PASSWORD",
 				"BONSAICARE_SEED_MANAGER_STAFF_PASSWORD",
-				"BONSAICARE_SEED_CUSTOMER1_PASSWORD",
-				"BONSAICARE_SEED_CUSTOMER2_PASSWORD",
 				"BONSAICARE_SEED_ALLOW_DEMO_PASSWORDS",
 				"bonsaicare.seed.allow-demo-passwords");
 

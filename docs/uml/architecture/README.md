@@ -7,8 +7,8 @@ Bộ sơ đồ mô tả thiết kế mục tiêu theo SRS và T04–T07. Sơ đ�
 | Sơ đồ | Nội dung | Xem hoặc chỉnh sửa |
 |---|---|---|
 | [ERD](#erd) | 13 thực thể, khóa và bội số quan hệ | [SVG](erd.svg) · [PNG](erd.png) · [PlantUML](erd.puml) |
-| [Context Diagram](#context) | Ranh giới hệ thống và tương tác của bốn tác nhân | [SVG](context.svg) · [PNG](context.png) · [PlantUML](context.puml) |
-| [Class Diagram](#class) | 47 lớp, 10 interface và các mẫu thiết kế | [SVG](class.svg) · [PNG](class.png) · [PlantUML](class.puml) |
+| [Context Diagram](#context) | Ranh giới hệ thống và tương tác của ba tác nhân | [SVG](context.svg) · [PNG](context.png) · [PlantUML](context.puml) |
+| [Class Diagram](#class) | 45 lớp, 10 interface và các mẫu thiết kế | [SVG](class.svg) · [PNG](class.png) · [PlantUML](class.puml) |
 | [Deployment Diagram](#deployment) | Máy khách, JVM, gói JAR và hai cấu hình lưu trữ | [SVG](deployment.svg) · [PNG](deployment.png) · [PlantUML](deployment.puml) |
 | [Sub-system Diagram](#subsystem) | Phụ thuộc giữa các phân hệ và sự kiện của Salespoint | [SVG](subsystem.svg) · [PNG](subsystem.png) · [PlantUML](subsystem.puml) |
 
@@ -21,16 +21,16 @@ Bộ sơ đồ mô tả thiết kế mục tiêu theo SRS và T04–T07. Sơ đ�
 Đọc bội số ở đầu đường nối gần thực thể cần đếm. Ví dụ, mỗi sản phẩm có đúng một bản ghi tồn kho, có thể chưa có phiếu nhập và có ít nhất một loại cây phù hợp. Mỗi đơn chứa ít nhất một dòng hàng và có thể có nhiều dòng giảm giá.
 
 - **Khóa và tham chiếu.** `PK` là khóa chính, `UK` là khóa duy nhất, `FK` là khóa ngoại logic. `ref` chỉ mã định danh do ứng dụng dùng để tra cứu. Tên cột và kiểu dữ liệu thể hiện ý nghĩa nghiệp vụ. Hibernate có thể dùng bảng nối hoặc kiểu lưu trữ khác khi sinh lược đồ vật lý.
-- **Lịch sử.** Tên người nhập, voucher, ưu đãi ngưỡng và chi tiết thanh toán được chụp lại tại thời điểm giao dịch. Các quan hệ này không yêu cầu khóa ngoại đến cấu hình hiện tại. Đơn hàng giữ riêng trạng thái đơn và trạng thái thanh toán.
+- **Lịch sử.** Tên người nhập, voucher, ưu đãi ngưỡng và chi tiết thanh toán được chụp lại tại thời điểm giao dịch. Các quan hệ này không yêu cầu khóa ngoại đến cấu hình hiện tại. Đơn hàng giữ riêng trạng thái đơn và trạng thái thanh toán. Tên và số điện thoại của khách vãng lai là hai trường tùy chọn trên đơn.
 - **Dòng hàng.** Mô hình chọn cặp `(order_id, product_id)` làm khóa logic của `ORDER_ITEM_SNAPSHOT` vì [T02](../../requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md) quy định cộng dồn sản phẩm trùng trong giỏ. `Cart` và `CartItem` chỉ tồn tại trong phiên.
 
 <a id="context"></a>
 
 ## 2. Context Diagram · Ngữ cảnh hệ thống
 
-[![BonsaiCare và bốn tác nhân bên ngoài](context.png)](context.svg)
+[![BonsaiCare và ba tác nhân bên ngoài](context.png)](context.svg)
 
-Hình dùng tác nhân UML và một khối `«system»` đại diện cho toàn bộ BonsaiCare. Khách chưa đăng nhập có thể tự đăng ký tài khoản `CUSTOMER`. Quản lý được xem mọi đơn. Nhân viên và khách hàng chỉ được xem đơn mình lập. Tài khoản kiêm `MANAGER + STAFF` có thêm quyền bán tại quầy. Cả năm cách thanh toán đều được mô phỏng trong ứng dụng.
+Người chưa đăng nhập (`Visitor`) có thể đăng nhập bằng tài khoản nội bộ. Quản lý xem mọi đơn. Nhân viên bán tại quầy và chỉ xem đơn mình lập. Tài khoản kiêm `MANAGER + STAFF` có cả hai nhóm quyền. Hệ thống mô phỏng thanh toán bằng tiền mặt, thẻ và QR.
 
 <a id="class"></a>
 
@@ -47,7 +47,7 @@ Bắt đầu từ `CartController` ở hàng trên. `CartService` tính lại gi
 | Factory | `PricingPipelineFactory.buildCalculator()` chọn bộ tính giá dựa trên voucher và cấu hình ưu đãi ngưỡng. |
 | Decorator | `PricingDecorator` bọc một `PriceCalculator`. Bộ tính cơ sở có thể được bọc bởi một bộ giảm theo tỷ lệ hoặc số tiền, rồi đến bộ giảm theo ngưỡng. |
 | Template Method | `PricingDecorator.calculate()` gọi bộ tính bên trong rồi gọi `applyDiscount()`. Mỗi lớp con cài đặt bước giảm giá riêng. |
-| Strategy | `PaymentProcessor` giới hạn phương thức theo vai trò và ủy quyền kiểm tra, thực thi cho một trong năm lớp hiện thực `PaymentStrategy`. |
+| Strategy | `PaymentProcessor` chọn một trong ba lớp hiện thực `PaymentStrategy` theo phương thức thanh toán để kiểm tra dữ liệu và mô phỏng giao dịch. |
 | Repository | `BonsaiCatalog` mở rộng `Catalog<BonsaiProduct>`. Các repository còn lại quản lý phiếu nhập, voucher và chính sách theo ngưỡng. |
 
 Dấu `+`, `-`, `#` lần lượt biểu thị `public`, `private`, `protected`. Tam giác rỗng hướng về kiểu cha, với nét liền cho kế thừa và nét đứt cho hiện thực interface. Hình thoi đặc chỉ hợp thành, hình thoi rỗng chỉ kết tập. Mũi tên nét đứt với đầu mở chỉ quan hệ phụ thuộc.

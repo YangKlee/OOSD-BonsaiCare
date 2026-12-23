@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +30,6 @@ import com.oosd.bonsaicare.exception.OrderNotFoundException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.OrderItemSnapshot;
-import com.oosd.bonsaicare.model.PaymentMethodType;
 import com.oosd.bonsaicare.model.ProductStatus;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.model.Voucher;
@@ -47,7 +47,7 @@ public class OrderQueryService {
 
 	private static final Role ROLE_MANAGER = Role.of("MANAGER");
 	private static final Role ROLE_STAFF = Role.of("STAFF");
-	private static final Role ROLE_CUSTOMER = Role.of("CUSTOMER");
+	private static final Role ROLE_LEGACY_CUSTOMER = Role.of("CUSTOMER");
 	private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	private final OrderManagement<BonsaiOrder> orderManagement;
@@ -67,8 +67,8 @@ public class OrderQueryService {
 	}
 
 	/**
-	 * Nạp chi tiết chỉ đọc một đơn hàng theo đúng quy tắc sở hữu A-07 (D17):
-	 * {@code MANAGER} (gồm {@code MANAGER + STAFF}) xem mọi đơn; {@code STAFF} thuần và {@code CUSTOMER}
+	 * Tra cứu chi tiết đơn hàng theo quyền sở hữu (A-07, D18).
+	 * {@code MANAGER} (gồm {@code MANAGER + STAFF}) xem mọi đơn. {@code STAFF} thuần
 	 * chỉ xem đơn do chính mình lập (khác chủ ném {@link AccessDeniedException} 403, không tồn tại ném
 	 * {@link OrderNotFoundException} 404).
 	 */
@@ -81,10 +81,11 @@ public class OrderQueryService {
 				.orElseThrow(() -> new OrderNotFoundException("Không tìm thấy đơn hàng yêu cầu."));
 
 		boolean isManager = currentUser.hasRole(ROLE_MANAGER);
-		boolean isOwner = currentUser.getId() != null
+		boolean isStaffOwner = currentUser.hasRole(ROLE_STAFF)
+				&& currentUser.getId() != null
 				&& currentUser.getId().equals(order.getUserAccountIdentifier());
 
-		if (!isManager && !isOwner) {
+		if (!isManager && !isStaffOwner) {
 			throw new AccessDeniedException("Bạn không có quyền xem đơn hàng này.");
 		}
 
@@ -102,9 +103,7 @@ public class OrderQueryService {
 		String createdAtFormatted = createdAt != null ? createdAt.format(DATE_TIME_FORMAT) : "";
 
 		OrderStatus status = order.getOrderStatus();
-		boolean canReturnToCart = status == OrderStatus.CANCELED
-				&& isOwner
-				&& (currentUser.hasRole(ROLE_STAFF) || currentUser.hasRole(ROLE_CUSTOMER));
+		boolean canReturnToCart = status == OrderStatus.CANCELED && isStaffOwner;
 
 		return new OrderDetailView(
 				orderId.toString(),
@@ -115,14 +114,15 @@ public class OrderQueryService {
 				createdAtFormatted,
 				order.getCreatorUsernameSnapshot(),
 				resolveCreatorRoleLabel(order),
+				order.getCustomerName(),
+				order.getCustomerPhone(),
 				order.getCancelReason(),
 				lineItems,
 				order.getPaymentMethodType(),
-				OrderPaymentSnapshotFormatter.paymentMethodLabel(order.getPaymentMethodType()),
+				OrderPaymentSnapshotFormatter.paymentMethodLabel(order),
 				order.getPaymentStatus(),
-				OrderPaymentSnapshotFormatter.paymentStatusLabel(order.getPaymentStatus()),
+				OrderPaymentSnapshotFormatter.paymentStatusLabel(order.getPaymentStatusCode()),
 				order.getPaymentReference(),
-				order.getPaymentDueDate(),
 				paymentRows,
 				order.getSubtotalAmount(),
 				discountLines,
@@ -215,7 +215,6 @@ public class OrderQueryService {
 				UserAccount account = creator.get();
 				boolean hasManager = account.hasRole(ROLE_MANAGER);
 				boolean hasStaff = account.hasRole(ROLE_STAFF);
-				boolean hasCustomer = account.hasRole(ROLE_CUSTOMER);
 				if (hasManager && hasStaff) {
 					return "Quản lý kiêm bán hàng";
 				}
@@ -225,19 +224,23 @@ public class OrderQueryService {
 				if (hasStaff) {
 					return "Nhân viên";
 				}
-				if (hasCustomer) {
+				if (account.hasRole(ROLE_LEGACY_CUSTOMER)) {
 					return "Khách hàng";
 				}
 			}
 		}
-		return inferRoleFromPaymentMethod(order.getPaymentMethodType());
+		return inferRoleFromPaymentMethod(order.getPaymentMethodTypeCode());
 	}
 
-	private static String inferRoleFromPaymentMethod(PaymentMethodType methodType) {
-		if (methodType == PaymentMethodType.CASH) {
+	private static String inferRoleFromPaymentMethod(String methodTypeCode) {
+		if (methodTypeCode == null || methodTypeCode.isBlank()) {
+			return null;
+		}
+		String normalized = methodTypeCode.trim().toUpperCase(Locale.ROOT);
+		if ("CASH".equals(normalized)) {
 			return "Nhân viên";
 		}
-		if (methodType == PaymentMethodType.COD || methodType == PaymentMethodType.PAY_LATER) {
+		if ("COD".equals(normalized) || "PAY_LATER".equals(normalized)) {
 			return "Khách hàng";
 		}
 		return null;

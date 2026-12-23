@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.Set;
@@ -41,6 +40,7 @@ import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
 import com.oosd.bonsaicare.model.BonsaiProduct;
 import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.DiscountType;
+import com.oosd.bonsaicare.model.LegacyPaymentMethod;
 import com.oosd.bonsaicare.model.OrderItemSnapshot;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 import com.oosd.bonsaicare.model.PaymentStatus;
@@ -87,19 +87,9 @@ class OrderQueryDetailUnitTest {
 		UserAccount owner = mockUser("owner", Role.of("MANAGER"), Role.of("STAFF"));
 
 		BonsaiProduct activeProduct = sampleProduct("DT-01", "Đất Akadama hạt trung", 90_000L);
-		BonsaiOrder order = sampleOrder(
-				staffOwner.getId(),
-				"staff1",
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
-				"cashReceived=500000;changeAmount=70000",
-				null,
-				OrderStatus.COMPLETED,
-				500_000L,
-				null,
-				null,
-				0L,
-				null);
+		BonsaiOrder order = sampleOrder(staffOwner, PaymentMethodType.CASH, PaymentStatus.PAID,
+				"cashReceived=250000;changeAmount=70000", OrderStatus.COMPLETED, 180_000L,
+				" Nguyễn Minh An ", " 0901234567 ");
 		order.addItemSnapshot(OrderItemSnapshot.fromProduct(activeProduct, 2));
 
 		OrderIdentifier orderId = order.getId();
@@ -111,12 +101,14 @@ class OrderQueryDetailUnitTest {
 		assertThat(managerDetail.managerView()).isTrue();
 		assertThat(managerDetail.canReturnToCart()).isFalse();
 		assertThat(managerDetail.creatorDisplay()).isEqualTo("staff1 · Nhân viên");
+		assertThat(managerDetail.customerName()).isEqualTo("Nguyễn Minh An");
+		assertThat(managerDetail.customerPhone()).isEqualTo("0901234567");
 		assertThat(managerDetail.paymentMethodLabel()).isEqualTo("Tiền mặt tại quầy");
 		assertThat(managerDetail.paymentStatusLabel()).isEqualTo("Đã thanh toán");
 		assertThat(managerDetail.paymentRows())
 				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
 				.containsExactly(
-						org.assertj.core.groups.Tuple.tuple("Tiền khách đưa", "500.000 đ"),
+						org.assertj.core.groups.Tuple.tuple("Tiền khách đưa", "250.000 đ"),
 						org.assertj.core.groups.Tuple.tuple("Tiền thối lại", "70.000 đ"));
 
 		OrderDetailView ownerDetail = orderQueryService.getOrderDetail(orderId.toString(), owner);
@@ -129,55 +121,58 @@ class OrderQueryDetailUnitTest {
 	}
 
 	@Test
-	void staffAndCustomerDeniedOtherUsersOrderAndNullUserRejected() {
+	void staffCannotViewAnotherStaffOrderAndAnonymousUserIsDenied() {
 		UserAccount staff1 = mockUser("staff1", Role.of("STAFF"));
 		UserAccount staff2 = mockUser("staff2", Role.of("STAFF"));
-		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
-		UserAccount customer2 = mockUser("customer2", Role.of("CUSTOMER"));
-
-		BonsaiOrder staff2Order = sampleOrder(
-				staff2.getId(),
-				"staff2",
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
-				"cashReceived=200000;changeAmount=20000",
-				null,
-				OrderStatus.COMPLETED,
-				180_000L,
-				null,
-				null,
-				0L,
-				null);
-
-		BonsaiOrder customer2Order = sampleOrder(
-				customer2.getId(),
-				"customer2",
-				PaymentMethodType.COD,
-				PaymentStatus.PENDING_COD,
-				"recipientName=Nguyễn Bình;recipientPhone=0912345678;shippingAddress=12 Đường Mai",
-				null,
-				OrderStatus.COMPLETED,
-				180_000L,
-				null,
-				null,
-				0L,
-				null);
-
+		BonsaiOrder staff2Order = sampleCashOrder(staff2, "Nguyễn Bình", "0912345678");
 		when(orderManagement.get(staff2Order.getId())).thenReturn(Optional.of(staff2Order));
-		when(orderManagement.get(customer2Order.getId())).thenReturn(Optional.of(customer2Order));
 
 		assertThatThrownBy(() -> orderQueryService.getOrderDetail(staff2Order.getId().toString(), staff1))
 				.isInstanceOf(AccessDeniedException.class)
 				.hasMessageContaining("không có quyền");
 
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(customer2Order.getId().toString(), staff1))
-				.isInstanceOf(AccessDeniedException.class);
-
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(customer2Order.getId().toString(), customer1))
-				.isInstanceOf(AccessDeniedException.class);
-
 		assertThatThrownBy(() -> orderQueryService.getOrderDetail(staff2Order.getId().toString(), null))
 				.isInstanceOf(AccessDeniedException.class);
+		verifyNoInteractions(bonsaiCatalog, userAccountManagement, voucherRepository);
+	}
+
+	@Test
+	void creatorWithoutAnInternalRoleCannotReadOrder() {
+		UserAccount formerStaff = mockUser("staff2");
+		BonsaiOrder order = sampleCashOrder(formerStaff, null, null);
+		when(orderManagement.get(order.getId())).thenReturn(Optional.of(order));
+
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(order.getId().toString(), formerStaff))
+				.isInstanceOf(AccessDeniedException.class);
+	}
+
+	@Test
+	void guestDetailsAreIndependentlyOptional() {
+		UserAccount staff = mockUser("staff1", Role.of("STAFF"));
+		BonsaiOrder withName = sampleCashOrder(staff, "A".repeat(100), "  ");
+		assertThat(withName.getCustomerName()).hasSize(100);
+		assertThat(withName.getCustomerPhone()).isNull();
+
+		BonsaiOrder withPhone = sampleCashOrder(staff, "  ", "01234567890");
+		assertThat(withPhone.getCustomerName()).isNull();
+		assertThat(withPhone.getCustomerPhone()).isEqualTo("01234567890");
+	}
+
+	@Test
+	void guestNameLongerThanOneHundredCharactersIsRejected() {
+		UserAccount staff = mockUser("staff1", Role.of("STAFF"));
+		assertThatThrownBy(() -> sampleCashOrder(staff, "A".repeat(101), null))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Tên người mua");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "090123456", "090123456789", "0901234567890123", "1901234567", "090123456a" })
+	void invalidGuestPhoneIsRejected(String phone) {
+		UserAccount staff = mockUser("staff1", Role.of("STAFF"));
+		assertThatThrownBy(() -> sampleCashOrder(staff, null, phone))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("Số điện thoại người mua");
 	}
 
 	@ParameterizedTest
@@ -204,7 +199,7 @@ class OrderQueryDetailUnitTest {
 
 	@Test
 	void discontinuedProductPreservesImmutableSnapshotAndMarksDiscontinued() {
-		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount staff1 = mockUser("staff1", Role.of("STAFF"));
 		BonsaiProduct product = sampleProduct("PB-01", "Phân bón cũ", 120_000L);
 		OrderItemSnapshot snapshot = OrderItemSnapshot.fromProduct(product, 2);
 
@@ -213,26 +208,15 @@ class OrderQueryDetailUnitTest {
 		product.setPrice(BonsaiCurrencies.vnd(190_000L));
 		product.discontinue();
 
-		BonsaiOrder order = sampleOrder(
-				customer1.getId(),
-				"customer1",
-				PaymentMethodType.COD,
-				PaymentStatus.PENDING_COD,
-				"recipientName=Nguyễn Minh An;recipientPhone=0912345123;shippingAddress=12 đường Mai, TP. HCM",
-				null,
-				OrderStatus.COMPLETED,
-				240_000L,
-				null,
-				null,
-				0L,
-				null);
+		BonsaiOrder order = sampleOrder(staff1, PaymentMethodType.CASH, PaymentStatus.PAID,
+				"cashReceived=250000;changeAmount=10000", OrderStatus.COMPLETED, 240_000L, null, null);
 		order.addItemSnapshot(snapshot);
 
 		when(orderManagement.get(order.getId())).thenReturn(Optional.of(order));
 		when(bonsaiCatalog.findById(product.getId())).thenReturn(Optional.of(product));
-		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
+		when(userAccountManagement.get(staff1.getId())).thenReturn(Optional.of(staff1));
 
-		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId().toString(), customer1);
+		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId().toString(), staff1);
 
 		assertThat(detail.items()).hasSize(1);
 		OrderDetailView.LineItem item = detail.items().getFirst();
@@ -240,11 +224,9 @@ class OrderQueryDetailUnitTest {
 		assertThat(item.unitPriceAtSale()).isEqualTo(120_000L);
 		assertThat(item.lineTotal()).isEqualTo(240_000L);
 		assertThat(item.discontinued()).isTrue();
-		assertThat(detail.paymentRows())
-				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
-				.containsExactly(
-						org.assertj.core.groups.Tuple.tuple("Người nhận", "Nguyễn Minh An · 09•• ••• 123"),
-						org.assertj.core.groups.Tuple.tuple("Địa chỉ", "12 đường Mai, TP. HCM"));
+		assertThat(detail.canReturnToCart()).isFalse();
+		assertThat(detail.customerName()).isNull();
+		assertThat(detail.customerPhone()).isNull();
 	}
 
 	@Test
@@ -260,14 +242,11 @@ class OrderQueryDetailUnitTest {
 		Voucher unchangedVoucher = new Voucher(
 				"BONSAI10", "Giảm 10%", DiscountType.PERCENTAGE, 10L, 50_000L, 200_000L, from, to, true);
 
-		BonsaiOrder order = sampleOrder(
-				staff1.getId(),
-				"staff1",
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
+		BonsaiOrder order = new BonsaiOrder(
+				null, staff1.getId(), staff1.getUsername(), null, null,
+				new BonsaiPaymentMethod(PaymentMethodType.CASH, "Tiền mặt tại quầy", "CASH"),
+				PaymentStatus.PAID, UUID.randomUUID().toString(),
 				"cashReceived=500000;changeAmount=70000",
-				null,
-				OrderStatus.OPEN,
 				500_000L,
 				"BONSAI10",
 				"BONSAI10|PERCENTAGE|10|50000|200000",
@@ -298,25 +277,15 @@ class OrderQueryDetailUnitTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "4111111111114242", "777777******4242", "**** **** **** 4242", "4242" })
 	void creditCardSnapshotMasksPanAndNeverExposesCvv(String card) {
-		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
-		BonsaiOrder order = sampleOrder(
-				customer1.getId(),
-				"customer1",
-				PaymentMethodType.CREDIT_CARD,
-				PaymentStatus.PAID,
+		UserAccount staff1 = mockUser("staff1", Role.of("STAFF"));
+		BonsaiOrder order = sampleOrder(staff1, PaymentMethodType.CREDIT_CARD, PaymentStatus.PAID,
 				"cardNumber=" + card + ";holder=NGUYEN MINH AN;exp=08/29;cvv=987",
-				null,
-				OrderStatus.COMPLETED,
-				430_000L,
-				null,
-				null,
-				0L,
-				null);
+				OrderStatus.COMPLETED, 430_000L, null, null);
 
 		when(orderManagement.get(order.getId())).thenReturn(Optional.of(order));
-		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
+		when(userAccountManagement.get(staff1.getId())).thenReturn(Optional.of(staff1));
 
-		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId().toString(), customer1);
+		OrderDetailView detail = orderQueryService.getOrderDetail(order.getId().toString(), staff1);
 		assertThat(detail.paymentRows()).containsExactly(
 				new OrderDetailView.PaymentDetailRow("Số thẻ", "**** **** **** 4242"));
 	}
@@ -328,58 +297,23 @@ class OrderQueryDetailUnitTest {
 	}
 
 	@Test
-	void qrPayLaterAndCanceledOrderContextMappedCorrectly() {
-		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+	void onlyStaffWhoCreatedCanceledQrOrderCanReturnToCart() {
+		UserAccount staff1 = mockUser("staff1", Role.of("STAFF"));
 		UserAccount manager = mockUser("manager", Role.of("MANAGER"));
-
-		BonsaiOrder payLaterOrder = sampleOrder(
-				customer1.getId(),
-				"customer1",
-				PaymentMethodType.PAY_LATER,
-				PaymentStatus.DEFERRED,
-				"termDays=14",
-				LocalDate.of(2027, 1, 3),
-				OrderStatus.COMPLETED,
-				430_000L,
-				null,
-				null,
-				0L,
-				null);
-
-		when(orderManagement.get(payLaterOrder.getId())).thenReturn(Optional.of(payLaterOrder));
-		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
-
-		OrderDetailView payLaterDetail = orderQueryService.getOrderDetail(payLaterOrder.getId().toString(), customer1);
-		assertThat(payLaterDetail.paymentMethodLabel()).isEqualTo("Mua trước trả sau");
-		assertThat(payLaterDetail.paymentStatusLabel()).isEqualTo("Trả sau");
-		assertThat(payLaterDetail.paymentRows())
-				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
-				.containsExactly(
-						org.assertj.core.groups.Tuple.tuple("Kỳ hạn", "14 ngày"),
-						org.assertj.core.groups.Tuple.tuple("Hạn thanh toán", "03/01/2027"));
-
-		BonsaiOrder canceledQrOrder = sampleOrder(
-				customer1.getId(),
-				"customer1",
-				PaymentMethodType.BANK_TRANSFER_QR,
-				PaymentStatus.FAILED,
-				"txCode=TX-QR-001;transferContent=BONSAI-TX-QR-001",
-				null,
-				OrderStatus.CANCELED,
-				430_000L,
-				null,
-				null,
-				0L,
-				null);
+		UserAccount owner = mockUser("owner", Role.of("MANAGER"), Role.of("STAFF"));
+		BonsaiOrder canceledQrOrder = sampleOrder(staff1, PaymentMethodType.BANK_TRANSFER_QR, PaymentStatus.FAILED,
+				"txCode=TX-QR-001;transferContent=BONSAI-TX-QR-001", OrderStatus.CANCELED, 430_000L,
+				null, null);
 		canceledQrOrder.recordCancelReason("Thanh toán QR mô phỏng thất bại.");
-
+		when(userAccountManagement.get(staff1.getId())).thenReturn(Optional.of(staff1));
 		when(orderManagement.get(canceledQrOrder.getId())).thenReturn(Optional.of(canceledQrOrder));
 
-		OrderDetailView customerCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), customer1);
-		assertThat(customerCanceled.isCanceled()).isTrue();
-		assertThat(customerCanceled.canReturnToCart()).isTrue();
-		assertThat(customerCanceled.effectiveCancelReason()).isEqualTo("Thanh toán QR mô phỏng thất bại.");
-		assertThat(customerCanceled.paymentRows())
+		OrderDetailView staffCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), staff1);
+		assertThat(staffCanceled.isCanceled()).isTrue();
+		assertThat(staffCanceled.paymentStatusLabel()).isEqualTo("Thất bại");
+		assertThat(staffCanceled.canReturnToCart()).isTrue();
+		assertThat(staffCanceled.effectiveCancelReason()).isEqualTo("Thanh toán QR mô phỏng thất bại.");
+		assertThat(staffCanceled.paymentRows())
 				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
 				.containsExactly(
 						org.assertj.core.groups.Tuple.tuple("Mã giao dịch", "TX-QR-001"),
@@ -387,6 +321,99 @@ class OrderQueryDetailUnitTest {
 
 		OrderDetailView managerCanceled = orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), manager);
 		assertThat(managerCanceled.canReturnToCart()).isFalse();
+		assertThat(orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), owner).canReturnToCart()).isFalse();
+	}
+
+	@Test
+	void managerViewsLegacyCodOrderWithMaskedPhoneAndCustomerRole() {
+		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount manager = mockUser("manager", Role.of("MANAGER"));
+		BonsaiOrder codOrder = sampleLegacyOrder(
+				customer1,
+				"COD",
+				"Thanh toán khi nhận hàng (COD)",
+				"Nguyễn Minh An | 09•• ••• 678",
+				"PENDING_COD",
+				"recipientName=Nguyễn Minh An;recipientPhone=0912345678;shippingAddress=12 Đường Mai, TP. HCM",
+				OrderStatus.COMPLETED);
+
+		when(orderManagement.get(codOrder.getId())).thenReturn(Optional.of(codOrder));
+		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
+
+		OrderDetailView detail = orderQueryService.getOrderDetail(codOrder.getId().toString(), manager);
+		assertThat(detail.managerView()).isTrue();
+		assertThat(detail.canReturnToCart()).isFalse();
+		assertThat(detail.paymentMethodType()).isNull();
+		assertThat(detail.paymentStatus()).isNull();
+		assertThat(detail.paymentMethodLabel()).isEqualTo("Thanh toán khi nhận hàng");
+		assertThat(detail.paymentStatusLabel()).isEqualTo("Chờ thu hộ");
+		assertThat(detail.creatorDisplay()).isEqualTo("customer1 · Khách hàng");
+		assertThat(detail.paymentRows())
+				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
+				.containsExactly(
+						org.assertj.core.groups.Tuple.tuple("Người nhận", "Nguyễn Minh An · 09•• ••• 678"),
+						org.assertj.core.groups.Tuple.tuple("Địa chỉ", "12 Đường Mai, TP. HCM"));
+	}
+
+	@Test
+	void managerViewsLegacyPayLaterOrderWithFormattedDueDateAndFallbackCreatorRole() {
+		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount owner = mockUser("owner", Role.of("MANAGER"), Role.of("STAFF"));
+		BonsaiOrder payLaterOrder = sampleLegacyOrder(
+				customer1,
+				"PAY_LATER",
+				"Mua trước trả sau",
+				"Kỳ hạn 14 ngày",
+				"DEFERRED",
+				"termDays=14;dueDate=2027-01-03",
+				OrderStatus.COMPLETED);
+
+		when(orderManagement.get(payLaterOrder.getId())).thenReturn(Optional.of(payLaterOrder));
+		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.empty());
+
+		OrderDetailView detail = orderQueryService.getOrderDetail(payLaterOrder.getId().toString(), owner);
+		assertThat(detail.managerView()).isTrue();
+		assertThat(detail.paymentMethodType()).isNull();
+		assertThat(detail.paymentStatus()).isNull();
+		assertThat(detail.paymentMethodLabel()).isEqualTo("Mua trước trả sau");
+		assertThat(detail.paymentStatusLabel()).isEqualTo("Trả sau");
+		assertThat(detail.creatorDisplay()).isEqualTo("customer1 · Khách hàng");
+		assertThat(detail.paymentRows())
+				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
+				.containsExactly(
+						org.assertj.core.groups.Tuple.tuple("Kỳ hạn", "14 ngày"),
+						org.assertj.core.groups.Tuple.tuple("Hạn thanh toán", "03/01/2027"));
+	}
+
+	@Test
+	void legacyCanceledCodOrderIsReadableByManagerOnly() {
+		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount staff1 = mockUser("staff1", Role.of("STAFF"));
+		UserAccount manager = mockUser("manager", Role.of("MANAGER"));
+		BonsaiOrder canceledCodOrder = sampleLegacyOrder(
+				customer1,
+				"COD",
+				"Thanh toán khi nhận hàng (COD)",
+				"Thanh toán thất bại",
+				"FAILED",
+				"recipientName=Nguyễn Minh An;recipientPhone=0912345678;shippingAddress=12 Đường Mai, TP. HCM",
+				OrderStatus.CANCELED);
+
+		when(orderManagement.get(canceledCodOrder.getId())).thenReturn(Optional.of(canceledCodOrder));
+		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
+
+		OrderDetailView managerDetail = orderQueryService.getOrderDetail(canceledCodOrder.getId().toString(), manager);
+		assertThat(managerDetail.isCanceled()).isTrue();
+		assertThat(managerDetail.paymentMethodType()).isNull();
+		assertThat(managerDetail.paymentStatus()).isEqualTo(PaymentStatus.FAILED);
+		assertThat(managerDetail.paymentMethodLabel()).isEqualTo("Thanh toán khi nhận hàng");
+		assertThat(managerDetail.paymentStatusLabel()).isEqualTo("Thất bại");
+		assertThat(managerDetail.canReturnToCart()).isFalse();
+
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(canceledCodOrder.getId().toString(), staff1))
+				.isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(canceledCodOrder.getId().toString(), customer1))
+				.isInstanceOf(AccessDeniedException.class);
 	}
 
 	private static UserAccount mockUser(String username, Role... roles) {
@@ -416,35 +443,51 @@ class OrderQueryDetailUnitTest {
 		return product;
 	}
 
+	private static BonsaiOrder sampleCashOrder(UserAccount creator, String customerName, String customerPhone) {
+		return sampleOrder(creator, PaymentMethodType.CASH, PaymentStatus.PAID,
+				"cashReceived=200000;changeAmount=20000", OrderStatus.COMPLETED, 180_000L,
+				customerName, customerPhone);
+	}
+
 	private static BonsaiOrder sampleOrder(
-			UserAccountIdentifier ownerId,
-			String creatorUsername,
+			UserAccount creator,
 			PaymentMethodType methodType,
 			PaymentStatus paymentStatus,
 			String paymentDetailsSnapshot,
-			LocalDate paymentDueDate,
 			OrderStatus orderStatus,
 			long subtotalAmount,
-			String appliedVoucherCode,
-			String appliedVoucherSnapshot,
-			long totalDiscountAmount,
-			String appliedDiscountsSummary) {
+			String customerName,
+			String customerPhone) {
 		BonsaiOrder order = new BonsaiOrder(
-				UUID.randomUUID().toString(),
-				ownerId,
-				creatorUsername,
+				null, creator.getId(), creator.getUsername(), customerName, customerPhone,
 				new BonsaiPaymentMethod(methodType, methodType.getDisplayName(), "Tóm tắt an toàn"),
-				paymentStatus,
-				UUID.randomUUID().toString(),
-				paymentDetailsSnapshot,
-				paymentDueDate,
-				subtotalAmount,
-				appliedVoucherCode,
-				appliedVoucherSnapshot,
-				totalDiscountAmount,
-				appliedDiscountsSummary);
+				paymentStatus, UUID.randomUUID().toString(), paymentDetailsSnapshot,
+				subtotalAmount, null, null, 0L, null);
 		ReflectionTestUtils.setField(order, "orderStatus", orderStatus);
 		ReflectionTestUtils.setField(order, "dateCreated", LocalDateTime.of(2026, 12, 21, 10, 15, 23));
+		return order;
+	}
+
+	private static BonsaiOrder sampleLegacyOrder(
+			UserAccount creator,
+			String legacyMethodCode,
+			String description,
+			String maskedSummary,
+			String legacyPaymentStatusCode,
+			String paymentDetailsSnapshot,
+			OrderStatus orderStatus) {
+		BonsaiOrder order = sampleOrder(
+				creator,
+				PaymentMethodType.CASH,
+				PaymentStatus.PAID,
+				paymentDetailsSnapshot,
+				orderStatus,
+				430_000L,
+				null,
+				null);
+		order.setPaymentMethod(new LegacyPaymentMethod(legacyMethodCode, description, maskedSummary));
+		ReflectionTestUtils.setField(order, "paymentMethodTypeCode", legacyMethodCode);
+		ReflectionTestUtils.setField(order, "paymentStatusCode", legacyPaymentStatusCode);
 		return order;
 	}
 

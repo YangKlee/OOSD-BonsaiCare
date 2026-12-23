@@ -200,7 +200,7 @@ class ProductServiceIntegrationTest {
 	void updateAfterOrderLocksFourFieldsPreservesStockAndOrderItemSnapshot() {
 		LocalDate today = businessTime.getTime().toLocalDate();
 		String code = uniqueCode("PBORD");
-		String username = "cust_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
+		String username = "staff_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
 
 		ProductDetailView created = productService.createProduct(fertilizerRequest(code, today.plusMonths(8)));
 
@@ -214,7 +214,7 @@ class ProductServiceIntegrationTest {
 					username,
 					UnencryptedPassword.of("Secret@12345"),
 					username + "@bonsaicare.local",
-					Role.of("CUSTOMER"));
+					Role.of("STAFF"));
 
 			Cart cart = new Cart();
 			cart.addOrUpdateItem(product, Quantity.of(5));
@@ -228,11 +228,12 @@ class ProductServiceIntegrationTest {
 					null,
 					account.getId(),
 					account.getUsername(),
+					null,
+					null,
 					method,
 					PaymentStatus.PAID,
 					UUID.randomUUID().toString(),
 					"method=CASH;received=600000",
-					null,
 					600_000L,
 					"TEST20K",
 					"TEST20K|FIXED_AMOUNT|20000",
@@ -333,17 +334,6 @@ class ProductServiceIntegrationTest {
 		assertThatThrownBy(() -> productService.isFieldsLocked(existing))
 				.isInstanceOf(AccessDeniedException.class);
 		assertThat(catalog.findById(existing.getId()).orElseThrow().getName()).isEqualTo("Bình tưới kiểm thử quyền");
-	}
-
-	@Test
-	@WithMockUser(roles = "CUSTOMER")
-	void customerCannotCreateOrUpdateProducts() {
-		String code = uniqueCode("CST");
-		ProductCreateRequest request = durableRequest(code, ProductCategory.PRUNING_TOOL);
-
-		assertThatThrownBy(() -> productService.createProduct(request))
-				.isInstanceOf(AccessDeniedException.class);
-		assertThat(catalog.existsByProductCode(code)).isFalse();
 	}
 
 	@Test

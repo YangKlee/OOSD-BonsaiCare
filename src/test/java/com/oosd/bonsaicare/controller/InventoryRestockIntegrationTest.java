@@ -374,17 +374,6 @@ class InventoryRestockIntegrationTest {
 	}
 
 	@Test
-	@WithMockUser(username = "customer1", roles = "CUSTOMER")
-	void tcInv06CustomerCannotGetOrPostRestock() throws Exception {
-		mockMvc.perform(get("/inventory/restock")).andExpect(status().isForbidden());
-		mockMvc.perform(post("/inventory/restock")
-				.with(csrf())
-				.param("productId", "any-id")
-				.param("quantity", "5"))
-				.andExpect(status().isForbidden());
-	}
-
-	@Test
 	@WithMockUser(username = "manager", roles = "MANAGER")
 	void managerPostWithoutCsrfIsRejectedWith403() throws Exception {
 		mockMvc.perform(post("/inventory/restock")

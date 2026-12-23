@@ -26,8 +26,6 @@ const icons={
  cash:'M2 5h20v14H2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 12h.5m13 0h.5',
  card:'M2 5h20v14H2zM2 10h20M6 15h4',
  qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 4h3m4 0v-.5m0-7v.5',
- clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
- truck:'M2 17V5h12v12H8m6-9h4l4 5v4h-2m-4 0h-2m-6 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm12 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
  soil:'M2 15c3 0 3-4 6-4s3 3 6 3 4-1 8 2l-3 5H5ZM10 11V8c1-4 4-5 9-5q0 7-8 6M9 9Q3 9 3 4q6 0 7 4M7 17h1m4 1h1m3-2h1',
  feed:'M6 3h12l-1.5 4C20 9 21 16 20 21H4C3 16 4 9 7.5 7ZM7 7h10M9 17c5 0 7-3 7-6-4 0-7 1-7 6Zm0 0 3-3',
  cut:'M10 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM21 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM9 15 20 3m-5 12L4 3',
@@ -147,19 +145,19 @@ function brand(x,y,to){
  },to,'Logo')
 }
 
-const roles={C:['customer1','Khách hàng','catalog','cod','mine'],S:['staff1','Nhân viên','counter','cash','staffOrders'],M:['manager','Quản lý','products','','orders'],B:['manager1','Quản lý kiêm bán hàng','hub','cash','orders']};
+const roles={S:['staff1','Nhân viên','counter','cash','staffOrders'],M:['manager','Quản lý','products','','orders'],B:['owner','Quản lý kiêm bán hàng','hub','cash','orders']};
 function header(role,active,count=4){
  group('Thanh điều hướng',0,0,1280,80,()=>{
   line(0,79,1280);brand(70,20,role?roles[role][2]:'home');
   if(!role){
    if(p.id==='home'){
-    link(928,30,120,'Đăng nhập','login','center',15);btn(1064,19,146,'Đăng ký','register')
+    btn(1064,19,146,'Đăng nhập','login')
    }else{
     icon(1084,31,'back',green,18);link(1109,30,101,'Trang chủ','home')
    }return
   }
   const r=roles[role],admin=role==='M'||role==='B';
-  let links=admin?[['Sản phẩm',89,'products'],['Kho hàng',89,'stock'],['Khuyến mãi',106,'promos'],['Đơn hàng',92,'orders']]:[[role==='C'?'Danh mục sản phẩm':'Bán tại quầy',role==='C'?170:124,r[2]],['Đơn hàng của tôi',148,r[4]]];
+  let links=admin?[['Sản phẩm',89,'products'],['Kho hàng',89,'stock'],['Khuyến mãi',106,'promos'],['Đơn hàng',92,'orders']]:[['Bán tại quầy',124,r[2]],['Đơn hàng của tôi',148,r[4]]];
   if(role==='B')links.push(['Bán tại quầy',106,'counter']);
   let at=role==='B'?273:300;
   for(const v of links){
@@ -172,7 +170,7 @@ function header(role,active,count=4){
    group('Lối tắt giỏ hàng',x,20,130,40,()=>{
     icon(x,29,'cart',green,22);label(x+31,30,69,'Giỏ hàng',14,600,green);
     rect(x+105,28,24,24,lime,12);label(x+105,31,24,String(count),13,600,dark,'center')
-   },count?r[3]:role==='S'?'staffEmpty':'emptyCart');
+   },count?r[3]:'staffEmpty');
    if(active==='cart')rect(x,76,130,4,mint,2);
    rect(998,24,1,32,border)
   }
@@ -206,9 +204,8 @@ header();
 illustration(630,137,580);
 label(70,188,580,'Dụng cụ và vật tư',52,700,dark);
 label(70,253,580,'chăm sóc cây cảnh',52,700,green);
-label(70,351,545,'Tìm đất trồng, phân bón và dụng cụ phù hợp với\ntừng loại cây trong vườn của bạn.',19,400,text,'left','',31);
+label(70,351,545,'Quản lý danh mục, tồn kho và bán hàng tại quầy\ncho cửa hàng sản phẩm chăm sóc cây cảnh.',19,400,text,'left','',31);
 btn(70,460,165,'Đăng nhập','login','primary','',48);
-btn(251,460,175,'Tạo tài khoản','register','outline','',48);
 line(70,655,1140);
 const cats=['Phân bón','Đất trồng','Bình tưới','Dụng cụ cắt tỉa'],symbols=['feed','soil','water','cut'];
 cats.forEach((c,i)=>{
@@ -219,32 +216,17 @@ cats.forEach((c,i)=>{
 footer();
 function auth(id,name,route,msg,fail=false){
  screen(id,name,route);header();
- let reg=id==='register'||id==='registerError',bad=id==='registerError',x=714,w=434;
+ let x=714,w=434,y=msg?225:267;
  illustration(70,217,530);
  label(70,673,530,'Cửa hàng sản phẩm chăm sóc cây cảnh',16,500,green,'center');
  rect(638,176,1,546,border);
- if(reg){
-  label(x,135,w,'Tạo tài khoản',32,600,dark);label(x,191,w,'Đăng ký dành cho khách hàng của BonsaiCare.',15,400,muted);
-  field(x,244,w,'Họ và tên',bad?'Nguyễn Minh An':'Nhập họ và tên',{hint:!bad});
-  field(x,331,w,'Tên đăng nhập',bad?'minhan':'Nhập tên đăng nhập',bad?{error:'Tên đăng nhập đã được sử dụng. Hãy chọn tên khác.'}:{help:'4–30 ký tự gồm chữ thường, số, dấu gạch dưới hoặc gạch nối.',hint:true});
-  field(x,445,w,'Email',bad?'an@example.com':'Nhập địa chỉ email',{hint:!bad});
-  field(x,532,w,'Mật khẩu','8–64 ký tự',{hint:true,end:'eye'});
-  field(x,619,w,'Xác nhận mật khẩu','Nhập lại mật khẩu',{hint:true,end:'eye'});
-  btn(x,714,w,'Đăng ký','registered','primary','',46);
-  label(x+92,784,151,'Đã có tài khoản?',15,400,text);link(x+235,784,150,'Đăng nhập','login','left',15);
- }else{
-  let y=msg?205:247;
-  label(x,y,w,'Đăng nhập',32,600,dark);label(x,y+55,w,'Sử dụng tài khoản BonsaiCare của bạn.',15,400,muted);
-  if(msg){alertBox(x,y+100,w,msg,fail);y+=66}
-  field(x,y+104,w,'Tên đăng nhập',id==='loginError'?'minhan':'Nhập tên đăng nhập',{hint:id!=='loginError'});
-  field(x,y+199,w,'Mật khẩu','Nhập mật khẩu',{hint:true,end:'eye'});
-  btn(x,y+301,w,'Đăng nhập','catalog','primary','',46);
-  label(x+85,y+376,154,'Chưa có tài khoản?',15,400,text);link(x+241,y+376,152,'Đăng ký ngay','register','left',15)
- }
+ label(x,y,w,'Đăng nhập',32,600,dark);label(x,y+55,w,'Sử dụng tài khoản nội bộ BonsaiCare của bạn.',15,400,muted);
+ if(msg){alertBox(x,y+100,w,msg,fail);y+=66}
+ field(x,y+104,w,'Tên đăng nhập',id==='loginError'?'staff1':'Nhập tên đăng nhập',{hint:id!=='loginError'});
+ field(x,y+199,w,'Mật khẩu','Nhập mật khẩu',{hint:true,end:'eye'});
+ btn(x,y+301,w,'Đăng nhập','counter','primary','',46);
 }
-auth('login','Đăng nhập','/login');auth('register','Đăng ký khách hàng','/register');
-auth('registered','Đăng ký thành công','/login?registered','Tạo tài khoản thành công. Bạn có thể đăng nhập.');
-auth('registerError','Trùng tên đăng nhập','/register');
+auth('login','Đăng nhập','/login');
 auth('loginError','Sai thông tin đăng nhập','/login?error','Tên đăng nhập hoặc mật khẩu chưa đúng.',true);
 auth('disabled','Tài khoản bị vô hiệu hóa','/login?disabled','Tài khoản của bạn đã bị vô hiệu hóa.',true);
 auth('expired','Phiên hết hạn','/login?expired','Phiên đã hết hạn. Vui lòng đăng nhập lại.',true);
@@ -269,7 +251,7 @@ function filters(y,home,action,filtered,none){
   field(70,y,266,'Tìm sản phẩm',none?'Kéo':filtered?'Kéo':'Nhập mã hoặc tên',{hint:!(none||filtered),lead:'search',to:action});
   field(352,y,180,'Nhóm hàng',filtered?'Dụng cụ cắt tỉa':'Tất cả',{end:'down',to:action});
   field(548,y,179,'Loại cây',none?'Hoa lan':filtered?'Bonsai':'Tất cả',{end:'down',to:action});
-  field(743,y,237,'Mục đích chăm sóc',none?'Bón dinh dưỡng':filtered?'Cắt tỉa & Tạo dáng':'Tất cả',{end:'down',to:filtered&&home==='catalog'?'none':action});
+  field(743,y,237,'Mục đích chăm sóc',none?'Bón dinh dưỡng':filtered?'Cắt tỉa & Tạo dáng':'Tất cả',{end:'down',to:filtered&&home==='counter'?'counterNone':action});
   btn(996,y+27,114,'Tìm kiếm',action);link(1125,y+37,84,'Đặt lại',home,'center')
  })
 }
@@ -282,27 +264,26 @@ function productCell(x,y,width,i,to,withCode=true){
  },to)
 }
 function catalog(id,name,role,mode=''){
- const adm=role==='M',found=mode==='filter',none=mode==='none',home=roles[role][2],detail=adm?'product':role==='C'?'item':'counterItem';
+ const adm=role==='M',found=mode==='filter',none=mode==='none',home=roles[role][2],detail=adm?'product':'counterItem';
  screen(id,name,adm?'/products':'/catalog',adm?1070:none||found?900:976);
  header(role,home);
- title(adm?'Quản lý sản phẩm':role==='S'?'Bán hàng tại quầy':'Danh mục sản phẩm');
+ title(adm?'Quản lý sản phẩm':'Bán hàng tại quầy');
  if(adm)btn(1016,115,194,'Thêm sản phẩm','createProduct','primary','plus');
- else if(role==='S')btn(1040,115,170,'Mở giỏ hàng','cash','outline','cart');
- else {icon(933,126,'tag');label(945,126,266,'Giảm 20.000 đ cho đơn từ 500.000 đ',14,500,green,'right')}
- filters(186,home,adm?'manageFilter':role==='S'?'counterFilter':found?'none':'filtered',found,none);
+ else btn(1040,115,170,'Mở giỏ hàng','cash','outline','cart');
+ filters(186,home,adm?'manageFilter':'counterFilter',found,none);
  const indices=none?[]:found?[1,4]:adm?[0,1,2,3,4,5,6]:[0,1,2,3,4,5];
  label(70,291,260,indices.length+' sản phẩm',16,600,ink);
  if(adm){
   label(902,292,146,'Trạng thái',14,500,text,'right');
   ctl(1060,281,150,'Tất cả',{end:'down',to:'stopped'})
  }
- if(none){line(70,332,1140);empty(428,'search','Không tìm thấy sản phẩm','Hãy thử từ khóa khác hoặc thay đổi một trong các bộ lọc.','Đặt lại bộ lọc','catalog');footer();return}
+ if(none){line(70,332,1140);empty(428,'search','Không tìm thấy sản phẩm','Hãy thử từ khóa khác hoặc thay đổi một trong các bộ lọc.','Đặt lại bộ lọc','counter');footer();return}
  const cols=[[16,255,'Sản phẩm'],[338,188,'Loại cây & mục đích'],[564,130,'Quy cách & hạn'],[712,102,'Đơn giá','right'],[837,107,'Tồn kho','center'],[964,160,adm?'Trạng thái':'Thao tác','center']];
  tableHead(70,332,1140,cols);
  indices.forEach((i,j)=>{
   const y=376+j*88,d=items[i],no=!d[8]||i===5||i===6;
   group('Dòng / '+d[0],70,y,1140,88,()=>{
-   productCell(86,y+20,316,i,adm&&i===6?'inactive':i===0?detail:i===1?(adm?'shearsManage':role==='S'?'counterShears':'shears'):null);
+   productCell(86,y+20,316,i,adm&&i===6?'inactive':i===0?detail:i===1?(adm?'shearsManage':'counterShears'):null);
    label(408,y+21,217,d[6],14,500);
    label(408,y+46,213,care[d[7]],13,400,muted);
    label(634,y+21,142,d[3],14,400);
@@ -321,15 +302,13 @@ function catalog(id,name,role,mode=''){
  });
  if(found)footer()
 }
-chapter('02   Mua hàng');
-catalog('catalog','Danh mục sản phẩm','C');catalog('filtered','Lọc dụng cụ cho bonsai','C','filter');catalog('none','Không có kết quả','C','none');
 function kv(x,y,w,title,value,split=178){
  label(x,y,split-8,title,14,400,muted);label(x+split,y,w-split,value,15,500,ink)
 }
 function detail(id,role,i=0,off=false){
  const d=items[i],adm=role==='M',home=roles[role][2];
  screen(id,off?'Sản phẩm ngừng bán':d[1],(adm?'/products/':'/catalog/')+d[0]);
- header(role,home);title(d[1],'',adm?'Quản lý sản phẩm':'Danh mục sản phẩm',home);
+ header(role,home);title(d[1],'',adm?'Quản lý sản phẩm':'Bán hàng tại quầy',home);
  label(70,201,470,d[0]+'     /     '+cats[d[2]],15,500,muted);
  if(adm){
   btn(1056,149,154,'Chỉnh sửa',i===0?'editProduct':null,'primary','edit');
@@ -341,7 +320,7 @@ function detail(id,role,i=0,off=false){
  values.forEach((a,j)=>{kv(70,355+51*j,659,a[0],a[1],224);line(70,391+51*j,659)});
  label(70,685,460,'Mô tả',18,600);
  label(70,727,680,i?'Lưỡi kéo hẹp giúp tỉa lá và cành nhỏ ở những vị trí khó tiếp cận.\nLau khô kéo sau khi sử dụng.':'Đất nung dạng hạt cỡ 3–6 mm, thoát nước tốt. Có thể phối trộn với\nđá bọt để thay đất cho bonsai hoặc sen đá.',15,400,text,'left','',25);
- group(adm?'Trạng thái kinh doanh':'Mua hàng',798,300,412,adm?313:357,()=>{
+ group(adm?'Trạng thái kinh doanh':'Bán tại quầy',798,300,412,adm?313:357,()=>{
   rect(798,300,412,adm?313:357,white,8,border);
   label(826,325,353,'Giá bán',14,500,muted);
   label(826,354,171,d[5]+' đ',29,600,green);label(991,364,164,'/ '+d[4],16,400,muted);
@@ -356,16 +335,11 @@ function detail(id,role,i=0,off=false){
  });
  footer()
 }
-detail('item','C');detail('shears','C',1);
-screen('emptyCart','Giỏ hàng trống','/cart');header('C','cart',0);title('Giỏ hàng');line(70,190,1140);
-empty(298,'cart','Giỏ hàng của bạn còn trống','Chọn sản phẩm trong danh mục để bắt đầu mua hàng.','Xem danh mục','catalog');footer();
 
 const ref='05a87f3b-26d1-41c3-8a24-e2bc99d6cbe4',transfer='eea92cc6-dc52-411a-a42c-513271c3f7a4';
 const methods={
- cod:['Khi nhận hàng','truck','Thanh toán khi nhận hàng','Chờ thu hộ'],
  card:['Thẻ tín dụng','card','Thẻ tín dụng','Đã thanh toán'],
  qr:['Chuyển khoản QR','qr','Chuyển khoản QR','Đã thanh toán'],
- later:['Trả sau','clock','Mua trước trả sau','Trả sau'],
  cash:['Tiền mặt','cash','Tiền mặt tại quầy','Đã thanh toán']
 };
 function mockQR(){
@@ -375,7 +349,7 @@ function mockQR(){
   if(flag)d+='M'+(i+2)+' '+(j+2)+'h1v1h-1Z'
  }return svg(path(d,dark),29)
 }
-function cartRows(y,readonly=false,priceChanged=false,staff=false){
+function cartRows(y,readonly=false,priceChanged=false){
  tableHead(70,y,710,[[12,236,'Sản phẩm'],[273,100,'Đơn giá','right'],[401,112,'Số lượng','center'],[525,readonly?171:122,'Thành tiền','right']]);
  for(let i=0;i<2;i++){
   let t=y+44+92*i,d=items[i],pr=i===0&&priceChanged;
@@ -385,8 +359,8 @@ function cartRows(y,readonly=false,priceChanged=false,staff=false){
    label(342,t+34,101,(pr?'95.000':d[5])+' đ',14,400,pr?danger:ink,'right');
    if(readonly)label(471,t+34,112,'2',14,500,ink,'center');
    else{
-    quantity(475,t+27,2,staff?'staffStockError':'stockError');
-    group('Xóa dòng',739,t+27,38,38,()=>icon(748,t+36,'trash',muted,19),staff?'staffEmpty':'emptyCart')
+    quantity(475,t+27,2,'staffStockError');
+    group('Xóa dòng',739,t+27,38,38,()=>icon(748,t+36,'trash',muted,19),'staffEmpty')
    }
    label(595,t+34,readonly?171:122,(i?'320.000':pr?'190.000':'180.000')+' đ',15,600,ink,'right');
    line(70,t+91,710)
@@ -406,10 +380,9 @@ function totals(x,y,w,voucher=true,price=false,read=false){
  label(x,end+25,w-148,'Tổng thanh toán',16,600,dark);
  label(x+w-151,end+18,151,price?'440.000 đ':voucher?'430.000 đ':'480.000 đ',23,700,green,'right')
 }
-function payFields(y,method,role,err){
- const staff=role==='S',modes=staff?['cash','card','qr']:['cod','card','qr','later'];
+function payFields(y,method){
+ const modes=['cash','card','qr'],widths=[200,218,268];
  label(70,y,600,'Phương thức thanh toán',20,600,dark);
- const widths=staff?[200,218,268]:[180,162,202,130];
  let x=70;
  modes.forEach((m,j)=>{
   let w=widths[j],active=m===method;
@@ -417,80 +390,76 @@ function payFields(y,method,role,err){
    rect(x,y+49,w,52,active?wash:white,6,active?green:edge);
    icon(x+16,y+65,methods[m][1],active?green:muted);
    label(x+46,y+65,w-54,methods[m][0],14,active?600:500,active?green:text)
-  },staff&&m!=='cash'?'staff'+m:m);x+=w+12
+  },m==='cash'?'cash':'staff'+m);x+=w+12
  });
  y+=132;
- if(method==='cod'){
-  field(70,y,338,'Họ tên người nhận','Nguyễn Minh An');
-  field(426,y,354,'Số điện thoại',err?'09':'Nhập 10–11 chữ số',{hint:!err,error:err?'Số điện thoại phải có 10–11 số và bắt đầu bằng 0.':''});
-  field(70,y+(err?115:88),710,'Địa chỉ nhận hàng','Nhập số nhà, tên đường, phường hoặc xã, tỉnh hoặc thành phố',{hint:true})
- }else if(method==='cash'){
+ if(method==='cash'){
   field(70,y,338,'Tiền khách đưa (đ)','500.000');label(446,y,312,'Tiền thối lại',14,500,muted);
-  label(446,y+31,316,p.id==='staffBare'||p.id==='staffVoucherError'?'20.000 đ':'70.000 đ',22,600,green)
+  label(446,y+31,316,p.id==='staffBare'||p.id==='staffVoucherError'?'20.000 đ':p.id==='staffPriceChange'?'60.000 đ':'70.000 đ',22,600,green)
  }else if(method==='qr'){
   rect(70,y,158,158,white,7,border);vector(76,y+6,146,146,mockQR(),'QR minh họa');
   label(254,y+1,508,'Chuyển khoản mô phỏng',16,600,dark);
   label(254,y+36,510,'Số tiền  430.000 đ',15,500,green);
   label(254,y+71,510,'Nội dung chuyển khoản',13,400,muted);
   label(254,y+94,514,transfer,15,500);
-  check(254,y+134,481,'Tôi đã chuyển khoản đúng nội dung trên',true)
- }else if(method==='card'){
+  check(254,y+134,481,'Đã nhận chuyển khoản đúng nội dung trên',true)
+ }else{
   field(70,y,413,'Số thẻ tín dụng','Nhập 16 chữ số',{hint:true,lead:'card'});
   field(501,y,140,'Hết hạn','MM/YY',{hint:true});field(659,y,121,'CVV','3–4 số',{hint:true});
   field(70,y+87,710,'Tên chủ thẻ','NGUYEN MINH AN');
   label(70,y+173,710,'Chỉ dùng dữ liệu mô phỏng. Không nhập thông tin thẻ thật.',14,400,muted)
- }else{
-  label(70,y,700,'Kỳ hạn trả sau',15,600);
-  check(70,y+40,292,'14 ngày  ·  Đến 04/01/2027',true,true);
-  check(395,y+40,336,'30 ngày  ·  Đến 20/01/2027',false,true);
-  label(70,y+81,707,'Áp dụng cho đơn có tổng thanh toán tối đa 5.000.000 đ.',14,400,muted);
-  check(70,y+127,710,'Tôi đồng ý thanh toán đủ số tiền trước hoặc vào ngày đến hạn.',true)
  }
 }
-function cart(id,method,staff=false,state=''){
- const role=staff?'S':'C',bad=state==='voucher',has=!bad&&state!=='bare',changed=state==='price',
- fail=state==='fail',other={voucher:'Voucher hết hạn',bare:'Chưa áp mã',price:'Giá bán thay đổi',fail:'Thanh toán thất bại',stock:'Không đủ tồn kho',invalid:'Sai số điện thoại',simulate:'Giả lập thất bại'};
+function cart(id,method,state=''){
+ const bad=state==='voucher',has=!bad&&state!=='bare',changed=state==='price',err=state==='invalid',
+ fail=state==='fail',other={voucher:'Voucher hết hạn',bare:'Chưa áp mã',price:'Giá bán thay đổi',fail:'Thanh toán thất bại',stock:'Không đủ tồn kho',invalid:'Sai số điện thoại khách',simulate:'Giả lập thất bại'};
  const warning={price:'Giá Đất Akadama hạt trung đã đổi từ 90.000 đ lên 95.000 đ. Vui lòng kiểm tra lại tổng tiền.',stock:'Không thể cập nhật lên 30 bao. Kho chỉ còn 28 bao đất Akadama. Giỏ hàng vẫn giữ số lượng cũ.',fail:'Thanh toán mô phỏng thất bại. Đơn đã hủy, giỏ hàng vẫn được giữ để bạn thử lại.'}[state];
- let y=warning?260:196,base=staff?'cash':'cod',test=state==='simulate',sim=staff?'staffSimulation':'simulation';
- screen(id,other[state]||methods[method][2],'/cart',warning?1050:980);
- header(role,'cart');title(staff?'Giỏ hàng tại quầy':'Giỏ hàng');
- link(605,131,175,'Làm trống giỏ',staff?'staffEmpty':'emptyCart','right');
- if(warning)alertBox(70,179,1140,warning,true,fail?(staff?'staffFailed':'failed'):base);
- cartRows(y,false,changed,staff);
- icon(70,y+253,'back',green,18);link(98,y+252,218,staff?'Thêm sản phẩm':'Tiếp tục mua hàng',roles[role][2]);
- payFields(y+314,method,role,state==='invalid');
+ let y=warning?260:196,test=state==='simulate';
+ screen(id,other[state]||methods[method][2],'/cart',warning?1050:1040);
+ header('S','cart');title('Giỏ hàng tại quầy');
+ link(605,131,175,'Làm trống giỏ','staffEmpty','right');
+ if(warning)alertBox(70,179,1140,warning,true,fail?'staffFailed':'cash');
+ cartRows(y,false,changed);
+ icon(70,y+253,'back',green,18);link(98,y+252,218,'Thêm sản phẩm','counter');
+ label(70,y+306,600,'Thông tin khách hàng (tùy chọn)',18,600,dark);
+ field(70,y+344,344,'Tên khách hàng (tùy chọn)',err||!bad?'Nguyễn Minh An':'Nhập tên khách hàng',{hint:bad});
+ field(432,y+344,348,'Số điện thoại (tùy chọn)',err?'09':'0912345678',err?{error:'Số điện thoại phải có 10–11 chữ số và bắt đầu bằng 0.'}:{});
+ payFields(y+(err?464:438),method);
  const offset=bad?30:0;
  group('Xác nhận thanh toán',820,y,390,641+offset,()=>{
   rect(820,y,390,641+offset,white,9,border);
   label(846,y+25,338,'Tóm tắt đơn hàng',21,600,dark);
   label(846,y+83,320,'Mã giảm giá',14,500);
-  ctl(846,y+112,228,has?'BONSAI10':bad?'OLD2025':'Nhập mã voucher',{hint:!bad&&!has,lead:'tag',error:bad,to:has?(staff?'staffVoucherError':'voucherError'):base});
-  btn(1085,y+112,99,has?'Gỡ mã':'Áp dụng',has?(staff?'staffBare':'bare'):base,'outline');
-  if(bad){label(846,y+161,338,'Mã đã hết hạn. Hãy gỡ hoặc thay mã.',13,500,danger);link(1118,y+161,66,'Gỡ mã',staff?'staffBare':'bare','right',13)}
-  else if(has){icon(846,y+166,'check',green,16);label(870,y+164,228,'Giảm 10%, tối đa 50.000 đ',13,500,green);link(1094,y+164,90,'Đổi mã',staff?'staffBare':'bare','right',13)}
+  ctl(846,y+112,228,has?'BONSAI10':bad?'OLD2025':'Nhập mã voucher',{hint:!bad&&!has,lead:'tag',error:bad,to:has?'staffVoucherError':'cash'});
+  btn(1085,y+112,99,has?'Gỡ mã':'Áp dụng',has?'staffBare':'cash','outline');
+  if(bad){label(846,y+161,338,'Mã đã hết hạn. Hãy gỡ hoặc thay mã.',13,500,danger);link(1118,y+161,66,'Gỡ mã','staffBare','right',13)}
+  else if(has){icon(846,y+166,'check',green,16);label(870,y+164,228,'Giảm 10%, tối đa 50.000 đ',13,500,green);link(1094,y+164,90,'Đổi mã','staffBare','right',13)}
   else label(846,y+165,338,'Mỗi đơn hàng áp dụng một mã.',13,400,muted);
   let top=y+offset;
   line(846,top+210,338);totals(846,top+235,338,has,changed);
   line(846,top+440,338);
   label(846,top+464,338,'Kết quả mô phỏng',14,600);
-  check(846,top+497,160,'Thành công',!test,true,base);check(1012,top+497,158,'Thất bại',test,true,sim);
-  const to=staff?{cash:'cashDone',card:'staffcardDone',qr:'staffqrDone'}[method]:method+'Done';
-  btn(846,top+556,338,fail?'Thử lại':staff?'Xác nhận bán hàng':'Xác nhận đặt hàng',bad?null:test?(staff?'staffRetry':'retry'):fail?base:state==='invalid'?'cod':changed?'orderPrice':!has?(staff?'orderStaffBare':'orderBare'):to,bad?'off':'primary','',48);
+  check(846,top+497,160,'Thành công',!test,true,'cash');check(1012,top+497,158,'Thất bại',test,true,'staffSimulation');
+  const to={cash:'cashDone',card:'staffcardDone',qr:'staffqrDone'}[method];
+  btn(846,top+556,338,fail?'Thử lại':'Xác nhận bán hàng',bad?null:test?'staffRetry':fail||err?'cash':changed?'orderPrice':!has?'orderStaffBare':to,bad?'off':'primary','',48);
  });
 }
-chapter('03   Giỏ hàng và thanh toán');
-cart('cod','cod');cart('card','card');cart('qr','qr');cart('later','later');
-cart('bare','cod',false,'bare');cart('voucherError','cod',false,'voucher');
-cart('priceChange','cod',false,'price');cart('stockError','cod',false,'stock');
-cart('deliveryError','cod',false,'invalid');cart('simulation','cod',false,'simulate');cart('retry','cod',false,'fail');
-chapter('04   Bán tại quầy');
-catalog('counter','Danh mục tại quầy','S');catalog('counterFilter','Lọc sản phẩm tại quầy','S','filter');
+chapter('02   Bán tại quầy');
+catalog('counter','Danh mục tại quầy','S');catalog('counterFilter','Lọc sản phẩm tại quầy','S','filter');catalog('counterNone','Không có kết quả tại quầy','S','none');
 detail('counterItem','S');detail('counterShears','S',1);
-cart('cash','cash',true);cart('staffcard','card',true);cart('staffqr','qr',true);
-cart('staffSimulation','cash',true,'simulate');cart('staffRetry','cash',true,'fail');cart('staffBare','cash',true,'bare');cart('staffVoucherError','cash',true,'voucher');cart('staffStockError','cash',true,'stock');screen('staffEmpty','Giỏ hàng trống tại quầy','/cart');header('S','cart',0);title('Giỏ hàng tại quầy');line(70,190,1140);empty(298,'cart','Giỏ hàng còn trống','Tìm sản phẩm trong danh mục để lập đơn cho khách.','Chọn sản phẩm','counter');footer();
+cart('cash','cash');cart('staffcard','card');cart('staffqr','qr');
+cart('staffSimulation','cash','simulate');cart('staffRetry','cash','fail');cart('staffBare','cash','bare');cart('staffVoucherError','cash','voucher');cart('staffPriceChange','cash','price');cart('staffStockError','cash','stock');cart('staffCustomerError','cash','invalid');
+screen('staffEmpty','Giỏ hàng trống tại quầy','/cart');header('S','cart',0);title('Giỏ hàng tại quầy');line(70,190,1140);empty(298,'cart','Giỏ hàng còn trống','Tìm sản phẩm trong danh mục để lập đơn cho khách.','Chọn sản phẩm','counter');footer();
 
-const ids=['bc9ab4f1-e502-4084-b0a1-071ba6e1945b','6daa1e15-5709-425e-bf9e-eb4f40a926ca','a46c15ca-8890-40c5-b13b-4370c61f2316','d38ac353-af06-4e1e-a9af-45c6a2fc780d','4d77bf91-63b8-482b-84c7-807dc7c53870','c1a4b127-46dc-47ac-b023-292194d158f8','1d818e17-a136-4377-a35f-b94ccf481766','bf83a2b1-d9be-4428-9164-44f17e802ecc','900de43a-42b7-451c-8ac5-579562a74ea3'];
-const sales=[['cod','customer1','21/12/2026 10:15:23','codDone'],['card','customer1','21/12/2026 09:48:06','cardDone'],['cash','staff1','20/12/2026 16:34:18','cashDone'],['qr','staff1','20/12/2026 15:18:41','staffqrDone'],['cod','customer1','20/12/2026 14:31:29','failed'],['later','customer1','20/12/2026 09:02:35','laterDone'],['cash','staff1','19/12/2026 16:32:10','staffFailed'],['qr','customer1','19/12/2026 12:24:10','qrDone'],['card','staff1','19/12/2026 08:30:12','staffcardDone']];
+const ids=['bc9ab4f1-e502-4084-b0a1-071ba6e1945b','6daa1e15-5709-425e-bf9e-eb4f40a926ca','a46c15ca-8890-40c5-b13b-4370c61f2316','d38ac353-af06-4e1e-a9af-45c6a2fc780d','4d77bf91-63b8-482b-84c7-807dc7c53870','c1a4b127-46dc-47ac-b023-292194d158f8'];
+const sales=[
+ ['cash','staff1','21/12/2026 16:34:18','cashDone','Nguyễn Minh An','0912345678'],
+ ['qr','staff1','21/12/2026 15:18:41','staffqrDone','Trần Thị Lan',''],
+ ['card','staff1','20/12/2026 14:22:10','staffcardDone','',''],
+ ['cash','staff1','20/12/2026 11:05:40','staffFailed','Nguyễn Minh An','0912345678'],
+ ['card','staff2','19/12/2026 10:15:23','staff2Card','Lê Hoàng Nam','0987654321'],
+ ['qr','owner','19/12/2026 09:02:35','ownerQr','','0905123456']
+];
 function pager(y,n){
  label(70,y+8,450,'Hiển thị 1–'+n+' trong '+n+' đơn hàng',14,400,muted);
  label(826,y+8,225,'20 đơn mỗi trang',14,400,muted,'right');
@@ -498,11 +467,11 @@ function pager(y,n){
  label(1128,y+8,40,'1',14,600,white,'center');icon(1099,y+10,'prev',gray,16);icon(1181,y+10,'next',gray,16)
 }
 function orders(role,filter=false){
- const adm=role==='M',staff=role==='S',r=roles[role];
- const rows=sales.map((a,i)=>i).filter(i=>(adm||sales[i][1]===r[0])&&(!filter||[4,6].includes(i)));
- const name=adm?'Đơn hàng toàn cửa hàng':staff?'Đơn tại quầy của tôi':'Đơn hàng của tôi';
+ const adm=role==='M',r=roles[role];
+ const rows=sales.map((a,i)=>i).filter(i=>(adm||sales[i][1]===r[0])&&(!filter||i===3));
+ const name=adm?'Đơn hàng toàn cửa hàng':'Đơn tại quầy của tôi';
  screen(r[4]+(filter?'Filter':''),name+(filter?' · Đã hủy':''),'/orders',Math.max(900,480+rows.length*76));
- header(role,r[4]);title(adm?'Đơn hàng':'Đơn hàng của tôi',adm?'Tất cả giao dịch tại quầy và đơn khách tự đặt.':'Chỉ hiển thị các đơn do bạn lập.');
+ header(role,r[4]);title(adm?'Đơn hàng':'Đơn hàng của tôi',adm?'Tất cả giao dịch tại quầy do nhân viên và quản lý kiêm nhiệm lập.':'Chỉ hiển thị các đơn tại quầy do bạn lập.');
  field(70,218,548,'Tìm kiếm',adm?'Mã đơn hoặc tên đăng nhập của người lập':'Nhập mã đơn hàng',{lead:'search',hint:true});
  field(638,218,280,'Trạng thái đơn',filter?'Đã hủy':'Tất cả',{end:'down',to:r[4]+(filter?'':'Filter')});
  btn(938,245,138,'Tìm kiếm',r[4]+'Filter','primary','search');btn(1090,245,120,'Đặt lại',r[4],'plain');
@@ -510,7 +479,7 @@ function orders(role,filter=false){
  if(adm)cols.push([550,128,'Người lập']);
  tableHead(70,327,1140,cols);
  rows.forEach((i,j)=>{
-  const sale=sales[i],m=methods[sale[0]],y=371+j*76,bad=[4,6].includes(i),x=adm?765:668;
+  const sale=sales[i],m=methods[sale[0]],y=371+j*76,bad=i===3,x=adm?765:668;
   group('Đơn / '+ids[i],70,y,1140,76,()=>{
    label(86,y+28,344,ids[i],14,500,green);label(439,y+28,182,sale[2],14,400);
    if(adm)label(620,y+28,132,sale[1],14,500);
@@ -523,38 +492,39 @@ function orders(role,filter=false){
 }
 function order(i,adm=false,variant=''){
  const price=variant==='orderPrice',voucher=!variant||price;
- const s=sales[i],method=s[0],m=methods[method],staff=s[1]==='staff1',role=adm?'M':staff?'S':'C',bad=i===4||i===6;
- const name=(bad?'Đơn hủy':m[0])+' · '+(adm?s[1]:staff?'Tại quầy':'Tự mua');
+ const s=sales[i],method=s[0],m=methods[method],role=adm?'M':'S',bad=i===3;
+ const cust=[s[4],s[5]].filter(Boolean).join('   ·   '),extra=cust?41:0;
+ const name=(bad?'Đơn hủy':m[0])+' · '+(adm?s[1]:'Tại quầy');
  const code=variant?ids[i].slice(0,35)+(price?'f':'e'):ids[i];
- screen(variant||(adm?'order'+i:s[3]),name+(variant?(price?' · Giá mới':' · Không voucher'):''),'/orders/'+code,1024);header(role,roles[role][4],bad?4:0);
+ screen(variant||(adm?'order'+i:s[3]),name+(variant?(price?' · Giá mới':' · Không voucher'):''),'/orders/'+code,1024+extra);header(role,roles[role][4],bad?4:0);
  title('Chi tiết đơn hàng','',adm?'Tất cả đơn hàng':'Đơn hàng của tôi',roles[role][4]);
  badge(369,156,108,bad?'Đã hủy':'Hoàn tất',bad?'warn':'ok');
  alertBox(70,213,1140,bad?'Đơn đã hủy do thanh toán mô phỏng thất bại. Tồn kho không thay đổi.':adm?'Đơn hàng đã hoàn tất. Thông tin được ghi nhận tại thời điểm giao dịch.':'Đơn hàng đã được ghi nhận thành công.',bad);
  kv(70,292,641,'Mã đơn hàng',code,143);
- kv(70,333,641,'Người lập',s[1]+'   ·   '+(staff?'Nhân viên':'Khách hàng'),143);
+ kv(70,333,641,'Người lập',s[1]+'   ·   '+(s[1]==='owner'?'Quản lý kiêm bán hàng':'Nhân viên'),143);
+ if(cust)kv(70,374,641,'Khách hàng',cust,143);
  kv(820,292,390,'Thời điểm lập',s[2],150);kv(820,333,390,'Múi giờ','Việt Nam (UTC+7)',150);
- cartRows(397,true,price);
- group('Chi tiết giá',820,397,390,397,()=>{
-  rect(820,397,390,397,white,8,border);label(846,420,338,'Tóm tắt đơn hàng',20,600,dark);
-  totals(846,476,338,voucher,price,true);line(846,716,338);
-  label(846,735,338,voucher?'BONSAI10 giảm 10% cho đơn từ 200.000 đ,\ntối đa 50.000 đ.':'Đơn đủ điều kiện giảm 20.000 đ theo ngưỡng.',14,400,muted)
+ cartRows(397+extra,true,price);
+ group('Chi tiết giá',820,397+extra,390,397,()=>{
+  rect(820,397+extra,390,397,white,8,border);label(846,420+extra,338,'Tóm tắt đơn hàng',20,600,dark);
+  totals(846,476+extra,338,voucher,price,true);line(846,716+extra,338);
+  label(846,735+extra,338,voucher?'BONSAI10 giảm 10% cho đơn từ 200.000 đ,\ntối đa 50.000 đ.':'Đơn đủ điều kiện giảm 20.000 đ theo ngưỡng.',14,400,muted)
  });
- label(70,661,620,'Thông tin thanh toán',20,600,dark);
+ label(70,661+extra,620,'Thông tin thanh toán',20,600,dark);
  const details={
-  cod:[['Người nhận','Nguyễn Minh An   ·   09•• ••• 123'],['Địa chỉ','12 đường Mai, phường Vườn Xanh, TP. HCM']],
   card:[['Số thẻ','**** **** **** 4242'],['Chủ thẻ','NGUYEN MINH AN   ·   08/29']],
-  cash:[['Tiền khách đưa','500.000 đ'],['Tiền thối lại',voucher?'70.000 đ':'20.000 đ']],
-  qr:[['Mã giao dịch',transfer],['Nội dung chuyển khoản',transfer]],
-  later:[['Kỳ hạn','14 ngày'],['Hạn thanh toán','03/01/2027']]
+  cash:[['Tiền khách đưa','500.000 đ'],['Tiền thối lại',price?'60.000 đ':voucher?'70.000 đ':'20.000 đ']],
+  qr:[['Mã giao dịch',transfer],['Nội dung chuyển khoản',transfer]]
  };
  const record=[['Phương thức',m[2]],['Trạng thái thanh toán',bad?'Thất bại':m[3]],['Mã tham chiếu',variant?ref.slice(0,34)+'f'+(price?9:i):ref.slice(0,35)+i]].concat(details[method]);
- record.forEach((a,j)=>kv(70,714+j*43,697,a[0],a[1],217));
- if(bad&&!adm)btn(820,826,390,'Quay lại giỏ hàng',staff?'cash':'cod','outline','cart')
+ record.forEach((a,j)=>kv(70,714+extra+j*43,697,a[0],a[1],217));
+ if(bad&&!adm)btn(820,826+extra,390,'Quay lại giỏ hàng','cash','outline','cart')
 }
-chapter('05   Đơn hàng cá nhân');
-orders('C');orders('C',true);orders('S');orders('S',true);sales.forEach((s,i)=>order(i));
-order(0,false,'orderBare');order(2,false,'orderStaffBare');order(0,false,'orderPrice');
-chapter('06   Quản lý sản phẩm');
+chapter('03   Đơn hàng nhân viên');
+orders('S');orders('S',true);
+order(0);order(1);order(2);order(3);
+order(0,false,'orderStaffBare');order(0,false,'orderPrice');
+chapter('04   Quản lý sản phẩm');
 screen('hub','Trang chủ kiêm nhiệm','/');header('B','hub');
 title('Công việc tại cửa hàng','Chọn nghiệp vụ bạn muốn thực hiện.');
 const tasks=[['cart','Bán tại quầy','Tìm hàng và lập giỏ cho khách.','counter'],['box','Quản lý sản phẩm','Thêm, sửa và ngừng kinh doanh.','products'],['soil','Kho hàng','Nhập hàng và tra cứu phiếu nhập.','stock'],['tag','Khuyến mãi','Quản lý voucher và ưu đãi tự động.','promos'],['doc','Đơn hàng','Xem giao dịch của cả cửa hàng.','orders']];
@@ -616,7 +586,7 @@ tableHead(70,438,1140,[[16,230,'Sản phẩm'],[345,185,'Loại cây & mục đ�
  btn(1040,y+25,138,'Mở bán lại','products','outline');line(70,y+87,1140)
 });footer();
 
-chapter('07   Kho hàng và phiếu nhập');
+chapter('05   Kho hàng và phiếu nhập');
 function inventoryTabs(history){
  label(70,184,135,'Tồn kho',16,history?500:600,history?muted:green,'left','stock');
  label(205,184,213,'Lịch sử phiếu nhập',16,history?600:500,history?green:muted,'left','receipts');
@@ -688,7 +658,7 @@ function receipts(filtered=false){
  });if(filtered)footer()
 }
 receipts();receipts(true);
-chapter('08   Khuyến mãi');
+chapter('06   Khuyến mãi');
 const campaigns=[['BONSAI10','10%','50.000 đ','200.000 đ','01/12/2026','31/12/2026',true],['GIAM30K','30.000 đ','—','150.000 đ','15/12/2026','15/01/2027',true],['OFF50K','50.000 đ','—','350.000 đ','01/12/2026','31/12/2026',false],['OLD2025','15%','80.000 đ','300.000 đ','01/10/2025','31/12/2025',false]];
 function promos(id,off=false,thresholdOff=false){
  screen(id,id==='promos'?'Quản lý khuyến mãi':off?'Tắt voucher':'Tắt ưu đãi theo ngưỡng','/vouchers',968);
@@ -732,12 +702,12 @@ function voucher(i=-1,err=false){
  line(70,793,1140);btn(905,830,110,'Hủy','promos','plain');btn(1030,830,180,'Lưu voucher',err?'createPromo':'promos')
 }
 voucher();campaigns.forEach((v,i)=>voucher(i));voucher(-1,true);
-chapter('09   Đơn hàng toàn cửa hàng');orders('M');orders('M',true);sales.forEach((s,i)=>order(i,true));
-chapter('10   Thông báo hệ thống');
+chapter('07   Đơn hàng toàn cửa hàng');orders('M');orders('M',true);sales.forEach((s,i)=>order(i,true));
+chapter('08   Thông báo hệ thống');
 for(const a of [['403','Bạn không có quyền truy cập','Tài khoản hiện tại không được phép mở trang này.'],['404','Không tìm thấy nội dung','Sản phẩm hoặc đơn hàng bạn tìm không tồn tại.'],['500','Không thể tải trang','Đã có lỗi xảy ra khi xử lý yêu cầu. Vui lòng thử lại sau.']]){
- screen('error'+a[0],a[0]+' · '+a[1],'/error');header('C','');
+ screen('error'+a[0],a[0]+' · '+a[1],'/error');header('S','');
  label(70,248,1140,a[0],66,700,green,'center');label(70,357,1140,a[1],30,600,dark,'center');
- label(70,423,1140,a[2],16,400,muted,'center');btn(527,499,226,'Quay lại danh mục','catalog','primary','back');footer()
+ label(70,423,1140,a[2],16,400,muted,'center');btn(527,499,226,'Quay lại bán tại quầy','counter','primary','back');footer()
 }
 
 chapter('00   Bắt đầu');
@@ -746,11 +716,9 @@ brand(70,42,'home');label(616,51,594,'Desktop    /    1.280 px    /    Bootstrap
 label(70,157,710,'Mục lục thiết kế',34,600,dark);
 label(70,221,870,'Chọn một nhóm để xem các màn hình mẫu trong chế độ trình chiếu.',16,400,muted);
 const guide=[
- ['Truy cập','Trang chủ, đăng nhập và đăng ký','home'],
- ['Mua hàng','Danh mục, bộ lọc và chi tiết sản phẩm','catalog'],
- ['Giỏ hàng','Thanh toán mô phỏng cho khách hàng','cod'],
- ['Bán tại quầy','Danh mục và thanh toán cho nhân viên','counter'],
- ['Đơn hàng cá nhân','Lịch sử và chi tiết đơn của tôi','mine'],
+ ['Truy cập','Trang chủ, đăng nhập và thông báo phiên','home'],
+ ['Bán tại quầy','Danh mục, giỏ hàng và thanh toán tại quầy','counter'],
+ ['Đơn hàng nhân viên','Lịch sử và chi tiết đơn của tôi','staffOrders'],
  ['Sản phẩm','Thêm, sửa và ngừng kinh doanh','products'],
  ['Kho hàng','Tồn kho, nhập hàng và phiếu nhập','stock'],
  ['Khuyến mãi','Voucher và ưu đãi tự động','promos'],
@@ -758,7 +726,7 @@ const guide=[
  ['Thông báo hệ thống','Truy cập bị từ chối và lỗi trang','error403']
 ];
 guide.forEach((v,i)=>{
- let x=i<5?70:669,y=291+i%5*93;
+ let x=i<4?70:669,y=291+i%4*93;
  group('Mở / '+v[0],x,y,539,93,()=>{
   line(x,y,539);label(x,y+30,53,('0'+(i+1)).slice(-2),18,600,green);
   label(x+58,y+18,430,v[0],18,600,dark);
@@ -766,9 +734,9 @@ guide.forEach((v,i)=>{
   icon(x+505,y+35,'go')
  },v[2])
 });
-line(70,756,1140);
-btn(70,803,219,'Thành phần giao diện','kit','outline');btn(308,803,250,'Trang chủ kiêm nhiệm','hub','plain');
-btn(1017,803,193,'Mở trang chủ','home');link(578,813,144,'Nhận diện','identity','center');link(753,813,216,'Trạng thái và lỗi','states','center');
+line(70,690,1140);
+btn(70,740,219,'Thành phần giao diện','kit','outline');btn(308,740,250,'Trang chủ kiêm nhiệm','hub','plain');
+btn(1017,740,193,'Mở trang chủ','home');link(578,750,144,'Nhận diện','identity','center');link(753,750,216,'Trạng thái và lỗi','states','center');
 screen('kit','Thành phần giao diện','Bootstrap 5',1100);
 label(70,55,679,'Thành phần giao diện',31,600,dark);link(931,68,279,'Trở về mục lục','guide','right');
 label(70,115,1108,'Khung rộng 1.280 px    /    Vùng nội dung 1.140 px    /    12 cột    /    Khoảng cách giữa các cột 24 px',15,400,muted);
@@ -804,10 +772,10 @@ brand(70,42,'home');link(865,53,345,'Trở về mục lục','guide','right');li
 label(70,157,850,'Trạng thái và lỗi',34,600,dark);
 label(70,221,1080,'Chọn một tình huống để xem phản hồi trên giao diện.',16,400,muted);
 const cases=[
- ['Đăng ký và đăng nhập',[['Tên đăng nhập đã được sử dụng','registerError'],['Đăng nhập không thành công','loginError'],['Tài khoản bị vô hiệu hóa','disabled'],['Phiên đã hết hạn','expired']]],
+ ['Đăng nhập và phiên',[['Đăng nhập không thành công','loginError'],['Tài khoản bị vô hiệu hóa','disabled'],['Phiên đã hết hạn','expired'],['Đã đăng xuất','logout']]],
  ['Quản lý cửa hàng',[['Trùng mã sản phẩm','skuError'],['Số lượng nhập không hợp lệ','stockInvalid'],['Sai thời hạn voucher','dateError'],['Ngừng kinh doanh','stopDialog']]],
- ['Giỏ hàng và thanh toán',[['Sản phẩm thay đổi giá','priceChange'],['Không đủ hàng trong kho','stockError'],['Số điện thoại chưa đúng','deliveryError'],['Thanh toán thất bại','retry']]],
- ['Thông báo hệ thống',[['Không có quyền truy cập','error403'],['Không tìm thấy nội dung','error404'],['Không thể tải trang','error500'],['Không có kết quả tìm kiếm','none']]]
+ ['Bán hàng tại quầy',[['Sản phẩm thay đổi giá','staffPriceChange'],['Không đủ hàng trong kho','staffStockError'],['Số điện thoại chưa đúng','staffCustomerError'],['Thanh toán thất bại','staffRetry']]],
+ ['Thông báo hệ thống',[['Không có quyền truy cập','error403'],['Không tìm thấy nội dung','error404'],['Không thể tải trang','error500'],['Không có kết quả tìm kiếm','counterNone']]]
 ];
 cases.forEach((v,i)=>{
  const x=i%2?670:70,y=i>1?564:300;
@@ -959,7 +927,7 @@ async function buildFigma(){
  }
  if(emptyPage){
   page.name='BonsaiCare · Desktop';
-  try{page.flowStartingPoints=['guide','home','catalog','counter','products','hub'].map(k=>({nodeId:frames[k].id,name:frames[k].name.split('    ·')[0]}))}catch(e){console.warn(e)}
+  try{page.flowStartingPoints=['guide','home','counter','products','hub'].map(k=>({nodeId:frames[k].id,name:frames[k].name.split('    ·')[0]}))}catch(e){console.warn(e)}
  }
  page.selection=[frames.guide];
  figma.viewport.scrollAndZoomIntoView([frames.guide]);
