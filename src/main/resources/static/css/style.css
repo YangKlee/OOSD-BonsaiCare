@@ -611,6 +611,217 @@ body {
 	}
 }
 
+/* Trang chi tiết đơn hàng chỉ đọc (US-14 / TASK-72) */
+.bonsai-order-back-link {
+	color: var(--bonsai-primary);
+	font-weight: 500;
+	font-size: 0.9375rem;
+}
+
+.bonsai-order-back-link:hover,
+.bonsai-order-back-link:focus {
+	color: var(--bonsai-primary-hover);
+}
+
+.bonsai-order-title {
+	font-size: 1.75rem;
+	font-weight: 700;
+	color: var(--bonsai-ink);
+	letter-spacing: -0.02em;
+}
+
+.bonsai-order-status-pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 5.75rem;
+	padding: 0.35rem 0.85rem;
+	border-radius: 0.4rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.bonsai-order-status-completed {
+	background-color: var(--bonsai-status-bg);
+	color: var(--bonsai-primary-active);
+}
+
+.bonsai-order-status-canceled {
+	background-color: var(--bonsai-danger-bg);
+	color: var(--bonsai-danger-text);
+}
+
+.bonsai-order-status-neutral {
+	background-color: #eef1ee;
+	color: var(--bonsai-text);
+}
+
+.bonsai-order-banner {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	padding: 0.85rem 1rem;
+	border-radius: 0.5rem;
+	font-size: 0.9375rem;
+}
+
+.bonsai-order-banner-success {
+	background-color: var(--bonsai-soft-bg);
+	color: var(--bonsai-ink);
+}
+
+.bonsai-order-banner-success svg {
+	color: var(--bonsai-primary);
+}
+
+.bonsai-order-banner-danger {
+	background-color: var(--bonsai-danger-bg);
+	color: var(--bonsai-danger-text);
+}
+
+.bonsai-order-kv-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+}
+
+.bonsai-order-kv-row {
+	display: grid;
+	grid-template-columns: 11.5rem minmax(0, 1fr);
+	gap: 0.75rem;
+	align-items: baseline;
+}
+
+.bonsai-order-kv-list-compact .bonsai-order-kv-row {
+	grid-template-columns: 8.5rem minmax(0, 1fr);
+}
+
+.bonsai-order-kv-row dt {
+	margin: 0;
+	color: var(--bonsai-muted);
+	font-weight: 400;
+	font-size: 0.92rem;
+}
+
+.bonsai-order-kv-row dd {
+	overflow-wrap: anywhere;
+	margin: 0;
+	color: var(--bonsai-ink);
+	font-weight: 500;
+	font-size: 0.9375rem;
+}
+
+.bonsai-order-items-table thead th {
+	background-color: #f7f8f7;
+	color: var(--bonsai-ink);
+	font-weight: 600;
+	font-size: 0.875rem;
+	border-top: 0;
+	border-bottom: 1px solid var(--bonsai-border);
+	padding: 0.85rem 0.9rem;
+}
+
+.bonsai-order-items-table tbody td {
+	padding: 1rem 0.9rem;
+	border-bottom: 1px solid var(--bonsai-border);
+	color: var(--bonsai-text);
+}
+
+.bonsai-order-item-name {
+	font-weight: 600;
+	color: var(--bonsai-ink);
+}
+
+.bonsai-order-item-meta {
+	font-size: 0.85rem;
+	color: var(--bonsai-muted);
+	margin-top: 0.15rem;
+}
+
+.bonsai-order-discontinued-badge {
+	display: inline-block;
+	padding: 0.18rem 0.55rem;
+	border-radius: 0.35rem;
+	background-color: #f3f4f3;
+	border: 1px solid #d9dfd9;
+	color: var(--bonsai-muted);
+	font-size: 0.78rem;
+	font-weight: 500;
+}
+
+.bonsai-order-section-title {
+	font-size: 1.125rem;
+	font-weight: 700;
+	color: var(--bonsai-ink);
+}
+
+.bonsai-order-summary-card {
+	background-color: #ffffff;
+	border: 1px solid var(--bonsai-border);
+	border-radius: 0.75rem;
+	padding: 1.5rem;
+}
+
+.bonsai-order-summary-row {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 1rem;
+	margin-bottom: 0.65rem;
+	font-size: 0.9375rem;
+}
+
+.bonsai-order-summary-label {
+	overflow-wrap: anywhere;
+	color: var(--bonsai-muted);
+}
+
+.bonsai-order-summary-value {
+	color: var(--bonsai-text);
+	text-align: right;
+	white-space: nowrap;
+}
+
+.bonsai-order-summary-divider {
+	border-color: var(--bonsai-border);
+	opacity: 1;
+	margin: 1rem 0;
+}
+
+.bonsai-order-grand-total {
+	font-size: 1.375rem;
+	font-weight: 700;
+	color: var(--bonsai-primary);
+	white-space: nowrap;
+}
+
+.bonsai-order-promo-note {
+	overflow-wrap: anywhere;
+	font-size: 0.85rem;
+	color: var(--bonsai-muted);
+	line-height: 1.5;
+}
+
+.bonsai-order-voucher-warning {
+	font-size: 0.83rem;
+	color: #8a5317;
+	background-color: #fef6e7;
+	border: 1px solid #f4dfb4;
+	border-radius: 0.45rem;
+	padding: 0.55rem 0.75rem;
+	line-height: 1.45;
+}
+
+@media (max-width: 575.98px) {
+	.bonsai-order-kv-row,
+	.bonsai-order-kv-list-compact .bonsai-order-kv-row {
+		grid-template-columns: 1fr;
+		gap: 0.15rem;
+	}
+}
+
 /* Chân trang tối giản */
 .bonsai-footer {
 	flex-shrink: 0;

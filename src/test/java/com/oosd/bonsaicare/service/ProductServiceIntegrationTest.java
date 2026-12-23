@@ -123,7 +123,6 @@ class ProductServiceIntegrationTest {
 	@Test
 	@WithMockUser(roles = "MANAGER")
 	void createProductRejectsDuplicateCodeOfInactiveProduct() {
-		LocalDate today = businessTime.getTime().toLocalDate();
 		String code = uniqueCode("DC");
 
 		ProductCreateRequest request = durableRequest(code, ProductCategory.WATERING_CAN);
