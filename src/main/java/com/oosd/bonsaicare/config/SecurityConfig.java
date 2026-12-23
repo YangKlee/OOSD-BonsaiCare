@@ -58,6 +58,7 @@ public class SecurityConfig {
 				.headers(headers -> headers.frameOptions(FrameOptionsConfig::sameOrigin))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/", "/login", "/error", "/css/**", "/js/**", "/images/**", "/h2-console/**").permitAll()
+						.requestMatchers("/catalog/**").hasRole("STAFF")
 						.requestMatchers("/products/**").hasRole("MANAGER")
 						.requestMatchers("/inventory/**").hasRole("MANAGER")
 						.requestMatchers("/vouchers/**").hasRole("MANAGER")

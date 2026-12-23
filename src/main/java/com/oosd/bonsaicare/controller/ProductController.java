@@ -1,6 +1,5 @@
 package com.oosd.bonsaicare.controller;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -18,16 +17,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.oosd.bonsaicare.dto.CatalogSearchCriteria;
+import com.oosd.bonsaicare.dto.CatalogSearchResult;
 import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
 import com.oosd.bonsaicare.dto.ProductUpdateRequest;
 import com.oosd.bonsaicare.exception.DuplicateProductCodeException;
 import com.oosd.bonsaicare.exception.InvalidExpiryDateException;
+import com.oosd.bonsaicare.exception.InvalidFilterCriteriaException;
 import com.oosd.bonsaicare.exception.InvalidProductException;
 import com.oosd.bonsaicare.exception.ProductNotFoundException;
 import com.oosd.bonsaicare.model.CarePurpose;
@@ -42,11 +43,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 /**
- * Controller quản lý danh sách, chi tiết, thêm mới và cập nhật sản phẩm chăm sóc cây cảnh (chỉ dành cho {@code MANAGER}).
+ * Các thao tác quản lý mặc định yêu cầu MANAGER. Hai màn hình tại quầy yêu cầu STAFF (D18).
  */
 @ConditionalOnWebApplication
 @Controller
-@RequestMapping("/products")
 @PreAuthorize("hasRole('MANAGER')")
 public class ProductController {
 
@@ -63,42 +63,31 @@ public class ProductController {
 		this.validator = validator;
 	}
 
-	@GetMapping
-	public String listProducts(
-			@RequestParam(name = "keyword", required = false) String keyword,
-			@RequestParam(name = "category", required = false) String rawCategory,
-			@RequestParam(name = "plantType", required = false) String rawPlantType,
-			@RequestParam(name = "carePurpose", required = false) String rawCarePurpose,
-			@RequestParam(name = "status", required = false) String rawStatus,
-			Model model) {
-		String trimmedKeyword = keyword == null ? "" : keyword.trim();
-		boolean[] hasInvalidFilter = { false };
+	@GetMapping("/catalog")
+	@PreAuthorize("hasRole('STAFF')")
+	public String listCatalog(@RequestParam Map<String, String> params, Model model) {
+		CatalogSearchCriteria criteria = filters(params, ProductStatus.ACTIVE, model);
+		populateList(model, productService.searchActiveCatalog(criteria));
+		return "catalog/list";
+	}
 
-		ProductCategory category = parseEnumSafely(ProductCategory.class, rawCategory, hasInvalidFilter);
-		PlantType plantType = parseEnumSafely(PlantType.class, rawPlantType, hasInvalidFilter);
-		CarePurpose carePurpose = parseEnumSafely(CarePurpose.class, rawCarePurpose, hasInvalidFilter);
-		ProductStatus status = parseEnumSafely(ProductStatus.class, rawStatus, hasInvalidFilter);
-
-		List<ProductDetailView> products = productService.searchProductsForManager(
-				trimmedKeyword, category, plantType, carePurpose, status);
-
-		model.addAttribute("products", products);
-		model.addAttribute("keyword", trimmedKeyword);
-		model.addAttribute("selectedCategory", category);
-		model.addAttribute("selectedPlantType", plantType);
-		model.addAttribute("selectedCarePurpose", carePurpose);
-		model.addAttribute("selectedStatus", status);
-		model.addAttribute("categories", ProductCategory.values());
-		model.addAttribute("plantTypes", PlantType.values());
-		model.addAttribute("carePurposes", CarePurpose.values());
+	@GetMapping("/products")
+	public String listProducts(@RequestParam Map<String, String> params, Model model) {
+		ProductStatus status = parseFilter(ProductStatus.class, params.get("status"), model);
+		populateList(model, productService.searchManagedProducts(filters(params, status, model)));
 		model.addAttribute("statuses", ProductStatus.values());
-		if (hasInvalidFilter[0]) {
-			model.addAttribute("filterWarning", "Một số tiêu chí lọc không hợp lệ đã được bỏ qua.");
-		}
 		return VIEW_MANAGE;
 	}
 
-	@GetMapping("/{id}")
+	@GetMapping("/catalog/{id}")
+	@PreAuthorize("hasRole('STAFF')")
+	public String showCatalogDetail(@PathVariable("id") String rawId, Model model) {
+		model.addAttribute("product", productService.getActiveProductDetail(parseProductIdOr404(rawId)));
+		model.addAttribute("isManagerView", false);
+		return VIEW_DETAIL;
+	}
+
+	@GetMapping("/products/{id}")
 	public String showProductDetail(@PathVariable("id") String rawId, Model model) {
 		ProductDetailView detail = findProductOr404(rawId);
 		model.addAttribute("product", detail);
@@ -108,14 +97,42 @@ public class ProductController {
 		return VIEW_DETAIL;
 	}
 
-	@GetMapping("/new")
+	@PostMapping("/products/{id}/deactivate")
+	public String deactivate(@PathVariable("id") String rawId, Model model, HttpServletResponse response,
+			RedirectAttributes redirectAttributes) {
+		try {
+			productService.changeStatus(parseProductIdOr404(rawId), ProductStatus.INACTIVE);
+			redirectAttributes.addFlashAttribute("flashSuccess", "Đã ngừng bán sản phẩm.");
+			return REDIRECT_PRODUCTS;
+		} catch (InvalidProductException ex) {
+			response.setStatus(HttpStatus.CONFLICT.value());
+			model.addAttribute("flashError", ex.getMessage());
+			return showProductDetail(rawId, model);
+		}
+	}
+
+	@PostMapping("/products/{id}/activate")
+	public String activate(@PathVariable("id") String rawId, Model model, HttpServletResponse response,
+			RedirectAttributes redirectAttributes) {
+		try {
+			productService.changeStatus(parseProductIdOr404(rawId), ProductStatus.ACTIVE);
+			redirectAttributes.addFlashAttribute("flashSuccess", "Đã mở bán lại sản phẩm.");
+			return REDIRECT_PRODUCTS;
+		} catch (InvalidProductException ex) {
+			response.setStatus(HttpStatus.BAD_REQUEST.value());
+			model.addAttribute("flashError", ex.getMessage());
+			return showProductDetail(rawId, model);
+		}
+	}
+
+	@GetMapping("/products/new")
 	public String showCreateForm(Model model) {
 		model.addAttribute("form", new ProductCreateRequest());
 		populateCreateModel(model);
 		return VIEW_FORM;
 	}
 
-	@PostMapping
+	@PostMapping("/products")
 	public String createProduct(
 			@Valid @ModelAttribute("form") ProductCreateRequest form,
 			BindingResult bindingResult,
@@ -161,7 +178,7 @@ public class ProductController {
 		}
 	}
 
-	@GetMapping("/{id}/edit")
+	@GetMapping("/products/{id}/edit")
 	public String showEditForm(@PathVariable("id") String rawId, Model model) {
 		ProductDetailView detail = findProductOr404(rawId);
 		model.addAttribute("form", ProductUpdateRequest.fromDetailView(detail));
@@ -169,7 +186,7 @@ public class ProductController {
 		return VIEW_FORM;
 	}
 
-	@PostMapping("/{id}")
+	@PostMapping("/products/{id}")
 	public String updateProduct(
 			@PathVariable("id") String rawId,
 			@ModelAttribute("form") ProductUpdateRequest form,
@@ -280,19 +297,26 @@ public class ProductController {
 		return VIEW_FORM;
 	}
 
-	private static <E extends Enum<E>> E parseEnumSafely(
-			Class<E> enumType,
-			String rawValue,
-			boolean[] hasInvalidFilter) {
-		if (rawValue == null || rawValue.isBlank()) {
-			return null;
-		}
+	private static CatalogSearchCriteria filters(Map<String, String> params, ProductStatus status, Model model) {
+		return new CatalogSearchCriteria(params.get("keyword"),
+				parseFilter(ProductCategory.class, params.get("category"), model),
+				parseFilter(PlantType.class, params.get("plantType"), model),
+				parseFilter(CarePurpose.class, params.get("carePurpose"), model), status);
+	}
+
+	private static <E extends Enum<E>> E parseFilter(Class<E> type, String value, Model model) {
 		try {
-			return Enum.valueOf(enumType, rawValue.trim().toUpperCase(Locale.ROOT));
-		} catch (IllegalArgumentException ex) {
-			hasInvalidFilter[0] = true;
+			return CatalogSearchCriteria.parseFilter(type, value);
+		} catch (InvalidFilterCriteriaException ex) {
+			model.addAttribute("filterWarning", "Một số tiêu chí lọc không hợp lệ đã được bỏ qua.");
 			return null;
 		}
+	}
+
+	private static void populateList(Model model, CatalogSearchResult result) {
+		model.addAttribute("result", result);
+		model.addAttribute("criteria", result.criteria());
+		populateEnums(model);
 	}
 
 	private static void bindInvalidProductError(
