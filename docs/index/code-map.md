@@ -7,14 +7,14 @@
 
 | # | Bảng | `database.sql` | `SDD §3.2` |
 | :-: | :--- | :--- | :--- |
-| 1 | `USER_ACCOUNT` | [DDL:L39-53](../../database.sql#L39) | [SDD:L274-285](../../docs/SDD_BonsaiCare.md#L274) |
-| 2 | `ACCOUNT_ROLE` | [DDL:L56-66](../../database.sql#L56) | [SDD:L286-292](../../docs/SDD_BonsaiCare.md#L286) |
-| 3 | `PRODUCT` | [DDL:L69-94](../../database.sql#L69) | [SDD:L293-307](../../docs/SDD_BonsaiCare.md#L293) |
-| 4 | `PRODUCT_PLANT_TYPE` | [DDL:L97-115](../../database.sql#L97) | [SDD:L308-314](../../docs/SDD_BonsaiCare.md#L308) |
-| 5 | `PRODUCT_CARE_PURPOSE` | [DDL:L118-135](../../database.sql#L118) | [SDD:L315-321](../../docs/SDD_BonsaiCare.md#L315) |
-| 6 | `UNIQUE_INVENTORY_ITEM` | [DDL:L138-150](../../database.sql#L138) | [SDD:L322-329](../../docs/SDD_BonsaiCare.md#L322) |
-| 7 | `STOCK_RECEIPT` | [DDL:L153-175](../../database.sql#L153) | [SDD:L330-345](../../docs/SDD_BonsaiCare.md#L330) |
-| 8 | `ORDERS` | [DDL:L178-220](../../database.sql#L178) | [SDD:L346-369](../../docs/SDD_BonsaiCare.md#L346) |
+| 1 | `USER_ACCOUNT` | [DDL:L39-53](../../database.sql#L39) | [SDD:L273-284](../../docs/SDD_BonsaiCare.md#L273) |
+| 2 | `ACCOUNT_ROLE` | [DDL:L56-66](../../database.sql#L56) | [SDD:L285-291](../../docs/SDD_BonsaiCare.md#L285) |
+| 3 | `PRODUCT` | [DDL:L69-94](../../database.sql#L69) | [SDD:L292-306](../../docs/SDD_BonsaiCare.md#L292) |
+| 4 | `PRODUCT_PLANT_TYPE` | [DDL:L97-115](../../database.sql#L97) | [SDD:L307-313](../../docs/SDD_BonsaiCare.md#L307) |
+| 5 | `PRODUCT_CARE_PURPOSE` | [DDL:L118-135](../../database.sql#L118) | [SDD:L314-320](../../docs/SDD_BonsaiCare.md#L314) |
+| 6 | `UNIQUE_INVENTORY_ITEM` | [DDL:L138-150](../../database.sql#L138) | [SDD:L321-328](../../docs/SDD_BonsaiCare.md#L321) |
+| 7 | `STOCK_RECEIPT` | [DDL:L153-175](../../database.sql#L153) | [SDD:L329-344](../../docs/SDD_BonsaiCare.md#L329) |
+| 8 | `ORDERS` | [DDL:L178-220](../../database.sql#L178) | [SDD:L345-369](../../docs/SDD_BonsaiCare.md#L345) |
 | 9 | `ORDER_LINE` | [DDL:L223-238](../../database.sql#L223) | [SDD:L370-380](../../docs/SDD_BonsaiCare.md#L370) |
 | 10 | `ORDER_ITEM_SNAPSHOT` | [DDL:L241-260](../../database.sql#L241) | [SDD:L381-394](../../docs/SDD_BonsaiCare.md#L381) |
 | 11 | `CHARGE_LINE` | [DDL:L263-274](../../database.sql#L263) | [SDD:L395-403](../../docs/SDD_BonsaiCare.md#L395) |
@@ -25,26 +25,26 @@
 
 | Controller | `SDD §5.1` | Tuyến chính | Template |
 | :--- | :--- | :--- | :--- |
-| `AuthController` | [SDD:L688-699](../../docs/SDD_BonsaiCare.md#L688) | `GET /`, `GET /login`, `POST /login`, `POST /logout`, `GET /register`, `POST /register`, `ANY /h2-console/**` | `index`, `auth/login`, `auth/register` |
-| `ProductController` | [SDD:L700-714](../../docs/SDD_BonsaiCare.md#L700) | `GET /catalog`, `GET /catalog/{id}`, `GET /products`, `GET /products/{id}`, `GET /products/new`, `POST /products`, `GET /products/{id}/edit`, `POST /products/{id}`, `POST /products/{id}/deactivate`, `POST /products/{id}/activate` | `catalog/{list,detail,manage,form}` |
-| `InventoryController` | [SDD:L715-723](../../docs/SDD_BonsaiCare.md#L715) | `GET /inventory`, `GET /inventory/restock`, `POST /inventory/restock`, `GET /inventory/receipts` | `inventory/{list,restock,receipts}` |
-| `CartController` | [SDD:L724-736](../../docs/SDD_BonsaiCare.md#L724) | `GET /cart`, `POST /cart/items`, `POST /cart/items/{id}`, `POST /cart/items/{id}/remove`, `POST /cart/clear`, `POST /cart/voucher`, `POST /cart/voucher/remove`, `POST /sales/checkout` | `cart/index` (gộp `/sales/checkout`) |
-| `VoucherController` | [SDD:L737-748](../../docs/SDD_BonsaiCare.md#L737) | `GET /vouchers`, `GET /vouchers/new`, `POST /vouchers`, `GET /vouchers/{id}/edit`, `POST /vouchers/{id}`, `POST /vouchers/{id}/toggle`, `POST /vouchers/threshold` | `voucher/{list,form}` (gộp threshold) |
-| `OrderController` | [SDD:L749-755](../../docs/SDD_BonsaiCare.md#L749) | `GET /orders`, `GET /orders/{orderId}` | `order/{list,detail}` |
+| `AuthController` | [SDD:L686-695](../../docs/SDD_BonsaiCare.md#L686) | `GET /`, `GET /login`, `POST /login`, `POST /logout`, `ANY /h2-console/**` | `index`, `auth/login` |
+| `ProductController` | [SDD:L696-710](../../docs/SDD_BonsaiCare.md#L696) | `GET /catalog`, `GET /catalog/{id}`, `GET /products`, `GET /products/{id}`, `GET /products/new`, `POST /products`, `GET /products/{id}/edit`, `POST /products/{id}`, `POST /products/{id}/deactivate`, `POST /products/{id}/activate` | `catalog/{list,detail,manage,form}` |
+| `InventoryController` | [SDD:L711-719](../../docs/SDD_BonsaiCare.md#L711) | `GET /inventory`, `GET /inventory/restock`, `POST /inventory/restock`, `GET /inventory/receipts` | `inventory/{list,restock,receipts}` |
+| `CartController` | [SDD:L720-732](../../docs/SDD_BonsaiCare.md#L720) | `GET /cart`, `POST /cart/items`, `POST /cart/items/{id}`, `POST /cart/items/{id}/remove`, `POST /cart/clear`, `POST /cart/voucher`, `POST /cart/voucher/remove`, `POST /sales/checkout` | `cart/index` (gộp `/sales/checkout`) |
+| `VoucherController` | [SDD:L733-744](../../docs/SDD_BonsaiCare.md#L733) | `GET /vouchers`, `GET /vouchers/new`, `POST /vouchers`, `GET /vouchers/{id}/edit`, `POST /vouchers/{id}`, `POST /vouchers/{id}/toggle`, `POST /vouchers/threshold` | `voucher/{list,form}` (gộp threshold) |
+| `OrderController` | [SDD:L745-751](../../docs/SDD_BonsaiCare.md#L745) | `GET /orders`, `GET /orders/{orderId}` | `order/{list,detail}` |
 
-> **Form DTO cốt lõi:** [SDD:L756-765](../../docs/SDD_BonsaiCare.md#L756) · **Bảo mật:** [SDD §6.1:L807-817](../../docs/SDD_BonsaiCare.md#L807) · **Xử lý lỗi & Log:** [SDD §6.3:L825-857](../../docs/SDD_BonsaiCare.md#L825) · **State Machine:** [SDD §4.4:L652-681](../../docs/SDD_BonsaiCare.md#L652).
+> **Form DTO cốt lõi:** [SDD:L752-762](../../docs/SDD_BonsaiCare.md#L752) · **Bảo mật:** [SDD §6.1:L805-815](../../docs/SDD_BonsaiCare.md#L805) · **Xử lý lỗi & Log:** [SDD §6.3:L823-853](../../docs/SDD_BonsaiCare.md#L823) · **State Machine:** [SDD §4.4:L650-679](../../docs/SDD_BonsaiCare.md#L650).
 
 ## 3. Phân hệ & Mẫu thiết kế (`SDD §2.4`, `§4.2`)
 
 | Chủ đề | Tham chiếu chính | Tham chiếu bổ sung |
 | :--- | :--- | :--- |
-| 07 phân hệ, Salespoint vs nhóm, Slot-Hook-Interface | [SDD §2.4:L168-222](../../docs/SDD_BonsaiCare.md#L168) | [class.puml](../../docs/uml/architecture/class.puml), [T07](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L1) |
+| 07 phân hệ, Salespoint vs nhóm, Slot-Hook-Interface | [SDD §2.4:L167-221](../../docs/SDD_BonsaiCare.md#L167) | [class.puml](../../docs/uml/architecture/class.puml), [T07](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L1) |
 | 4.2.1. Decorator Pattern — Xếp chồng Khuyến mãi & Tính tiền đ… | [SDD:L503-530](../../docs/SDD_BonsaiCare.md#L503) | [T05 §5:L447-490](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L447) |
 | 4.2.2. Template Method Pattern — Chuẩn hóa khung áp dụng Giảm… | [SDD:L531-538](../../docs/SDD_BonsaiCare.md#L531) | — |
 | 4.2.3. Simple Factory Pattern — Đóng gói lắp ráp Chuỗi tính g… | [SDD:L539-547](../../docs/SDD_BonsaiCare.md#L539) | — |
-| 4.2.4. Strategy Pattern — 05 Phương thức Thanh toán Mô phỏng… | [SDD:L548-580](../../docs/SDD_BonsaiCare.md#L548) | [T05 §6.1:L644-667](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L644) |
-| 4.2.5. Các mẫu thiết kế Kiến trúc, Dữ liệu & Tích hợp Framewo… | [SDD:L581-591](../../docs/SDD_BonsaiCare.md#L581) | — |
-| 4.2.6. Nguyên tắc không lạm dụng Mẫu thiết kế (Anti-Over-Engi… | [SDD:L592-599](../../docs/SDD_BonsaiCare.md#L592) | — |
+| 4.2.4. Strategy Pattern — 03 Phương thức Thanh toán Mô phỏng… | [SDD:L548-578](../../docs/SDD_BonsaiCare.md#L548) | [T05 §6.1:L644-665](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L644) |
+| 4.2.5. Các mẫu thiết kế Kiến trúc, Dữ liệu & Tích hợp Framewo… | [SDD:L579-589](../../docs/SDD_BonsaiCare.md#L579) | — |
+| 4.2.6. Nguyên tắc không lạm dụng Mẫu thiết kế (Anti-Over-Engi… | [SDD:L590-597](../../docs/SDD_BonsaiCare.md#L590) | — |
 
 ## 4. 29 Sơ đồ UML (14 tệp `.puml` độc lập + 15 sơ đồ `T04`–`T07`)
 
@@ -71,25 +71,25 @@
 
 | # | SRS | Tiêu đề | PlantUML (`T04`–`T07`) |
 | :-: | :--- | :--- | :--- |
-| 1 | [#fig-1](../../docs/SRS_BonsaiCare.md#L290) | System Use Case Diagram - BonsaiCare | [T04:L47-142](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L47) |
-| 2 | *(D02)* | Analysis Class Diagram - BonsaiCare Core Domain Model | [T04:L203-442](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L203) |
-| 3 | [#fig-3](../../docs/SRS_BonsaiCare.md#L464) | Sequence Diagram 3a - Create Product (UC-PRD-01) | [T04:L508-588](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L508) |
-| 4 | [#fig-4](../../docs/SRS_BonsaiCare.md#L472) | Sequence Diagram 3b - Discontinue Product (UC-PRD-01) | [T04:L613-664](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L613) |
-| 5 | [#fig-5](../../docs/SRS_BonsaiCare.md#L482) | Sequence Diagram 4 - Browse, Search & Filter Products (… | [T04:L689-757](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L689) |
-| 6 | [#fig-6](../../docs/SRS_BonsaiCare.md#L496) | BonsaiCare Order State Machine (Salespoint 11.0.0 Order… | [T05:L52-78](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L52) |
-| 7 | [#fig-7](../../docs/SRS_BonsaiCare.md#L506) | Sales Checkout with Voucher and Payment Strategy (UC-SA… | [T05:L109-279](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L109) |
-| 8 | [#fig-8](../../docs/SRS_BonsaiCare.md#L516) | BonsaiCare Decorator Pattern - Pricing & Voucher Pipeli… | [T05:L306-441](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L306) |
-| 9 | [#fig-9](../../docs/SRS_BonsaiCare.md#L542) | BonsaiCare Strategy Pattern - Simulated Payment Pipeline | [T05:L504-640](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L504) |
-| 10 | [#fig-10](../../docs/SRS_BonsaiCare.md#L569) | OOSD-BonsaiCare System Component Diagram (Target Archit… | [T06:L45-179](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L45) |
-| 11 | [#fig-11](../../docs/SRS_BonsaiCare.md#L579) | UC-AUT-01a Authentication Flow (Login and Session Creat… | [T06:L212-278](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L212) |
-| 12 | [#fig-12](../../docs/SRS_BonsaiCare.md#L587) | UC-AUT-01b Server-Side Authorization Enforcement (BR-09) | [T06:L295-345](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L295) |
-| 13 | [#fig-13](../../docs/SRS_BonsaiCare.md#L597) | UC-ORD-01 Role-Based Order History and Detail Lookup | [T06:L370-454](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L370) |
-| 14 | [#fig-14](../../docs/SRS_BonsaiCare.md#L613) | Master Design Class Diagram - OOSD-BonsaiCare (Target A… | [T07:L48-741](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L48) |
-| 15 | [#fig-15](../../docs/SRS_BonsaiCare.md#L625) | Core Domain, Salespoint Integration, Decorator and Paym… | [T07:L760-1015](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L760) |
+| 1 | [#fig-1](../../docs/SRS_BonsaiCare.md#L276) | System Use Case Diagram - BonsaiCare | [T04:L47-142](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L47) |
+| 2 | *(D02)* | Analysis Class Diagram - BonsaiCare Core Domain Model | [T04:L202-441](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L202) |
+| 3 | [#fig-3](../../docs/SRS_BonsaiCare.md#L436) | Sequence Diagram 3a - Create Product (UC-PRD-01) | [T04:L507-587](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L507) |
+| 4 | [#fig-4](../../docs/SRS_BonsaiCare.md#L444) | Sequence Diagram 3b - Discontinue Product (UC-PRD-01) | [T04:L612-663](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L612) |
+| 5 | [#fig-5](../../docs/SRS_BonsaiCare.md#L454) | Sequence Diagram 4 - Browse, Search & Filter Products (… | [T04:L688-756](../../docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md#L688) |
+| 6 | [#fig-6](../../docs/SRS_BonsaiCare.md#L468) | BonsaiCare Order State Machine (Salespoint 11.0.0 Order… | [T05:L52-78](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L52) |
+| 7 | [#fig-7](../../docs/SRS_BonsaiCare.md#L478) | Sales Checkout with Voucher and Payment Strategy (UC-SA… | [T05:L109-279](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L109) |
+| 8 | [#fig-8](../../docs/SRS_BonsaiCare.md#L488) | BonsaiCare Decorator Pattern - Pricing & Voucher Pipeli… | [T05:L306-441](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L306) |
+| 9 | [#fig-9](../../docs/SRS_BonsaiCare.md#L514) | BonsaiCare Strategy Pattern - Simulated Payment Pipeline | [T05:L504-640](../../docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md#L504) |
+| 10 | [#fig-10](../../docs/SRS_BonsaiCare.md#L539) | OOSD-BonsaiCare System Component Diagram (Target Archit… | [T06:L45-179](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L45) |
+| 11 | [#fig-11](../../docs/SRS_BonsaiCare.md#L549) | UC-AUT-01a Authentication Flow (Login and Session Creat… | [T06:L212-278](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L212) |
+| 12 | [#fig-12](../../docs/SRS_BonsaiCare.md#L557) | UC-AUT-01b Server-Side Authorization Enforcement (BR-09) | [T06:L295-345](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L295) |
+| 13 | [#fig-13](../../docs/SRS_BonsaiCare.md#L567) | UC-ORD-01 Role-Based Order History and Detail Lookup | [T06:L370-454](../../docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md#L370) |
+| 14 | [#fig-14](../../docs/SRS_BonsaiCare.md#L583) | Master Design Class Diagram - OOSD-BonsaiCare (Target A… | [T07:L48-741](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L48) |
+| 15 | [#fig-15](../../docs/SRS_BonsaiCare.md#L595) | Core Domain, Salespoint Integration, Decorator and Paym… | [T07:L760-1015](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L760) |
 
 ## 5. 31 Thư mục Màn hình UI (`docs/design/00..30/`)
 
-Ánh xạ tổng quan 11 section: [SDD §5.2:L766-804](../../docs/SDD_BonsaiCare.md#L766). Không đọc `desktop.js`/`anh.html`.
+Ánh xạ tổng quan 11 section: [SDD §5.2:L763-802](../../docs/SDD_BonsaiCare.md#L763). Không đọc `desktop.js`/`anh.html`.
 
 | Thư mục | PNG | Frames | Template Thymeleaf mục tiêu |
 | :--- | :-: | :--- | :--- |
