@@ -29,7 +29,7 @@ import com.oosd.bonsaicare.service.OrderQueryService;
 @Controller
 @ConditionalOnWebApplication
 @RequestMapping("/orders")
-@PreAuthorize("hasAnyRole('MANAGER','STAFF','CUSTOMER')")
+@PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 public class OrderController {
 
 	private final OrderQueryService orderQueryService;

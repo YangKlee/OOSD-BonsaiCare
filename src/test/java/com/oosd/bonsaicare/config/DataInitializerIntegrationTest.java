@@ -67,7 +67,7 @@ class DataInitializerIntegrationTest {
 			Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
 
 	private static final List<String> EXPECTED_USERNAMES =
-			List.of("manager", "staff1", "staff2", "owner", "customer1", "customer2");
+			List.of("manager", "staff1", "staff2", "owner");
 
 	private static final List<String> EXPECTED_PRODUCT_CODES =
 			List.of("PB-BS01", "PB-GN01", "DT-01", "DT-HC01", "BT-01", "BT-02", "DC-01", "DC-02");
@@ -103,14 +103,14 @@ class DataInitializerIntegrationTest {
 	private Environment environment;
 
 	@Test
-	void seedsSixActiveAccountsWithExpectedRolesAndBcryptHashes() {
+	void seedsFourActiveAccountsWithExpectedRolesAndBcryptHashes() {
 		Map<String, UserAccount> accountsByUsername = EXPECTED_USERNAMES.stream()
 				.collect(Collectors.toMap(
 						username -> username,
 						username -> userAccountManagement.findByUsername(username).orElseThrow()));
 
 		assertThat(accountsByUsername.values())
-				.hasSize(6)
+				.hasSize(4)
 				.allSatisfy(account -> {
 					assertThat(account.isEnabled()).isTrue();
 					assertThat(account.getFirstname()).isNotBlank();
@@ -128,14 +128,12 @@ class DataInitializerIntegrationTest {
 				});
 
 		assertThat(accountsByUsername.values().stream().map(UserAccount::getEmail).distinct().count())
-				.isEqualTo(6);
+				.isEqualTo(EXPECTED_USERNAMES.size());
 
 		assertExactRoles(accountsByUsername.get("manager"), Role.of("MANAGER"));
 		assertExactRoles(accountsByUsername.get("staff1"), Role.of("STAFF"));
 		assertExactRoles(accountsByUsername.get("staff2"), Role.of("STAFF"));
 		assertExactRoles(accountsByUsername.get("owner"), Role.of("MANAGER"), Role.of("STAFF"));
-		assertExactRoles(accountsByUsername.get("customer1"), Role.of("CUSTOMER"));
-		assertExactRoles(accountsByUsername.get("customer2"), Role.of("CUSTOMER"));
 	}
 
 	@Test
@@ -269,7 +267,7 @@ class DataInitializerIntegrationTest {
 		dataInitializer.initialize();
 		dataInitializer.initialize();
 
-		assertThat(accountsBefore).isEqualTo(6);
+		assertThat(accountsBefore).isEqualTo(EXPECTED_USERNAMES.size());
 		assertThat(productsBefore).isEqualTo(8);
 		assertThat(EXPECTED_USERNAMES.stream()
 				.filter(u -> userAccountManagement.findByUsername(u).isPresent())
@@ -300,9 +298,7 @@ class DataInitializerIntegrationTest {
 				"--" + DataInitializer.ENV_MANAGER_PASSWORD + "=ItManagerPass#1",
 				"--" + DataInitializer.ENV_STAFF1_PASSWORD + "=ItStaff1Pass#2",
 				"--" + DataInitializer.ENV_STAFF2_PASSWORD + "=ItStaff2Pass#3",
-				"--" + DataInitializer.ENV_OWNER_PASSWORD + "=ItOwnerPass#4",
-				"--" + DataInitializer.ENV_CUSTOMER1_PASSWORD + "=ItCustomer1Pass#5",
-				"--" + DataInitializer.ENV_CUSTOMER2_PASSWORD + "=ItCustomer2Pass#6"
+				"--" + DataInitializer.ENV_OWNER_PASSWORD + "=ItOwnerPass#4"
 		};
 
 		try (ConfigurableApplicationContext firstBoot = new SpringApplicationBuilder(BonsaicareApplication.class)
@@ -317,7 +313,7 @@ class DataInitializerIntegrationTest {
 			VoucherRepository firstVouchers = firstBoot.getBean(VoucherRepository.class);
 			OrderThresholdPolicyRepository firstPolicies = firstBoot.getBean(OrderThresholdPolicyRepository.class);
 
-			assertThat(firstAccounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(firstAccounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
 			UserAccount owner = firstAccounts.findByUsername("owner").orElseThrow();
 			assertThat(firstAuth.matches(UnencryptedPassword.of("ItOwnerPass#4"), owner.getPassword())).isTrue();
 
@@ -345,7 +341,7 @@ class DataInitializerIntegrationTest {
 			VoucherRepository secondVouchers = secondBoot.getBean(VoucherRepository.class);
 			OrderThresholdPolicyRepository secondPolicies = secondBoot.getBean(OrderThresholdPolicyRepository.class);
 
-			assertThat(secondAccounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(secondAccounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
 			assertThat(secondCatalog.count()).isEqualTo(8);
 			assertThat(secondInventory.count()).isEqualTo(8);
 			assertThat(secondReceipts.count()).isEqualTo(7);
@@ -403,8 +399,8 @@ class DataInitializerIntegrationTest {
 			org.salespointframework.core.DataInitializer initializer =
 					context.getBean("dataInitializer", org.salespointframework.core.DataInitializer.class);
 
-			// 06 tài khoản hoạt động + vai trò + BCrypt hash khớp <username>-dev-only
-			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			// 04 tài khoản hoạt động + vai trò + BCrypt hash khớp <username>-dev-only
+			assertThat(accounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
 			for (String username : EXPECTED_USERNAMES) {
 				UserAccount account = accounts.findByUsername(username).orElseThrow();
 				assertThat(account.isEnabled()).isTrue();
@@ -418,8 +414,6 @@ class DataInitializerIntegrationTest {
 			assertExactRoles(accounts.findByUsername("staff1").orElseThrow(), Role.of("STAFF"));
 			assertExactRoles(accounts.findByUsername("staff2").orElseThrow(), Role.of("STAFF"));
 			assertExactRoles(accounts.findByUsername("owner").orElseThrow(), Role.of("MANAGER"), Role.of("STAFF"));
-			assertExactRoles(accounts.findByUsername("customer1").orElseThrow(), Role.of("CUSTOMER"));
-			assertExactRoles(accounts.findByUsername("customer2").orElseThrow(), Role.of("CUSTOMER"));
 
 			// 08 sản phẩm + product_categories + tồn kho Metric.UNIT + 07 phiếu nhập
 			assertThat(catalog.count()).isEqualTo(8);
@@ -510,7 +504,7 @@ class DataInitializerIntegrationTest {
 			initializer.initialize();
 			populator.execute(dataSource);
 
-			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(accounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
 			assertThat(catalog.count()).isEqualTo(8);
 			assertThat(inv.count()).isEqualTo(8);
 			assertThat(receipts.count()).isEqualTo(7);
@@ -592,7 +586,7 @@ class DataInitializerIntegrationTest {
 
 			populator.execute(dataSource);
 
-			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(accounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
 			assertExactRoles(accounts.findByUsername("owner").orElseThrow(), Role.of("STAFF"));
 
 			assertThat(catalog.count()).isEqualTo(8);
@@ -642,8 +636,6 @@ class DataInitializerIntegrationTest {
 				"--" + DataInitializer.ENV_STAFF2_PASSWORD + "=",
 				"--" + DataInitializer.ENV_OWNER_PASSWORD + "=",
 				"--" + DataInitializer.ENV_MANAGER_STAFF_PASSWORD + "=",
-				"--" + DataInitializer.ENV_CUSTOMER1_PASSWORD + "=",
-				"--" + DataInitializer.ENV_CUSTOMER2_PASSWORD + "=",
 				"--" + DataInitializer.ENV_ALLOW_DEMO_PASSWORDS + "=",
 				"--" + DataInitializer.PROP_ALLOW_DEMO_PASSWORDS + "="
 		};
@@ -675,8 +667,6 @@ class DataInitializerIntegrationTest {
 				"--" + DataInitializer.ENV_STAFF2_PASSWORD + "=",
 				"--" + DataInitializer.ENV_OWNER_PASSWORD + "=",
 				"--" + DataInitializer.ENV_MANAGER_STAFF_PASSWORD + "=",
-				"--" + DataInitializer.ENV_CUSTOMER1_PASSWORD + "=",
-				"--" + DataInitializer.ENV_CUSTOMER2_PASSWORD + "=",
 				"--" + DataInitializer.ENV_ALLOW_DEMO_PASSWORDS + "=",
 				"--" + DataInitializer.PROP_ALLOW_DEMO_PASSWORDS + "=true"
 		};
@@ -687,7 +677,7 @@ class DataInitializerIntegrationTest {
 			UserAccountManagement accounts = context.getBean(UserAccountManagement.class);
 			AuthenticationManagement auth = context.getBean(AuthenticationManagement.class);
 
-			assertThat(accounts.findAll().stream().count()).isEqualTo(6);
+			assertThat(accounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
 			UserAccount manager = accounts.findByUsername("manager").orElseThrow();
 			assertThat(auth.matches(UnencryptedPassword.of("manager-dev-only"), manager.getPassword())).isTrue();
 		}
@@ -710,17 +700,17 @@ class DataInitializerIntegrationTest {
 				.web(WebApplicationType.NONE)
 				.run(args)) {
 			UserAccountManagement firstAccounts = firstBoot.getBean(UserAccountManagement.class);
-			UserAccount customer1 = firstAccounts.findByUsername("customer1").orElseThrow();
-			originalHash = customer1.getPassword().toString();
-			customer1.setUsername("customer1_renamed");
-			firstAccounts.save(customer1);
+			UserAccount staff2 = firstAccounts.findByUsername("staff2").orElseThrow();
+			originalHash = staff2.getPassword().toString();
+			staff2.setUsername("staff2_renamed");
+			firstAccounts.save(staff2);
 
-			assertThat(firstAccounts.findByUsername("customer1")).isEmpty();
-			assertThat(firstAccounts.findByUsername("customer1_renamed"))
+			assertThat(firstAccounts.findByUsername("staff2")).isEmpty();
+			assertThat(firstAccounts.findByUsername("staff2_renamed"))
 					.isPresent()
 					.get()
 					.extracting(UserAccount::getEmail)
-					.isEqualTo("customer1@bonsaicare.local");
+					.isEqualTo("staff2@bonsaicare.local");
 		}
 
 		try (ConfigurableApplicationContext secondBoot = new SpringApplicationBuilder(BonsaicareApplication.class)
@@ -732,13 +722,13 @@ class DataInitializerIntegrationTest {
 
 			secondInitializer.initialize();
 
-			assertThat(secondAccounts.findAll().stream().count()).isEqualTo(6);
-			assertThat(secondAccounts.findByUsername("customer1")).isEmpty();
+			assertThat(secondAccounts.findAll().stream().count()).isEqualTo(EXPECTED_USERNAMES.size());
+			assertThat(secondAccounts.findByUsername("staff2")).isEmpty();
 
-			UserAccount renamed = secondAccounts.findByUsername("customer1_renamed").orElseThrow();
-			assertThat(renamed.getEmail()).isEqualTo("customer1@bonsaicare.local");
+			UserAccount renamed = secondAccounts.findByUsername("staff2_renamed").orElseThrow();
+			assertThat(renamed.getEmail()).isEqualTo("staff2@bonsaicare.local");
 			assertThat(renamed.getPassword().toString()).isEqualTo(originalHash);
-			assertExactRoles(renamed, Role.of("CUSTOMER"));
+			assertExactRoles(renamed, Role.of("STAFF"));
 		}
 	}
 

@@ -1,6 +1,5 @@
 package com.oosd.bonsaicare.dto;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -13,6 +12,8 @@ import com.oosd.bonsaicare.model.PaymentStatus;
 /**
  * DTO bất biến đại diện toàn bộ chi tiết chỉ đọc của một đơn hàng (US-14 / FR-12.4).
  * Toàn bộ dữ liệu được ánh xạ hoàn chỉnh trong transaction service để tuân thủ {@code spring.jpa.open-in-view=false}.
+ * Với đơn hàng lịch sử trước D18 ({@code COD}, {@code PAY_LATER}, {@code PENDING_COD}, {@code DEFERRED}),
+ * {@code paymentMethodType} và {@code paymentStatus} có thể là {@code null} trong khi nhãn hiển thị vẫn đầy đủ.
  */
 public record OrderDetailView(
 		String orderId,
@@ -23,6 +24,8 @@ public record OrderDetailView(
 		String createdAtFormatted,
 		String creatorUsername,
 		String creatorRoleLabel,
+		String customerName,
+		String customerPhone,
 		String cancelReason,
 		List<LineItem> items,
 		PaymentMethodType paymentMethodType,
@@ -30,7 +33,6 @@ public record OrderDetailView(
 		PaymentStatus paymentStatus,
 		String paymentStatusLabel,
 		String paymentReference,
-		LocalDate paymentDueDate,
 		List<PaymentDetailRow> paymentRows,
 		long subtotalAmount,
 		List<DiscountLine> discountLines,
@@ -52,9 +54,7 @@ public record OrderDetailView(
 		Objects.requireNonNull(status, "Trạng thái đơn hàng không được để trống");
 		Objects.requireNonNull(statusLabel, "Nhãn trạng thái đơn hàng không được để trống");
 		Objects.requireNonNull(creatorUsername, "Tên người lập đơn không được để trống");
-		Objects.requireNonNull(paymentMethodType, "Phương thức thanh toán không được để trống");
 		Objects.requireNonNull(paymentMethodLabel, "Nhãn phương thức thanh toán không được để trống");
-		Objects.requireNonNull(paymentStatus, "Trạng thái thanh toán không được để trống");
 		Objects.requireNonNull(paymentStatusLabel, "Nhãn trạng thái thanh toán không được để trống");
 		items = items == null ? List.of() : List.copyOf(items);
 		paymentRows = paymentRows == null ? List.of() : List.copyOf(paymentRows);

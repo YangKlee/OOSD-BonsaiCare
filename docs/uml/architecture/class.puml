@@ -37,12 +37,9 @@ title BonsaiCare  /  Design class diagram
 
 package "Accounts and access" {
   class AuthController <<Controller>> {
-    + register(request: CustomerRegistrationRequest): String
+    + loginPage(): String
   }
-  class AccountService <<Service>> {
-    + getCurrentUser(): Optional<UserAccount>
-    + registerCustomer(request: CustomerRegistrationRequest): UserAccount
-  }
+  class DataInitializer
   interface UserAccountManagement <<interface>> <<Salespoint>> {
     + findByUsername(userName: String): Optional<UserAccount>
     + save(userAccount: UserAccount): UserAccount
@@ -59,8 +56,7 @@ package "Accounts and access" {
     + getName(): String
   }
   UserAccount "1" *-- "0..*" Role
-  AuthController ..> AccountService
-  AccountService ..> UserAccountManagement
+  DataInitializer ..> UserAccountManagement : seed internal accounts
   UserAccountManagement ..> UserAccount
 }
 
@@ -89,6 +85,8 @@ package "Orders and history" {
   class BonsaiOrder <<Entity>> {
     - orderCode: String
     - creatorUsernameSnapshot: String
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - subtotalAmount: long
     - totalDiscountAmount: long
     - paymentStatus: PaymentStatus
@@ -322,9 +320,8 @@ package "Pricing   /   Factory, Decorator and Template Method" #FFFDF8 {
 package "Simulated payments   /   Strategy" #FBFCFF {
   class PaymentProcessor <<Context>> #DFE6FE {
     - strategies: Map<PaymentMethodType, PaymentStrategy>
-    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
     + resolve(methodType: PaymentMethodType): PaymentStrategy
-    + validate(request: PaymentRequest, payableTotal: long,\n    currentUser: UserAccount, now: LocalDateTime): void
+    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
     + process(request: PaymentRequest, payableTotal: long,\n    orderCode: String, now: LocalDateTime): PaymentExecutionResult
   }
   interface PaymentStrategy <<interface>> <<Strategy>> #DFE6FE {
@@ -341,16 +338,11 @@ package "Simulated payments   /   Strategy" #FBFCFF {
   class BankTransferQrPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
     + supports(): PaymentMethodType
   }
-  class CodPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
-    + supports(): PaymentMethodType
-  }
-  class PayLaterPaymentStrategy <<ConcreteStrategy>> #EFF1FF {
-    + {static} MAX_PAY_LATER_LIMIT: long
-    + supports(): PaymentMethodType
-  }
   class PaymentRequest <<ValueObject>> {
     - methodType: PaymentMethodType
     - simulateSuccess: boolean
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - cashReceived: Long
     - qrTransferReference: String
   }
@@ -378,8 +370,6 @@ package "Simulated payments   /   Strategy" #FBFCFF {
   CashPaymentStrategy .up.|> PaymentStrategy
   CreditCardPaymentStrategy .up.|> PaymentStrategy
   BankTransferQrPaymentStrategy .up.|> PaymentStrategy
-  CodPaymentStrategy .up.|> PaymentStrategy
-  PayLaterPaymentStrategy .up.|> PaymentStrategy
 }
 
 ' Selected cross-package calls. The complete dependency list is in T07.

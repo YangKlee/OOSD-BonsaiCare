@@ -62,7 +62,7 @@ CREATE TABLE ACCOUNT_ROLE (
     CONSTRAINT pk_account_role         PRIMARY KEY (account_id, role_name),
     CONSTRAINT fk_account_role_account FOREIGN KEY (account_id)
         REFERENCES USER_ACCOUNT (account_id) ON DELETE CASCADE,
-    CONSTRAINT chk_account_role_name   CHECK (role_name IN ('MANAGER', 'STAFF', 'CUSTOMER'))
+    CONSTRAINT chk_account_role_name   CHECK (role_name IN ('MANAGER', 'STAFF'))
 );
 
 -- ----------------------------------------------------------------------------
@@ -182,6 +182,8 @@ CREATE TABLE ORDERS (
     order_code                VARCHAR(36)   NOT NULL, -- GUID (UUID)
     account_id                VARCHAR(36)   NOT NULL, -- ref (khong FK)
     creator_username_snapshot VARCHAR(30)   NOT NULL, -- snapshot
+    customer_name             VARCHAR(100)  NULL,     -- khach vang lai tai quay
+    customer_phone            VARCHAR(15)   NULL,
     date_created              TIMESTAMP     NOT NULL,
     order_status              VARCHAR(20)   NOT NULL,
     completed_at              TIMESTAMP     NULL,
@@ -200,25 +202,21 @@ CREATE TABLE ORDERS (
     payment_status            VARCHAR(20)   NOT NULL,
     payment_reference         VARCHAR(36)   NOT NULL, -- GUID (UUID)
     payment_details_snapshot  VARCHAR(1000) NOT NULL, -- khong luu full so the & CVV
-    payment_due_date          DATE          NULL,     -- chi co gia tri khi PAY_LATER
 
     CONSTRAINT pk_orders                     PRIMARY KEY (order_id),
     CONSTRAINT uk_orders_order_code          UNIQUE (order_code),
     CONSTRAINT chk_orders_status             CHECK (order_status IN ('OPEN', 'PAID', 'COMPLETED', 'CANCELED')),
     CONSTRAINT chk_orders_payment_method_type CHECK (payment_method_type IN (
         'CASH',
-        'COD',
         'CREDIT_CARD',
-        'BANK_TRANSFER_QR',
-        'PAY_LATER'
+        'BANK_TRANSFER_QR'
     )),
-    CONSTRAINT chk_orders_payment_status     CHECK (payment_status IN ('PAID', 'PENDING_COD', 'DEFERRED', 'FAILED')),
+    CONSTRAINT chk_orders_payment_status     CHECK (payment_status IN ('PAID', 'FAILED')),
     CONSTRAINT chk_orders_amounts            CHECK (
         subtotal_amount >= 0
         AND total_discount_amount >= 0
         AND total_discount_amount <= subtotal_amount
-    ),
-    CONSTRAINT chk_orders_payment_due_date   CHECK (payment_method_type = 'PAY_LATER' OR payment_due_date IS NULL)
+    )
 );
 
 -- ----------------------------------------------------------------------------

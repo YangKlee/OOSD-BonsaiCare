@@ -3,6 +3,7 @@ package com.oosd.bonsaicare.service;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,15 +12,16 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.salespointframework.payment.PaymentMethod;
+
 import com.oosd.bonsaicare.dto.OrderDetailView.PaymentDetailRow;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
-import com.oosd.bonsaicare.model.PaymentMethodType;
-import com.oosd.bonsaicare.model.PaymentStatus;
+import com.oosd.bonsaicare.model.LegacyPaymentMethod;
 
 /**
  * Helper chuyển đổi bản chụp thanh toán {@code paymentDetailsSnapshot} sang các dòng hiển thị an toàn theo chuẩn PCI
- * (PAY-BR03, PAY-BR06) và đúng cấu trúc 05 phương thức trên thiết kế UI BonsaiCare.
+ * (PAY-BR03, PAY-BR06) cho ba phương thức tại quầy (D18) và tương thích đọc lại đơn hàng lịch sử (COD, PAY_LATER).
  */
 final class OrderPaymentSnapshotFormatter {
 
@@ -34,22 +36,35 @@ final class OrderPaymentSnapshotFormatter {
 	private OrderPaymentSnapshotFormatter() {
 	}
 
-	static String paymentMethodLabel(PaymentMethodType type) {
-		return switch (type) {
-			case CASH -> "Tiền mặt tại quầy";
-			case COD -> "Thanh toán khi nhận hàng";
-			case CREDIT_CARD -> "Thẻ tín dụng";
-			case BANK_TRANSFER_QR -> "Chuyển khoản QR";
-			case PAY_LATER -> "Mua trước trả sau";
+	static String paymentMethodLabel(BonsaiOrder order) {
+		return paymentMethodLabel(order.getPaymentMethodTypeCode(), order.getPaymentMethod());
+	}
+
+	static String paymentMethodLabel(String methodTypeCode, PaymentMethod paymentMethod) {
+		String normalized = methodTypeCode == null ? "" : methodTypeCode.trim().toUpperCase(Locale.ROOT);
+		return switch (normalized) {
+			case "CASH" -> "Tiền mặt tại quầy";
+			case "CREDIT_CARD" -> "Thẻ tín dụng";
+			case "BANK_TRANSFER_QR" -> "Chuyển khoản QR";
+			case "COD" -> "Thanh toán khi nhận hàng";
+			case "PAY_LATER" -> "Mua trước trả sau";
+			default -> {
+				if (paymentMethod instanceof LegacyPaymentMethod legacy && !legacy.getDescription().isBlank()) {
+					yield legacy.getDescription();
+				}
+				yield normalized.isEmpty() ? "Không xác định" : methodTypeCode.trim();
+			}
 		};
 	}
 
-	static String paymentStatusLabel(PaymentStatus status) {
-		return switch (status) {
-			case PAID -> "Đã thanh toán";
-			case PENDING_COD -> "Chờ thu hộ";
-			case DEFERRED -> "Trả sau";
-			case FAILED -> "Thất bại";
+	static String paymentStatusLabel(String statusCode) {
+		String normalized = statusCode == null ? "" : statusCode.trim().toUpperCase(Locale.ROOT);
+		return switch (normalized) {
+			case "PAID" -> "Đã thanh toán";
+			case "FAILED" -> "Thất bại";
+			case "PENDING_COD" -> "Chờ thu hộ";
+			case "DEFERRED" -> "Trả sau";
+			default -> normalized.isEmpty() ? "Không xác định" : statusCode.trim();
 		};
 	}
 
@@ -63,12 +78,18 @@ final class OrderPaymentSnapshotFormatter {
 		Map<String, String> parsed = parseKeyValues(order.getPaymentDetailsSnapshot());
 		List<PaymentDetailRow> rows = new ArrayList<>();
 
-		switch (order.getPaymentMethodType()) {
-			case CASH -> appendCashRows(rows, parsed);
-			case COD -> appendCodRows(rows, parsed);
-			case CREDIT_CARD -> appendCreditCardRows(rows, parsed, order);
-			case BANK_TRANSFER_QR -> appendQrRows(rows, parsed, order);
-			case PAY_LATER -> appendPayLaterRows(rows, parsed, order);
+		String methodCode = order.getPaymentMethodTypeCode();
+		if (methodCode != null) {
+			switch (methodCode.toUpperCase(Locale.ROOT)) {
+				case "CASH" -> appendCashRows(rows, parsed);
+				case "COD" -> appendLegacyCodRows(rows, parsed);
+				case "CREDIT_CARD" -> appendCreditCardRows(rows, parsed, order);
+				case "BANK_TRANSFER_QR" -> appendQrRows(rows, parsed, order);
+				case "PAY_LATER" -> appendLegacyPayLaterRows(rows, parsed);
+				default -> {
+					// Rơi về nhánh sanitizeFallback bên dưới.
+				}
+			}
 		}
 
 		if (rows.isEmpty()) {
@@ -92,7 +113,7 @@ final class OrderPaymentSnapshotFormatter {
 		}
 	}
 
-	private static void appendCodRows(List<PaymentDetailRow> rows, Map<String, String> parsed) {
+	private static void appendLegacyCodRows(List<PaymentDetailRow> rows, Map<String, String> parsed) {
 		String recipientName = firstPresent(parsed, "recipientname", "recipient_name", "recipient", "nguoinhan", "name");
 		String recipientPhone = firstPresent(parsed, "recipientphone", "recipient_phone", "phone", "sdt");
 		String address = firstPresent(parsed, "shippingaddress", "shipping_address", "address", "diachi");
@@ -147,23 +168,15 @@ final class OrderPaymentSnapshotFormatter {
 		}
 	}
 
-	private static void appendPayLaterRows(
-			List<PaymentDetailRow> rows,
-			Map<String, String> parsed,
-			BonsaiOrder order) {
+	private static void appendLegacyPayLaterRows(List<PaymentDetailRow> rows, Map<String, String> parsed) {
 		String term = firstPresent(parsed, "termdays", "term_days", "paylatertermdays", "pay_later_term_days", "term", "kyhan");
 		if (term != null) {
 			rows.add(new PaymentDetailRow("Kỳ hạn", formatTerm(term)));
 		}
 
-		LocalDate dueDate = order.getPaymentDueDate();
-		if (dueDate != null) {
-			rows.add(new PaymentDetailRow("Hạn thanh toán", dueDate.format(DATE_FORMAT)));
-		} else {
-			String rawDueDate = firstPresent(parsed, "duedate", "due_date", "paymentduedate", "payment_due_date", "hanthanhtoan");
-			if (rawDueDate != null) {
-				rows.add(new PaymentDetailRow("Hạn thanh toán", rawDueDate));
-			}
+		String rawDueDate = firstPresent(parsed, "duedate", "due_date", "paymentduedate", "payment_due_date", "hanthanhtoan");
+		if (rawDueDate != null) {
+			rows.add(new PaymentDetailRow("Hạn thanh toán", formatDateOrRaw(rawDueDate)));
 		}
 	}
 
@@ -254,12 +267,12 @@ final class OrderPaymentSnapshotFormatter {
 		return rawTerm;
 	}
 
-	static String maskCardNumber(String rawCard) {
-		String card = rawCard == null ? "" : rawCard.replaceAll("[\\s-]", "");
-		if (!card.matches("[0-9*Xx•]{0,15}[0-9]{4}")) {
-			return "**** **** **** ****";
+	private static String formatDateOrRaw(String rawDate) {
+		try {
+			return LocalDate.parse(rawDate.trim()).format(DATE_FORMAT);
+		} catch (DateTimeParseException ex) {
+			return rawDate;
 		}
-		return "**** **** **** " + card.substring(card.length() - 4);
 	}
 
 	static String maskPhone(String rawPhone) {
@@ -279,11 +292,31 @@ final class OrderPaymentSnapshotFormatter {
 		return trimmed;
 	}
 
+	private static String joinWithDot(String left, String right) {
+		if (left != null && !left.isBlank() && right != null && !right.isBlank()) {
+			return left + " · " + right;
+		}
+		if (left != null && !left.isBlank()) {
+			return left;
+		}
+		return right == null ? "" : right;
+	}
+
+	static String maskCardNumber(String rawCard) {
+		String card = rawCard == null ? "" : rawCard.replaceAll("[\\s-]", "");
+		if (!card.matches("[0-9*Xx•]{0,15}[0-9]{4}")) {
+			return "**** **** **** ****";
+		}
+		return "**** **** **** " + card.substring(card.length() - 4);
+	}
+
 	private static String sanitizeFallback(BonsaiOrder order) {
 		String raw = order.getPaymentDetailsSnapshot();
 		if (raw == null || raw.isBlank()) {
 			if (order.getPaymentMethod() instanceof BonsaiPaymentMethod bpm) {
 				raw = bpm.getMaskedSummary();
+			} else if (order.getPaymentMethod() instanceof LegacyPaymentMethod legacy) {
+				raw = legacy.getMaskedSummary();
 			}
 		}
 		if (raw == null || raw.isBlank()) {
@@ -303,16 +336,6 @@ final class OrderPaymentSnapshotFormatter {
 		}
 		cardMatcher.appendTail(sb);
 		return sb.toString().trim();
-	}
-
-	private static String joinWithDot(String left, String right) {
-		if (left != null && !left.isBlank() && right != null && !right.isBlank()) {
-			return left + " · " + right;
-		}
-		if (left != null && !left.isBlank()) {
-			return left;
-		}
-		return right == null ? "" : right;
 	}
 
 }
