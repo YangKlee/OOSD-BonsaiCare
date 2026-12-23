@@ -37,7 +37,7 @@ Tài liệu `T04` chuyển hóa toàn bộ đặc tả yêu cầu của cả 03 
 
 <a id="t04-01"></a>
 
-![Ca sử dụng của quản lý, nhân viên và khách hàng](images/t04_01.png)
+![Ca sử dụng của quản lý và nhân viên bán hàng](images/t04_01.png)
 
 [Xem PNG gốc](images/t04_01.png) · [Phóng to bản SVG](images/t04_01.svg)
 
@@ -55,11 +55,9 @@ skinparam actorStyle awesome
 
 actor StoreManager
 actor SalesStaff
-actor Customer
 
 rectangle "BonsaiCare System" {
     package "Authentication & Authorization" {
-        usecase "Register Customer Account" as UC_REGISTER
         usecase "Log In" as UC_LOGIN
         usecase "Log Out" as UC_LOGOUT
         usecase "Enforce Server-Side Authorization" as UC_AUTHZ
@@ -116,15 +114,6 @@ UC_INV_VIEW -- SalesStaff
 UC_CART -- SalesStaff
 UC_CHECKOUT -- SalesStaff
 UC_ORD_LIST -- SalesStaff
-
-UC_REGISTER -- Customer
-UC_LOGIN -- Customer
-UC_LOGOUT -- Customer
-UC_PRD_BROWSE -- Customer
-UC_INV_VIEW -- Customer
-UC_CART -- Customer
-UC_CHECKOUT -- Customer
-UC_ORD_LIST -- Customer
 
 UC_PRD_DISC ..> UC_PRD_MGR : <<extend>>
 UC_PRD_REACT ..> UC_PRD_MGR : <<extend>>
@@ -225,7 +214,6 @@ skinparam ranksep 42
 enum RoleType <<enumeration>> {
     MANAGER
     STAFF
-    CUSTOMER
 }
 
 enum ProductCategory <<enumeration>> {
@@ -287,16 +275,12 @@ enum OrderStatus <<enumeration>> {
 
 enum PaymentMethodType <<enumeration>> {
     CASH
-    COD
     CREDIT_CARD
     BANK_TRANSFER_QR
-    PAY_LATER
 }
 
 enum PaymentStatus <<enumeration>> {
     PAID
-    PENDING_COD
-    DEFERRED
     FAILED
 }
 
@@ -378,6 +362,8 @@ class OrderThresholdPolicy {
 
 class Order {
     orderCode : Text
+    customerName : Text [0..1]
+    customerPhone : Text [0..1]
     createdAt : DateTime
     completedAt : DateTime [0..1]
     status : OrderStatus
@@ -411,7 +397,6 @@ class Payment {
     status : PaymentStatus
     reference : Text
     detailsSnapshot : Text
-    dueDate : Date [0..1]
     simulatedResult : Boolean
     processedAt : DateTime [0..1]
 }
@@ -708,14 +693,14 @@ title Sequence Diagram 4 - Browse, Search & Filter Products (UC-PRD-02 / EX-04)
 skinparam shadowing false
 skinparam responseMessageBelowArrow true
 
-actor "Customer or Sales Staff" as Shopper
+actor SalesStaff
 participant ":ProductController" as Ctrl
 participant ":ProductService" as Svc
 participant ":BonsaiCatalog" as Cat
 participant ":UniqueInventory" as Inv
 participant ":BusinessTime" as Time
 
-Shopper -> Ctrl : GET /catalog?keyword&category&plantType&carePurpose
+SalesStaff -> Ctrl : GET /catalog?keyword&category&plantType&carePurpose
 activate Ctrl
 Ctrl -> Svc : searchActiveCatalog(criteria)
 activate Svc
@@ -726,7 +711,7 @@ deactivate Svc
 
 alt invalid category, plantType or carePurpose parameter
     Svc --> Ctrl : throw InvalidFilterCriteriaException
-    Ctrl --> Shopper : 400 Bad Request (invalid filter message)
+    Ctrl --> SalesStaff : 400 Bad Request (invalid filter message)
 else valid search and filter parameters
     Svc -> Cat : findByBusinessStatus(ProductStatus.ACTIVE)
     activate Cat
@@ -739,7 +724,7 @@ else valid search and filter parameters
 
     alt filteredProducts is empty
         Svc --> Ctrl : CatalogSearchResult (emptyList, preservedCriteria)
-        Ctrl --> Shopper : 200 OK (empty notice, criteria preserved)
+        Ctrl --> SalesStaff : 200 OK (empty notice, criteria preserved)
     else filteredProducts not empty
         Svc -> Time : getTime()
         activate Time
@@ -762,7 +747,7 @@ else valid search and filter parameters
         end
 
         Svc --> Ctrl : CatalogSearchResult (productViews, preservedCriteria)
-        Ctrl --> Shopper : 200 OK (catalog list with stock & expiry badges)
+        Ctrl --> SalesStaff : 200 OK (catalog list with stock & expiry badges)
     end
 end
 

@@ -249,16 +249,12 @@ enum DiscountType <<enumeration>> {
 
 enum PaymentMethodType <<enumeration>> {
     CASH
-    COD
     CREDIT_CARD
     BANK_TRANSFER_QR
-    PAY_LATER
 }
 
 enum PaymentStatus <<enumeration>> {
     PAID
-    PENDING_COD
-    DEFERRED
     FAILED
 }
 
@@ -327,11 +323,12 @@ class OrderThresholdPolicy <<Entity>> {
 class BonsaiOrder <<Entity>> {
     - orderCode: String
     - creatorUsernameSnapshot: String
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - paymentMethodType: PaymentMethodType
     - paymentStatus: PaymentStatus
     - paymentReference: String
     - paymentDetailsSnapshot: String
-    - paymentDueDate: LocalDate
     - subtotalAmount: long
     - appliedVoucherCode: String
     - appliedVoucherSnapshot: String
@@ -450,9 +447,8 @@ class AppliedDiscount {
 
 class PaymentProcessor <<Context>> {
     - strategies: Map<PaymentMethodType, PaymentStrategy>
-    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
     + resolve(methodType: PaymentMethodType): PaymentStrategy
-    + validate(request: PaymentRequest, payableTotal: long, currentUser: UserAccount, now: LocalDateTime): void
+    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
     + process(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
     + generateQrPreview(payableTotal: long, transferReference: String): QrPaymentPreview
 }
@@ -467,10 +463,6 @@ class CashPaymentStrategy <<ConcreteStrategy>> {
     + supports(): PaymentMethodType
 }
 
-class CodPaymentStrategy <<ConcreteStrategy>> {
-    + supports(): PaymentMethodType
-}
-
 class CreditCardPaymentStrategy <<ConcreteStrategy>> {
     + supports(): PaymentMethodType
 }
@@ -479,26 +471,18 @@ class BankTransferQrPaymentStrategy <<ConcreteStrategy>> {
     + supports(): PaymentMethodType
 }
 
-class PayLaterPaymentStrategy <<ConcreteStrategy>> {
-    + {static} MAX_PAY_LATER_LIMIT: long
-    + supports(): PaymentMethodType
-}
-
 class PaymentRequest <<ValueObject>> {
     - methodType: PaymentMethodType
     - simulateSuccess: boolean
     - cashReceived: Long
-    - recipientName: String
-    - recipientPhone: String
-    - shippingAddress: String
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - cardNumber: String
     - cardHolderName: String
     - cardExpiry: String
     - cardCvv: String
     - qrTransferReference: String
     - qrTransferConfirmed: boolean
-    - payLaterTermDays: Integer
-    - payLaterTermsAccepted: boolean
 }
 
 class PaymentExecutionResult <<ValueObject>> {
@@ -508,7 +492,6 @@ class PaymentExecutionResult <<ValueObject>> {
     - paymentStatus: PaymentStatus
     - paymentReference: String
     - paymentDetailsSnapshot: String
-    - paymentDueDate: LocalDate
     - failureReason: String
 }
 
@@ -519,21 +502,6 @@ class QrPaymentPreview <<ValueObject>> {
     - transferReference: String
     - amount: long
     - qrPayload: String
-}
-
-class CustomerRegistrationRequest <<DTO>> {
-    - username: String
-    - fullName: String
-    - email: String
-    - password: String
-    - confirmPassword: String
-}
-
-class AccountService <<Service>> {
-    + getCurrentUser(): Optional<UserAccount>
-    + findByUsername(username: String): Optional<UserAccount>
-    + createIfAbsent(username: String, rawPassword: String, roles: Role...): UserAccount
-    + registerCustomer(request: CustomerRegistrationRequest): UserAccount
 }
 
 class ProductService <<Service>> {
@@ -574,7 +542,7 @@ class CartService <<Service>> {
 class SalesService <<Service>> {
     + checkout(cart: Cart, voucherCode: String, paymentRequest: PaymentRequest, currentUser: UserAccount): CheckoutResult
     - acquirePessimisticLock(product: BonsaiProduct): UniqueInventoryItem
-    - buildBonsaiOrder(cart: Cart, breakdown: PriceBreakdown, paymentResult: PaymentExecutionResult, currentUser: UserAccount): BonsaiOrder
+    - buildBonsaiOrder(orderCode: String, cart: Cart, breakdown: PriceBreakdown, paymentResult: PaymentExecutionResult,\n        currentUser: UserAccount, customerName: String, customerPhone: String): BonsaiOrder
 }
 
 class OrderQueryService <<Service>> {
@@ -584,8 +552,6 @@ class OrderQueryService <<Service>> {
 
 class AuthController <<Controller>> {
     + loginPage(): String
-    + registerPage(): String
-    + register(request: CustomerRegistrationRequest): String
 }
 
 class ProductController <<Controller>> {
@@ -656,8 +622,6 @@ class InvalidVoucherException
 class ProductNotSellableException
 class PriceChangedException
 class InvalidPaymentException
-class DuplicateUsernameException
-class DuplicateEmailException
 
 BonsaiProduct --|> SP_Product
 BonsaiOrder --|> SP_Order
@@ -704,10 +668,8 @@ PriceCalculator ..> PriceBreakdown : <<returns>>
 PriceBreakdown *-- "0..*" AppliedDiscount : -appliedDiscounts
 
 CashPaymentStrategy ..|> PaymentStrategy
-CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy
-PayLaterPaymentStrategy ..|> PaymentStrategy
 PaymentProcessor o--> "1..*" PaymentStrategy : -strategies
 PaymentProcessor ..> PaymentRequest : <<uses>>
 PaymentProcessor ..> PaymentExecutionResult : <<returns>>
@@ -721,11 +683,7 @@ InvalidVoucherException --|> BusinessRuleException
 ProductNotSellableException --|> BusinessRuleException
 PriceChangedException --|> BusinessRuleException
 InvalidPaymentException --|> BusinessRuleException
-DuplicateUsernameException --|> BusinessRuleException
-DuplicateEmailException --|> BusinessRuleException
 
-AuthController ..> AccountService
-AuthController ..> CustomerRegistrationRequest : <<uses>>
 ProductController ..> ProductService
 InventoryController ..> InventoryService
 CartController ..> CartService
@@ -734,11 +692,6 @@ VoucherController ..> VoucherService
 OrderController ..> OrderQueryService
 OrderController ..> SP_AuthMgmt
 
-AccountService ..> SP_UserAccMgmt
-AccountService ..> SP_AuthMgmt
-AccountService ..> CustomerRegistrationRequest : <<uses>>
-AccountService ..> DuplicateUsernameException : <<throws>>
-AccountService ..> DuplicateEmailException : <<throws>>
 ProductService ..> BonsaiCatalog
 ProductService ..> StockReceiptRepository
 ProductService ..> SP_UniqueInv
@@ -779,7 +732,7 @@ GlobalExceptionHandler ..> BusinessRuleException : <<handles>>
 
 SecurityConfig ..> SP_UserAccMgmt
 SecurityConfig ..> SP_Role
-DataInitializer ..> AccountService
+DataInitializer ..> SP_UserAccMgmt : <<seed>>
 DataInitializer ..> ProductService
 DataInitializer ..> InventoryService
 DataInitializer ..> VoucherService
@@ -793,7 +746,7 @@ DataInitializer ..> VoucherService
 
 ## 3. Sơ đồ 2 — Zoom View: Miền lõi, Salespoint, Decorator & Payment Strategy (Hỗ trợ in PDF)
 
-Sơ đồ 2 tập trung vào các quan hệ giữa thực thể miền, repository và các kiểu của Salespoint, cùng cả hai cụm mẫu thiết kế chính: **Decorator** (tính giá) và **Strategy** (thanh toán mô phỏng `D15`).
+Sơ đồ 2 tập trung vào các quan hệ giữa thực thể miền, repository và các kiểu của Salespoint, cùng cả hai cụm mẫu thiết kế chính: **Decorator** (tính giá) và **Strategy** (thanh toán mô phỏng `D18`).
 
 <a id="t07-02"></a>
 
@@ -895,11 +848,12 @@ class StockReceipt <<Entity>> {
 class BonsaiOrder <<Entity>> {
     - orderCode: String
     - creatorUsernameSnapshot: String
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - paymentMethodType: PaymentMethodType
     - paymentStatus: PaymentStatus
     - paymentReference: String
     - paymentDetailsSnapshot: String
-    - paymentDueDate: LocalDate
     - subtotalAmount: long
     - appliedVoucherCode: String
     - appliedVoucherSnapshot: String
@@ -916,23 +870,18 @@ class BonsaiPaymentMethod <<ValueObject>> {
 
 enum PaymentMethodType <<enumeration>> {
     CASH
-    COD
     CREDIT_CARD
     BANK_TRANSFER_QR
-    PAY_LATER
 }
 
 enum PaymentStatus <<enumeration>> {
     PAID
-    PENDING_COD
-    DEFERRED
     FAILED
 }
 
 class PaymentProcessor <<Context>> {
     - strategies: Map<PaymentMethodType, PaymentStrategy>
-    + allowedMethodsFor(user: UserAccount): List<PaymentMethodType>
-    + validate(request: PaymentRequest, payableTotal: long, currentUser: UserAccount, now: LocalDateTime): void
+    + validate(request: PaymentRequest, payableTotal: long, now: LocalDateTime): void
     + process(request: PaymentRequest, payableTotal: long, orderCode: String, now: LocalDateTime): PaymentExecutionResult
 }
 
@@ -943,10 +892,8 @@ interface PaymentStrategy <<interface>> <<Strategy>> {
 }
 
 class CashPaymentStrategy <<ConcreteStrategy>>
-class CodPaymentStrategy <<ConcreteStrategy>>
 class CreditCardPaymentStrategy <<ConcreteStrategy>>
 class BankTransferQrPaymentStrategy <<ConcreteStrategy>>
-class PayLaterPaymentStrategy <<ConcreteStrategy>>
 
 class OrderItemSnapshot <<Embeddable>> {
     - productCode: String
@@ -1060,10 +1007,8 @@ BonsaiOrder --> "1" PaymentStatus
 Z_Order --> "0..1" Z_PaymentMethod
 PaymentProcessor o--> "1..*" PaymentStrategy : -strategies
 CashPaymentStrategy ..|> PaymentStrategy
-CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy
-PayLaterPaymentStrategy ..|> PaymentStrategy
 PaymentProcessor ..> BonsaiPaymentMethod : <<creates>>
 
 @enduml
