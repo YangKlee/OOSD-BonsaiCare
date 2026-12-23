@@ -23,7 +23,7 @@ skinparam linetype polyline
 title BonsaiCare  /  Subsystem dependencies
 
 rectangle "BonsaiCare web application" {
-  component "<b>Accounts and access</b>\nAuthController, AccountService\nSpring Security, User Accounts" as Access <<subsystem>> #EAF3FE
+  component "<b>Accounts and access</b>\nAuthController, DataInitializer\nSpring Security, User Accounts" as Access <<subsystem>> #EAF3FE
   component "<b>Order history</b>\nOrderController\nOrderQueryService" as History <<subsystem>> #EAF3FE
   component "<b>Cart and checkout</b>\nCartController\nCartService, SalesService" as Sales <<subsystem>> #CBEDDE
   component "<b>Product catalog</b>\nProductController, ProductService\nBonsaiCatalog" as Catalog <<subsystem>>
