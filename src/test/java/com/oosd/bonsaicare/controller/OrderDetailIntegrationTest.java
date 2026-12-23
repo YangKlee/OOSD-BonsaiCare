@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +48,7 @@ import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.VoucherRepository;
 
 /**
- * Kiểm thử tích hợp MockMvc cho US-14 / TASK-72 (TC-ORD-03..07, TC-CUS-04).
+ * Kiểm thử tích hợp MockMvc cho US-14 / TASK-72 (TC-ORD-03..07, D18).
  * Cố ý KHÔNG gắn {@code @Transactional} trên lớp test để kiểm chứng thực tế {@code spring.jpa.open-in-view=false}.
  */
 @SpringBootTest
@@ -104,17 +103,8 @@ class OrderDetailIntegrationTest {
 	void unauthenticatedUserRedirectedToLogin() throws Exception {
 		BonsaiProduct product = createProductWithStock("Đất Akadama test auth", 90_000L, 10);
 		BonsaiOrder order = createCompletedOrder(
-				findSeededUser("staff1"),
-				product,
-				1,
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
-				"cashReceived=100000;changeAmount=10000",
-				null,
-				null,
-				null,
-				0L,
-				null);
+				findSeededUser("staff1"), product, 1, PaymentMethodType.CASH,
+				"cashReceived=100000;changeAmount=10000", null, null);
 
 		mockMvc.perform(get("/orders/{orderId}", order.getId()))
 				.andExpect(status().is3xxRedirection())
@@ -122,34 +112,19 @@ class OrderDetailIntegrationTest {
 	}
 
 	@Test
+	@WithMockUser(username = "staff1", roles = {})
+	void tcOrd03AuthenticatedUserWithoutInternalRoleCannotAccessOrders() throws Exception {
+		mockMvc.perform(get("/orders/{orderId}", UUID.randomUUID()))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
 	@WithMockUser(username = "staff1", roles = "STAFF")
-	void tcOrd03StaffCannotViewOtherStaffOrCustomerOrder() throws Exception {
+	void tcOrd03StaffCannotViewAnotherStaffOrderOrGuestDetails() throws Exception {
 		BonsaiProduct product = createProductWithStock("Kéo tỉa bí mật staff2", 160_000L, 10);
 		BonsaiOrder staff2Order = createCompletedOrder(
-				findSeededUser("staff2"),
-				product,
-				1,
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
-				"cashReceived=200000;changeAmount=40000",
-				null,
-				null,
-				null,
-				0L,
-				null);
-
-		BonsaiOrder customer1Order = createCompletedOrder(
-				findSeededUser("customer1"),
-				product,
-				1,
-				PaymentMethodType.COD,
-				PaymentStatus.PENDING_COD,
-				"recipientName=Nguyễn An;recipientPhone=0912345678;shippingAddress=12 Đường Mai",
-				null,
-				null,
-				null,
-				0L,
-				null);
+				findSeededUser("staff2"), product, 1, PaymentMethodType.CASH,
+				"cashReceived=200000;changeAmount=40000", "Nguyễn Bình", "0912345678");
 
 		mockMvc.perform(get("/orders/{orderId}", staff2Order.getId()))
 				.andExpect(status().isForbidden())
@@ -157,96 +132,35 @@ class OrderDetailIntegrationTest {
 				.andExpect(content().string(allOf(
 						containsString("Bạn không có quyền truy cập"),
 						not(containsString(staff2Order.getOrderCode())),
+						not(containsString(staff2Order.getPaymentReference())),
+						not(containsString("Nguyễn Bình")),
+						not(containsString("0912345678")),
 						not(containsString("Kéo tỉa bí mật staff2")))));
-
-		mockMvc.perform(get("/orders/{orderId}", customer1Order.getId()))
-				.andExpect(status().isForbidden())
-				.andExpect(content().string(not(containsString(customer1Order.getOrderCode()))));
-	}
-
-	@Test
-	@WithMockUser(username = "customer1", roles = "CUSTOMER")
-	void tcOrd03AndTcCus04CustomerCannotViewOtherCustomerOrStaffOrder() throws Exception {
-		BonsaiProduct product = createProductWithStock("Phân hữu cơ riêng tư customer2", 140_000L, 10);
-		BonsaiOrder customer2Order = createCompletedOrder(
-				findSeededUser("customer2"),
-				product,
-				1,
-				PaymentMethodType.COD,
-				PaymentStatus.PENDING_COD,
-				"recipientName=Trần Bình;recipientPhone=0987654321;shippingAddress=99 Đường Hoa",
-				null,
-				null,
-				null,
-				0L,
-				null);
-
-		BonsaiOrder staff1Order = createCompletedOrder(
-				findSeededUser("staff1"),
-				product,
-				1,
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
-				"cashReceived=150000;changeAmount=10000",
-				null,
-				null,
-				null,
-				0L,
-				null);
-
-		mockMvc.perform(get("/orders/{orderId}", customer2Order.getId()))
-				.andExpect(status().isForbidden())
-				.andExpect(view().name("error/403"))
-				.andExpect(content().string(allOf(
-						not(containsString(customer2Order.getPaymentReference())),
-						not(containsString("99 Đường Hoa")),
-						not(containsString(customer2Order.getOrderCode())),
-						not(containsString("Phân hữu cơ riêng tư customer2")))));
-
-		mockMvc.perform(get("/orders/{orderId}", staff1Order.getId()))
-				.andExpect(status().isForbidden())
-				.andExpect(content().string(not(containsString(staff1Order.getOrderCode()))));
 	}
 
 	@Test
 	@WithMockUser(username = "manager", roles = "MANAGER")
-	void tcOrd04ManagerViewsStaffCashAndCustomerCreditCardOrdersReadOnly() throws Exception {
+	void tcOrd04ManagerViewsStaffCashAndCardOrdersReadOnly() throws Exception {
 		BonsaiProduct product = createProductWithStock("Đất Akadama hạt trung", 250_000L, 20);
-		BonsaiOrder staff2CashOrder = createCompletedOrder(
-				findSeededUser("staff2"),
-				product,
-				2,
-				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
-				"cashReceived=550000;changeAmount=50000",
-				null,
-				null,
-				null,
-				0L,
-				null);
+		BonsaiOrder staff1CashOrder = createCompletedOrder(
+				findSeededUser("staff1"), product, 2, PaymentMethodType.CASH,
+				"cashReceived=550000;changeAmount=50000", "An <em>Đào</em>", "0901234567");
+		BonsaiOrder staff2CardOrder = createCompletedOrder(
+				findSeededUser("staff2"), product, 1, PaymentMethodType.CREDIT_CARD,
+				"method=CREDIT_CARD;card=**** **** **** 4242;holder=NGUYEN MINH AN;exp=08/29", null, null);
 
-		BonsaiOrder customer2CardOrder = createCompletedOrder(
-				findSeededUser("customer2"),
-				product,
-				1,
-				PaymentMethodType.CREDIT_CARD,
-				PaymentStatus.PAID,
-				"method=CREDIT_CARD;card=**** **** **** 4242;holder=NGUYEN MINH AN;exp=08/29",
-				null,
-				null,
-				null,
-				0L,
-				null);
-
-		mockMvc.perform(get("/orders/{orderId}", staff2CashOrder.getId()))
+		mockMvc.perform(get("/orders/{orderId}", staff1CashOrder.getId()))
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
 						anyOf(containsString("Tất cả đơn hàng"), containsString("Về trang chủ")),
 						containsString("Hoàn tất"),
-						containsString(staff2CashOrder.getOrderCode()),
-						containsString(staff2CashOrder.getId().toString()),
-						containsString("staff2 · Nhân viên"),
+						containsString(staff1CashOrder.getOrderCode()),
+						containsString(staff1CashOrder.getId().toString()),
+						containsString("staff1 · Nhân viên"),
+						containsString("An &lt;em&gt;Đào&lt;/em&gt;"),
+						not(containsString("<em>Đào</em>")),
+						containsString("0901234567"),
 						containsString("Tiền mặt tại quầy"),
 						containsString("Tiền khách đưa"),
 						containsString("550.000 đ"),
@@ -254,11 +168,13 @@ class OrderDetailIntegrationTest {
 						containsString("50.000 đ"),
 						not(containsString("Quay lại giỏ hàng")))));
 
-		mockMvc.perform(get("/orders/{orderId}", customer2CardOrder.getId()))
+		mockMvc.perform(get("/orders/{orderId}", staff2CardOrder.getId()))
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
-						containsString("customer2 · Khách hàng"),
+						containsString("staff2 · Nhân viên"),
+						not(containsString("Người mua")),
+						not(containsString("Số điện thoại")),
 						containsString("Thẻ tín dụng"),
 						containsString("**** **** **** 4242"),
 						not(containsString("NGUYEN MINH AN")),
@@ -268,42 +184,36 @@ class OrderDetailIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "owner", roles = { "MANAGER", "STAFF" })
-	void tcOrd04ManagerStaffViewsCustomerPayLaterOrder() throws Exception {
+	void tcOrd04ManagerStaffViewsAnotherStaffQrOrderWithOnlyGuestPhone() throws Exception {
 		BonsaiProduct product = createProductWithStock("Kéo tỉa dăm cao cấp", 300_000L, 10);
-		BonsaiOrder payLaterOrder = createCompletedOrder(
-				findSeededUser("customer2"),
-				product,
-				1,
-				PaymentMethodType.PAY_LATER,
-				PaymentStatus.DEFERRED,
-				"termDays=14",
-				LocalDate.of(2027, 1, 3),
-				null,
-				null,
-				0L,
-				null);
+		BonsaiOrder qrOrder = createCompletedOrder(
+				findSeededUser("staff2"), product, 1, PaymentMethodType.BANK_TRANSFER_QR,
+				"txCode=TX-QR-001;transferContent=BONSAI-TX-QR-001", null, "0901234567");
 
-		mockMvc.perform(get("/orders/{orderId}", payLaterOrder.getId()))
+		mockMvc.perform(get("/orders/{orderId}", qrOrder.getId()))
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
 						anyOf(containsString("Tất cả đơn hàng"), containsString("Về trang chủ")),
-						containsString("Mua trước trả sau"),
-						containsString("Trả sau"),
-						containsString("14 ngày"),
-						containsString("03/01/2027"))));
+						containsString("staff2 · Nhân viên"),
+						containsString("Chuyển khoản QR"),
+						containsString("Đã thanh toán"),
+						containsString("Mã giao dịch"),
+						containsString("BONSAI-TX-QR-001"),
+						not(containsString("Người mua")),
+						containsString("0901234567"))));
 	}
 
 	@Test
-	@WithMockUser(username = "customer1", roles = "CUSTOMER")
-	void customerOwnCanceledOrderShowsCancelReasonAndOnlyWorkingReturnLinks() throws Exception {
+	@WithMockUser(username = "staff1", roles = "STAFF")
+	void staffOwnCanceledOrderShowsCancelReasonAndOnlyWorkingReturnLinks() throws Exception {
 		BonsaiProduct product = createProductWithStock("Bình tưới đồng mini", 220_000L, 10);
 		BonsaiOrder canceledOrder = createCanceledOrder(
-				findSeededUser("customer1"),
+				findSeededUser("staff1"),
 				product,
 				1,
-				PaymentMethodType.COD,
-				"recipientName=Nguyễn Minh An;recipientPhone=0912345123;shippingAddress=12 đường Mai, TP. HCM",
+				PaymentMethodType.BANK_TRANSFER_QR,
+				"txCode=TX-QR-002;transferContent=BONSAI-TX-QR-002",
 				"Đơn đã hủy do thanh toán mô phỏng thất bại. Tồn kho không thay đổi.");
 
 		String html = mockMvc.perform(get("/orders/{orderId}", canceledOrder.getId()))
@@ -336,21 +246,12 @@ class OrderDetailIntegrationTest {
 	}
 
 	@Test
-	@WithMockUser(username = "customer1", roles = "CUSTOMER")
+	@WithMockUser(username = "staff1", roles = "STAFF")
 	void tcOrd06DiscontinuedAndMutatedProductPreservesOrderItemSnapshot() throws Exception {
 		BonsaiProduct product = createProductWithStock("Đất Akadama bản chụp cũ", 90_000L, 10);
 		BonsaiOrder order = createCompletedOrder(
-				findSeededUser("customer1"),
-				product,
-				2,
-				PaymentMethodType.COD,
-				PaymentStatus.PENDING_COD,
-				"recipientName=Nguyễn Minh An;recipientPhone=0912345123;shippingAddress=12 đường Mai, TP. HCM",
-				null,
-				null,
-				null,
-				0L,
-				null);
+				findSeededUser("staff1"), product, 2, PaymentMethodType.CASH,
+				"cashReceived=200000;changeAmount=20000", "Nguyễn Minh An", null);
 
 		BonsaiProduct reloaded = bonsaiCatalog.findById(product.getId()).orElseThrow();
 		reloaded.setName("Đất Akadama tên mới sau bán");
@@ -362,6 +263,8 @@ class OrderDetailIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(view().name("order/detail"))
 				.andExpect(content().string(allOf(
+						containsString("Nguyễn Minh An"),
+						not(containsString("Số điện thoại")),
 						containsString("Đất Akadama bản chụp cũ"),
 						containsString("90.000 đ"),
 						containsString("180.000 đ"),
@@ -395,8 +298,8 @@ class OrderDetailIntegrationTest {
 				product,
 				2,
 				PaymentMethodType.CASH,
-				PaymentStatus.PAID,
 				"cashReceived=500000;changeAmount=50000",
+				null,
 				null,
 				voucherCode,
 				voucherCode + "|PERCENTAGE|10|50000|200000",
@@ -455,9 +358,21 @@ class OrderDetailIntegrationTest {
 			BonsaiProduct product,
 			int quantity,
 			PaymentMethodType methodType,
-			PaymentStatus paymentStatus,
 			String paymentDetailsSnapshot,
-			LocalDate paymentDueDate,
+			String customerName,
+			String customerPhone) {
+		return createCompletedOrder(owner, product, quantity, methodType, paymentDetailsSnapshot,
+				customerName, customerPhone, null, null, 0L, null);
+	}
+
+	private BonsaiOrder createCompletedOrder(
+			UserAccount owner,
+			BonsaiProduct product,
+			int quantity,
+			PaymentMethodType methodType,
+			String paymentDetailsSnapshot,
+			String customerName,
+			String customerPhone,
 			String voucherCode,
 			String voucherSnapshot,
 			long totalDiscountAmount,
@@ -467,11 +382,12 @@ class OrderDetailIntegrationTest {
 				null,
 				owner.getId(),
 				owner.getUsername(),
+				customerName,
+				customerPhone,
 				new BonsaiPaymentMethod(methodType, methodType.getDisplayName(), "Bản chụp thanh toán"),
-				paymentStatus,
+				PaymentStatus.PAID,
 				UUID.randomUUID().toString(),
 				paymentDetailsSnapshot,
-				paymentDueDate,
 				subtotal,
 				voucherCode,
 				voucherSnapshot,
@@ -507,11 +423,12 @@ class OrderDetailIntegrationTest {
 				null,
 				owner.getId(),
 				owner.getUsername(),
+				null,
+				null,
 				new BonsaiPaymentMethod(methodType, methodType.getDisplayName(), "Thanh toán thất bại"),
 				PaymentStatus.FAILED,
 				UUID.randomUUID().toString(),
 				paymentDetailsSnapshot,
-				null,
 				subtotal,
 				null,
 				null,
