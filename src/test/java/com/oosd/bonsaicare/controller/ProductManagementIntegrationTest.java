@@ -643,28 +643,29 @@ class ProductManagementIntegrationTest {
 		BonsaiProduct ordered = persistProduct(
 				uniqueCode("ORD06"), "Phân bón đã có đơn gốc", 140_000L,
 				ProductCategory.FERTILIZER, SaleUnit.BOX, "Hộp 500 g", futureExpiry, 3, false);
-		String username = "cust_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
+		String username = "staff_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
 
 		BonsaiOrder savedOrder = transactionTemplate.execute(status -> {
 			BonsaiProduct p = catalog.findById(ordered.getId()).orElseThrow();
-			UserAccount customer = userAccountManagement.create(
+			UserAccount staff = userAccountManagement.create(
 					username,
 					UnencryptedPassword.of("Secret@12345"),
 					username + "@bonsaicare.local",
-					Role.of("CUSTOMER"));
+					Role.of("STAFF"));
 
 			Cart cart = new Cart();
 			cart.addOrUpdateItem(p, Quantity.of(3));
 
 			BonsaiOrder o = new BonsaiOrder(
 					null,
-					customer.getId(),
-					customer.getUsername(),
+					staff.getId(),
+					staff.getUsername(),
+					null,
+					null,
 					new BonsaiPaymentMethod(PaymentMethodType.CASH, "Tiền mặt tại quầy", "CASH"),
 					PaymentStatus.PAID,
 					UUID.randomUUID().toString(),
 					"method=CASH;received=400000",
-					null,
 					420_000L,
 					"TCPRD06",
 					"TCPRD06|FIXED_AMOUNT|20000",
@@ -753,15 +754,6 @@ class ProductManagementIntegrationTest {
 	@Test
 	@WithMockUser(username = "staff", roles = "STAFF")
 	void tcPrd12_staffForbiddenOnAllProductsRoutes() throws Exception {
-		assertForbiddenOnAllProductsRoutes();
-	}
-
-	/**
-	 * TC-PRD-12 (CUSTOMER): Toàn bộ tuyến /products/** bị chặn HTTP 403 và dữ liệu không đổi.
-	 */
-	@Test
-	@WithMockUser(username = "customer", roles = "CUSTOMER")
-	void tcPrd12_customerForbiddenOnAllProductsRoutes() throws Exception {
 		assertForbiddenOnAllProductsRoutes();
 	}
 

@@ -446,14 +446,14 @@ class ProductFormWebTests {
 				uniqueCode("LCK"), "Phân hữu cơ gốc", 120_000L,
 				ProductCategory.FERTILIZER, SaleUnit.BAG, "Túi 1 kg", expiry, 5, false);
 
-		String username = "cust_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
+		String username = "staff_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
 		BonsaiOrder order = transactionTemplate.execute(status -> {
 			BonsaiProduct p = catalog.findById(product.getId()).orElseThrow();
 			UserAccount account = userAccountManagement.create(
 					username,
 					UnencryptedPassword.of("Secret@12345"),
 					username + "@bonsaicare.local",
-					Role.of("CUSTOMER"));
+					Role.of("STAFF"));
 
 			Cart cart = new Cart();
 			cart.addOrUpdateItem(p, Quantity.of(2));
@@ -462,11 +462,12 @@ class ProductFormWebTests {
 					null,
 					account.getId(),
 					account.getUsername(),
+					null,
+					null,
 					new BonsaiPaymentMethod(PaymentMethodType.CASH, "Tiền mặt tại quầy", "CASH"),
 					PaymentStatus.PAID,
 					UUID.randomUUID().toString(),
 					"method=CASH;received=240000",
-					null,
 					240_000L,
 					"TEST20K",
 					"TEST20K|FIXED_AMOUNT|20000",
@@ -680,12 +681,6 @@ class ProductFormWebTests {
 	@Test
 	@WithMockUser(username = "staff", roles = "STAFF")
 	void pureStaffGets403OnAllCreateAndEditProductRoutes() throws Exception {
-		assertForbiddenOnAllProductFormRoutes();
-	}
-
-	@Test
-	@WithMockUser(username = "customer", roles = "CUSTOMER")
-	void customerGets403OnAllCreateAndEditProductRoutes() throws Exception {
 		assertForbiddenOnAllProductFormRoutes();
 	}
 
