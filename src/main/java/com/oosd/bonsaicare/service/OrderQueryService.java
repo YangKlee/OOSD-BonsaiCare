@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +30,6 @@ import com.oosd.bonsaicare.exception.OrderNotFoundException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.OrderItemSnapshot;
-import com.oosd.bonsaicare.model.PaymentMethodType;
 import com.oosd.bonsaicare.model.ProductStatus;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.model.Voucher;
@@ -47,6 +47,7 @@ public class OrderQueryService {
 
 	private static final Role ROLE_MANAGER = Role.of("MANAGER");
 	private static final Role ROLE_STAFF = Role.of("STAFF");
+	private static final Role ROLE_LEGACY_CUSTOMER = Role.of("CUSTOMER");
 	private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	private final OrderManagement<BonsaiOrder> orderManagement;
@@ -118,9 +119,9 @@ public class OrderQueryService {
 				order.getCancelReason(),
 				lineItems,
 				order.getPaymentMethodType(),
-				OrderPaymentSnapshotFormatter.paymentMethodLabel(order.getPaymentMethodType()),
+				OrderPaymentSnapshotFormatter.paymentMethodLabel(order),
 				order.getPaymentStatus(),
-				OrderPaymentSnapshotFormatter.paymentStatusLabel(order.getPaymentStatus()),
+				OrderPaymentSnapshotFormatter.paymentStatusLabel(order.getPaymentStatusCode()),
 				order.getPaymentReference(),
 				paymentRows,
 				order.getSubtotalAmount(),
@@ -223,14 +224,24 @@ public class OrderQueryService {
 				if (hasStaff) {
 					return "Nhân viên";
 				}
+				if (account.hasRole(ROLE_LEGACY_CUSTOMER)) {
+					return "Khách hàng";
+				}
 			}
 		}
-		return inferRoleFromPaymentMethod(order.getPaymentMethodType());
+		return inferRoleFromPaymentMethod(order.getPaymentMethodTypeCode());
 	}
 
-	private static String inferRoleFromPaymentMethod(PaymentMethodType methodType) {
-		if (methodType == PaymentMethodType.CASH) {
+	private static String inferRoleFromPaymentMethod(String methodTypeCode) {
+		if (methodTypeCode == null || methodTypeCode.isBlank()) {
+			return null;
+		}
+		String normalized = methodTypeCode.trim().toUpperCase(Locale.ROOT);
+		if ("CASH".equals(normalized)) {
 			return "Nhân viên";
+		}
+		if ("COD".equals(normalized) || "PAY_LATER".equals(normalized)) {
+			return "Khách hàng";
 		}
 		return null;
 	}

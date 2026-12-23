@@ -40,6 +40,7 @@ import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
 import com.oosd.bonsaicare.model.BonsaiProduct;
 import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.DiscountType;
+import com.oosd.bonsaicare.model.LegacyPaymentMethod;
 import com.oosd.bonsaicare.model.OrderItemSnapshot;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 import com.oosd.bonsaicare.model.PaymentStatus;
@@ -323,6 +324,98 @@ class OrderQueryDetailUnitTest {
 		assertThat(orderQueryService.getOrderDetail(canceledQrOrder.getId().toString(), owner).canReturnToCart()).isFalse();
 	}
 
+	@Test
+	void managerViewsLegacyCodOrderWithMaskedPhoneAndCustomerRole() {
+		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount manager = mockUser("manager", Role.of("MANAGER"));
+		BonsaiOrder codOrder = sampleLegacyOrder(
+				customer1,
+				"COD",
+				"Thanh toán khi nhận hàng (COD)",
+				"Nguyễn Minh An | 09•• ••• 678",
+				"PENDING_COD",
+				"recipientName=Nguyễn Minh An;recipientPhone=0912345678;shippingAddress=12 Đường Mai, TP. HCM",
+				OrderStatus.COMPLETED);
+
+		when(orderManagement.get(codOrder.getId())).thenReturn(Optional.of(codOrder));
+		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
+
+		OrderDetailView detail = orderQueryService.getOrderDetail(codOrder.getId().toString(), manager);
+		assertThat(detail.managerView()).isTrue();
+		assertThat(detail.canReturnToCart()).isFalse();
+		assertThat(detail.paymentMethodType()).isNull();
+		assertThat(detail.paymentStatus()).isNull();
+		assertThat(detail.paymentMethodLabel()).isEqualTo("Thanh toán khi nhận hàng");
+		assertThat(detail.paymentStatusLabel()).isEqualTo("Chờ thu hộ");
+		assertThat(detail.creatorDisplay()).isEqualTo("customer1 · Khách hàng");
+		assertThat(detail.paymentRows())
+				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
+				.containsExactly(
+						org.assertj.core.groups.Tuple.tuple("Người nhận", "Nguyễn Minh An · 09•• ••• 678"),
+						org.assertj.core.groups.Tuple.tuple("Địa chỉ", "12 Đường Mai, TP. HCM"));
+	}
+
+	@Test
+	void managerViewsLegacyPayLaterOrderWithFormattedDueDateAndFallbackCreatorRole() {
+		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount owner = mockUser("owner", Role.of("MANAGER"), Role.of("STAFF"));
+		BonsaiOrder payLaterOrder = sampleLegacyOrder(
+				customer1,
+				"PAY_LATER",
+				"Mua trước trả sau",
+				"Kỳ hạn 14 ngày",
+				"DEFERRED",
+				"termDays=14;dueDate=2027-01-03",
+				OrderStatus.COMPLETED);
+
+		when(orderManagement.get(payLaterOrder.getId())).thenReturn(Optional.of(payLaterOrder));
+		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.empty());
+
+		OrderDetailView detail = orderQueryService.getOrderDetail(payLaterOrder.getId().toString(), owner);
+		assertThat(detail.managerView()).isTrue();
+		assertThat(detail.paymentMethodType()).isNull();
+		assertThat(detail.paymentStatus()).isNull();
+		assertThat(detail.paymentMethodLabel()).isEqualTo("Mua trước trả sau");
+		assertThat(detail.paymentStatusLabel()).isEqualTo("Trả sau");
+		assertThat(detail.creatorDisplay()).isEqualTo("customer1 · Khách hàng");
+		assertThat(detail.paymentRows())
+				.extracting(OrderDetailView.PaymentDetailRow::label, OrderDetailView.PaymentDetailRow::value)
+				.containsExactly(
+						org.assertj.core.groups.Tuple.tuple("Kỳ hạn", "14 ngày"),
+						org.assertj.core.groups.Tuple.tuple("Hạn thanh toán", "03/01/2027"));
+	}
+
+	@Test
+	void legacyCanceledCodOrderIsReadableByManagerOnly() {
+		UserAccount customer1 = mockUser("customer1", Role.of("CUSTOMER"));
+		UserAccount staff1 = mockUser("staff1", Role.of("STAFF"));
+		UserAccount manager = mockUser("manager", Role.of("MANAGER"));
+		BonsaiOrder canceledCodOrder = sampleLegacyOrder(
+				customer1,
+				"COD",
+				"Thanh toán khi nhận hàng (COD)",
+				"Thanh toán thất bại",
+				"FAILED",
+				"recipientName=Nguyễn Minh An;recipientPhone=0912345678;shippingAddress=12 Đường Mai, TP. HCM",
+				OrderStatus.CANCELED);
+
+		when(orderManagement.get(canceledCodOrder.getId())).thenReturn(Optional.of(canceledCodOrder));
+		when(userAccountManagement.get(customer1.getId())).thenReturn(Optional.of(customer1));
+
+		OrderDetailView managerDetail = orderQueryService.getOrderDetail(canceledCodOrder.getId().toString(), manager);
+		assertThat(managerDetail.isCanceled()).isTrue();
+		assertThat(managerDetail.paymentMethodType()).isNull();
+		assertThat(managerDetail.paymentStatus()).isEqualTo(PaymentStatus.FAILED);
+		assertThat(managerDetail.paymentMethodLabel()).isEqualTo("Thanh toán khi nhận hàng");
+		assertThat(managerDetail.paymentStatusLabel()).isEqualTo("Thất bại");
+		assertThat(managerDetail.canReturnToCart()).isFalse();
+
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(canceledCodOrder.getId().toString(), staff1))
+				.isInstanceOf(AccessDeniedException.class);
+		assertThatThrownBy(() -> orderQueryService.getOrderDetail(canceledCodOrder.getId().toString(), customer1))
+				.isInstanceOf(AccessDeniedException.class);
+	}
+
 	private static UserAccount mockUser(String username, Role... roles) {
 		UserAccount account = mock(UserAccount.class);
 		UserAccountIdentifier id = UserAccountIdentifier.of(UUID.randomUUID().toString());
@@ -372,6 +465,29 @@ class OrderQueryDetailUnitTest {
 				subtotalAmount, null, null, 0L, null);
 		ReflectionTestUtils.setField(order, "orderStatus", orderStatus);
 		ReflectionTestUtils.setField(order, "dateCreated", LocalDateTime.of(2026, 12, 21, 10, 15, 23));
+		return order;
+	}
+
+	private static BonsaiOrder sampleLegacyOrder(
+			UserAccount creator,
+			String legacyMethodCode,
+			String description,
+			String maskedSummary,
+			String legacyPaymentStatusCode,
+			String paymentDetailsSnapshot,
+			OrderStatus orderStatus) {
+		BonsaiOrder order = sampleOrder(
+				creator,
+				PaymentMethodType.CASH,
+				PaymentStatus.PAID,
+				paymentDetailsSnapshot,
+				orderStatus,
+				430_000L,
+				null,
+				null);
+		order.setPaymentMethod(new LegacyPaymentMethod(legacyMethodCode, description, maskedSummary));
+		ReflectionTestUtils.setField(order, "paymentMethodTypeCode", legacyMethodCode);
+		ReflectionTestUtils.setField(order, "paymentStatusCode", legacyPaymentStatusCode);
 		return order;
 	}
 
