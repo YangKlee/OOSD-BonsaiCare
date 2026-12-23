@@ -98,8 +98,8 @@ flowchart TD
   1. Mô tả bối cảnh **Quản lý cửa hàng sản phẩm chăm sóc cây cảnh (OOSD-BonsaiCare)**:
      - Sản phẩm kinh doanh: **phân bón, đất trồng, bình tưới, dụng cụ cắt tỉa**.
      - Thuộc tính nghiệp vụ riêng cần bổ sung: **loại cây phù hợp, quy cách đóng gói, hạn sử dụng** (và mục đích chăm sóc).
-  2. Xác định danh sách **tác nhân và mục tiêu** của từng tác nhân (Mục 4 & 8.1): **Quản lý cửa hàng**, **Nhân viên bán hàng** và **Khách hàng**.
-     - Khách hàng (`ACT-03`, `CUSTOMER`) đăng nhập bằng tài khoản được cấp và tự mua theo `UC-SAL-01` (`D14`). Giữ luồng nhân viên bán tại quầy.
+  2. Xác định danh sách **tác nhân và mục tiêu** của từng tác nhân (Mục 4 & 8.1): **Quản lý cửa hàng** và **Nhân viên bán hàng**.
+     - Hệ thống gồm 02 vai trò nội bộ: `ACT-01` (`MANAGER`) và `ACT-02` (`STAFF`), hỗ trợ tài khoản kiêm nhiệm `MANAGER + STAFF` (`D1`, `D18`).
   3. Chốt **phạm vi bắt buộc** (`FR-01` → `FR-12`, Mục 3.1), **giới hạn phạm vi không làm** (Mục 17) và **các giả định** của hệ thống (Mục 3.2: một cửa hàng, thanh toán mô phỏng, lưu dữ liệu bền vững, dữ liệu mẫu trình diễn...).
   4. Chốt chính thức **02 chức năng mở rộng** (tuân thủ giới hạn tối đa 02 chức năng ở Mục 12.2):
      - **`EX-04`:** Lọc sản phẩm theo loại cây phù hợp hoặc mục đích chăm sóc *(phù hợp đặc thù cửa hàng sản phẩm chăm sóc cây cảnh)*.
@@ -143,9 +143,9 @@ flowchart TD
 - **Nội dung công việc:**
   1. Cụ thể hóa yêu cầu chức năng (Mục 5.3, 5.4 & 12.2):
      - **`FR-05`, `FR-06`:** Xem số lượng tồn kho hiện tại; Quản lý ghi nhận nhập thêm hàng, cập nhật tồn kho và lưu thông tin để tra cứu lại.
-     - **`FR-07`, `FR-08`:** Khách hàng và nhân viên tạo/cập nhật giỏ hàng theo phiên (thêm, sửa số lượng, xóa sản phẩm); tính thành tiền từng dòng và tổng tiền giỏ hàng.
-     - **`EX-05` (Thanh toán áp voucher khuyến mãi):** Quản lý thiết lập voucher khuyến mãi (mã voucher, giảm theo `%` có mức tối đa hoặc giảm số tiền cố định, giá trị đơn tối thiểu, thời gian hiệu lực, trạng thái); Khách hàng và nhân viên áp dụng mã voucher khi thanh toán để hệ thống kiểm tra và tính số tiền sau giảm (hỗ trợ xếp chồng theo quy tắc rõ ràng, ví dụ mã voucher kết hợp ưu đãi đơn hàng đạt ngưỡng).
-     - **`FR-09`, `FR-10`, `FR-11`:** Xác nhận mua hàng hoặc bán tại quầy bằng thanh toán mô phỏng (kiểm tra hợp lệ đơn, voucher và tồn kho trước khi hoàn tất); lưu đơn hàng, các dòng hàng và thông tin giảm giá tại thời điểm bán; chỉ cập nhật trừ tồn kho khi giao dịch thành công.
+     - **`FR-07`, `FR-08`:** Nhân viên tạo/cập nhật giỏ hàng theo phiên (thêm, sửa số lượng, xóa sản phẩm); tính thành tiền từng dòng và tổng tiền giỏ hàng.
+     - **`EX-05` (Thanh toán áp voucher khuyến mãi):** Quản lý thiết lập voucher khuyến mãi (mã voucher, giảm theo `%` có mức tối đa hoặc giảm số tiền cố định, giá trị đơn tối thiểu, thời gian hiệu lực, trạng thái); Nhân viên áp dụng mã voucher khi thanh toán để hệ thống kiểm tra và tính số tiền sau giảm (hỗ trợ xếp chồng theo quy tắc rõ ràng, ví dụ mã voucher kết hợp ưu đãi đơn hàng đạt ngưỡng).
+     - **`FR-09`, `FR-10`, `FR-11`:** Xác nhận bán tại quầy bằng thanh toán mô phỏng (kiểm tra hợp lệ đơn, voucher và tồn kho trước khi hoàn tất); lưu đơn hàng, các dòng hàng và thông tin giảm giá tại thời điểm bán; chỉ cập nhật trừ tồn kho khi giao dịch thành công.
   2. Cụ thể hóa đầy đủ **Quy tắc nghiệp vụ (Mục 6)** và **Quy tắc Voucher (`EX-05`)**:
      - Đầy đủ `BR-01` → `BR-08` và `BR-10` (số lượng nguyên dương, không bán sản phẩm ngừng kinh doanh, tính tổng tiền & giảm giá ở phía hệ thống không tin dữ liệu giao diện, kiểm tra tồn kho trước xác nhận, từ chối khi thiếu kho và không trừ kho khi thất bại, lưu thông tin giá & giảm giá tại thời điểm bán).
      - Quy tắc voucher: chỉ áp dụng voucher còn hiệu lực, đủ giá trị đơn tối thiểu, tổng tiền thanh toán cuối cùng không nhỏ hơn `0`, sửa/tắt voucher sau này không ảnh hưởng đơn hàng cũ.
@@ -168,16 +168,16 @@ flowchart TD
 - **Nội dung công việc:**
   1. Cụ thể hóa yêu cầu chức năng (Mục 5.1 & 5.4):
      - **`FR-01`:** Đăng nhập và đăng xuất; hiển thị và cho phép chức năng tùy theo vai trò.
-     - **`FR-02`:** Phân quyền tối thiểu giữa **Quản lý cửa hàng**, **Nhân viên bán hàng** và **Khách hàng**, nêu rõ nguyên tắc kiểm soát quyền ở phía máy chủ chứ không chỉ ẩn nút trên giao diện.
-     - **`FR-12`:** Tra cứu lịch sử đơn hàng và xem chi tiết đơn hàng (gồm các dòng hàng, đơn giá lúc bán và thông tin voucher/giảm giá nếu có), kiểm soát phạm vi xem theo vai trò (`BR-09`: Quản lý xem toàn bộ đơn hàng; khách và nhân viên chỉ xem đơn do mình lập).
-  2. Lập **Bảng phân quyền theo vai trò (`BR-09`)** cho toàn bộ chức năng `FR-01` → `FR-12`, `EX-04`, `EX-05` (gồm quyền quản lý voucher của Quản lý và quyền áp voucher của nhân viên và khách hàng).
+     - **`FR-02`:** Phân quyền tối thiểu giữa **Quản lý cửa hàng** và **Nhân viên bán hàng**, nêu rõ nguyên tắc kiểm soát quyền ở phía máy chủ chứ không chỉ ẩn nút trên giao diện.
+     - **`FR-12`:** Tra cứu lịch sử đơn hàng và xem chi tiết đơn hàng (gồm các dòng hàng, đơn giá lúc bán và thông tin voucher/giảm giá nếu có), kiểm soát phạm vi xem theo vai trò (`BR-09`: Quản lý xem toàn bộ đơn hàng; nhân viên thuần chỉ xem đơn do mình lập).
+  2. Lập **Bảng phân quyền theo vai trò (`BR-09`)** cho toàn bộ chức năng `FR-01` → `FR-12`, `EX-04`, `EX-05` (gồm quyền quản lý voucher của Quản lý và quyền áp voucher của nhân viên).
   3. Cụ thể hóa đầy đủ **07 Yêu cầu phi chức năng (`NFR-01` → `NFR-07`, Mục 7)** phù hợp với bối cảnh dự án.
   4. Viết **đặc tả chi tiết 02 Use Case**:
      - **UC Đăng nhập, đăng xuất & kiểm soát phân quyền**.
      - **UC Tra cứu lịch sử & chi tiết đơn hàng**.
 - **Tiêu chí chấp nhận (Acceptance Criteria):**
   - [ ] Đặc tả đầy đủ `FR-01`, `FR-02`, `FR-12`, `BR-09` và toàn bộ `NFR-01` → `NFR-07`.
-  - [ ] Bảng phân quyền phủ đủ 100% chức năng bắt buộc và 02 chức năng mở rộng (`EX-04`, `EX-05`), phân định rõ quyền của quản lý, nhân viên và khách hàng.
+  - [ ] Bảng phân quyền phủ đủ 100% chức năng bắt buộc và 02 chức năng mở rộng (`EX-04`, `EX-05`), phân định rõ quyền của quản lý và nhân viên.
   - [ ] Có đủ 02 bảng đặc tả Use Case chi tiết kèm các luồng ngoại lệ (sai thông tin đăng nhập, truy cập chức năng vượt quyền, không tìm thấy đơn hàng).
 
 ---
@@ -194,7 +194,7 @@ flowchart TD
   - **Sequence Diagram** luồng quản lý/lọc sản phẩm vẽ bằng **PlantUML**.
   - Bản phân định trách nhiệm thiết kế với thành phần **Salespoint `Catalog`** (Mục 9).
 - **Nội dung công việc:**
-  1. Vẽ **Use Case Diagram** tổng thể bằng **PlantUML** thể hiện đủ 3 tác nhân, các chức năng `FR-01` → `FR-12`, `EX-04`, `EX-05` và các quan hệ `<<include>>` / `<<extend>>` (vd: áp voucher `<<extend>>` bán hàng, lọc theo loại cây/mục đích `<<extend>>` xem danh mục, bán hàng `<<include>>` kiểm tra tồn kho).
+  1. Vẽ **Use Case Diagram** tổng thể bằng **PlantUML** thể hiện đủ 2 tác nhân nội bộ, các chức năng `FR-01` → `FR-12`, `EX-04`, `EX-05` và các quan hệ `<<include>>` / `<<extend>>` (vd: áp voucher `<<extend>>` bán hàng, lọc theo loại cây/mục đích `<<extend>>` xem danh mục, bán hàng `<<include>>` kiểm tra tồn kho).
   2. Vẽ **Analysis Class Diagram** tổng thể bằng **PlantUML** thể hiện các khái niệm miền cốt lõi (*Sản phẩm chăm sóc cây cảnh, Tồn kho, Phiếu nhập hàng, Giỏ hàng, Dòng giỏ hàng, Voucher khuyến mãi, Đơn hàng, Dòng đơn hàng, Tài khoản người dùng*) cùng quan hệ và bản số; viết mô tả ngắn trách nhiệm từng lớp phân tích (Mục 8.2).
   3. Vẽ **Sequence Diagram** bằng **PlantUML** cho luồng quản lý & ngừng kinh doanh sản phẩm (hoặc tìm kiếm & lọc sản phẩm theo loại cây/mục đích chăm sóc).
   4. Xác định rõ phần **Salespoint `Catalog`** cung cấp và phần nhóm cần mở rộng cho cửa hàng sản phẩm chăm sóc cây cảnh (không xây dựng lại chức năng nền tảng của `Catalog`).
@@ -245,7 +245,7 @@ flowchart TD
   - Bản phân định trách nhiệm thiết kế với **Salespoint `User Accounts`** và **Bản tổng hợp 05 nội dung sử dụng Salespoint Framework (Mục 9)**.
 - **Nội dung công việc:**
   1. Vẽ **Component Diagram** bằng **PlantUML** (Mục 8.3) mô tả các thành phần chính của hệ thống (Giao diện Web, các thành phần điều khiển & nghiệp vụ do nhóm thiết kế theo từng phân hệ, 4 thành phần Salespoint `Catalog`, `Inventory`, `Orders`, `User Accounts` và thành phần lưu trữ dữ liệu) cùng mối quan hệ tương tác giữa chúng.
-  2. Vẽ **Sequence Diagram** bằng **PlantUML** cho luồng đăng nhập/kiểm soát quyền truy cập chức năng quản lý (chặn truy cập trái phép ở máy chủ) và luồng tra cứu lịch sử/chi tiết đơn hàng theo vai trò (`MANAGER`, `STAFF`, `CUSTOMER`).
+  2. Vẽ **Sequence Diagram** bằng **PlantUML** cho luồng đăng nhập/kiểm soát quyền truy cập chức năng quản lý (chặn truy cập trái phép ở máy chủ) và luồng tra cứu lịch sử/chi tiết đơn hàng theo vai trò (`MANAGER`, `STAFF`).
   3. Xác định phần **Salespoint `User Accounts`** cung cấp vs phần nhóm thiết kế; tổng hợp cùng phần `Catalog` (`T04`) và `Inventory`/`Orders` (`T05`) để hoàn thiện bảng trả lời đủ **05 yêu cầu bắt buộc ở Mục 9**:
      1. Những thành phần Salespoint được sử dụng.
      2. Những lớp/dịch vụ nghiệp vụ nhóm tự phát triển.
