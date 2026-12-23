@@ -4,13 +4,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
 import javax.money.MonetaryAmount;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import org.salespointframework.order.Order;
 import org.salespointframework.useraccount.UserAccount.UserAccountIdentifier;
 
@@ -18,8 +17,6 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 
@@ -41,15 +38,11 @@ public class BonsaiOrder extends Order {
 	@Column(name = "customer_phone", length = 15, updatable = false)
 	private String customerPhone;
 
-	@Enumerated(EnumType.STRING)
-	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(name = "payment_method_type", length = 30)
-	private PaymentMethodType paymentMethodType;
+	private String paymentMethodTypeCode;
 
-	@Enumerated(EnumType.STRING)
-	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(name = "payment_status", length = 20)
-	private PaymentStatus paymentStatus;
+	private String paymentStatusCode;
 
 	@Column(name = "payment_reference", length = 36)
 	private String paymentReference;
@@ -119,8 +112,8 @@ public class BonsaiOrder extends Order {
 		this.creatorUsernameSnapshot = requireNonBlank(creatorUsernameSnapshot, "Tên người lập đơn", 30);
 		this.customerName = normalizeOptional(customerName, "Tên người mua", 100);
 		this.customerPhone = normalizeCustomerPhone(customerPhone);
-		this.paymentMethodType = paymentMethod.getMethodType();
-		this.paymentStatus = Objects.requireNonNull(paymentStatus, "Trạng thái thanh toán không được để trống");
+		this.paymentMethodTypeCode = paymentMethod.getMethodType().name();
+		this.paymentStatusCode = Objects.requireNonNull(paymentStatus, "Trạng thái thanh toán không được để trống").name();
 		this.paymentReference = requireNonBlank(paymentReference, "Mã tham chiếu thanh toán", 36);
 		this.paymentDetailsSnapshot = requireNonBlank(paymentDetailsSnapshot, "Bản chụp thanh toán", 1000);
 		this.subtotalAmount = subtotalAmount;
@@ -163,7 +156,7 @@ public class BonsaiOrder extends Order {
 	}
 
 	public void updatePaymentStatus(PaymentStatus paymentStatus) {
-		this.paymentStatus = Objects.requireNonNull(paymentStatus, "Trạng thái thanh toán không được để trống");
+		this.paymentStatusCode = Objects.requireNonNull(paymentStatus, "Trạng thái thanh toán không được để trống").name();
 	}
 
 	public String getOrderCode() {
@@ -183,11 +176,47 @@ public class BonsaiOrder extends Order {
 	}
 
 	public PaymentMethodType getPaymentMethodType() {
-		return paymentMethodType;
+		String code = getPaymentMethodTypeCode();
+		if (code == null) {
+			return null;
+		}
+		try {
+			return PaymentMethodType.valueOf(code.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException ex) {
+			return null;
+		}
+	}
+
+	public String getPaymentMethodTypeCode() {
+		if (paymentMethodTypeCode != null && !paymentMethodTypeCode.isBlank()) {
+			return paymentMethodTypeCode.trim();
+		}
+		if (getPaymentMethod() instanceof LegacyPaymentMethod legacy) {
+			return legacy.getLegacyMethodCode();
+		}
+		if (getPaymentMethod() instanceof BonsaiPaymentMethod bpm) {
+			return bpm.getMethodType().name();
+		}
+		return null;
 	}
 
 	public PaymentStatus getPaymentStatus() {
-		return paymentStatus;
+		String code = getPaymentStatusCode();
+		if (code == null) {
+			return null;
+		}
+		try {
+			return PaymentStatus.valueOf(code.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException ex) {
+			return null;
+		}
+	}
+
+	public String getPaymentStatusCode() {
+		if (paymentStatusCode == null || paymentStatusCode.isBlank()) {
+			return null;
+		}
+		return paymentStatusCode.trim();
 	}
 
 	public String getPaymentReference() {
