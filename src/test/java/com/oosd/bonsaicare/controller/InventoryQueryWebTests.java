@@ -209,12 +209,6 @@ class InventoryQueryWebTests {
 	}
 
 	@Test
-	@WithMockUser(username = "customer", roles = "CUSTOMER")
-	void tcInv06CustomerCannotAccessAnyInventoryRoute() throws Exception {
-		assertForbiddenForAllInventoryRoutes();
-	}
-
-	@Test
 	@WithMockUser(username = "dual_manager", roles = { "MANAGER", "STAFF" })
 	void dualRoleManagerAndStaffCanAccessInventoryAndReceiptHistory() throws Exception {
 		mockMvc.perform(get("/inventory")).andExpect(status().isOk());

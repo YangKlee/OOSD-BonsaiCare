@@ -47,7 +47,8 @@ class MasterLayoutWebTests {
 						containsString("/js/bootstrap.bundle.min.js"),
 						containsString("Dụng cụ và vật tư"),
 						containsString("href=\"/login\""),
-						containsString("href=\"/register\""),
+						not(containsString("/register")),
+						not(containsString("Tạo tài khoản")),
 						containsString("Cửa hàng sản phẩm chăm sóc cây cảnh"))))
 				.andExpect(content().string(not(containsString("Ngày nghiệp vụ"))))
 				.andExpect(content().string(not(containsString("UTC+7"))))
@@ -62,6 +63,16 @@ class MasterLayoutWebTests {
 		mockMvc.perform(get("/css/bootstrap.min.css")).andExpect(status().isOk());
 		mockMvc.perform(get("/js/bootstrap.bundle.min.js")).andExpect(status().isOk());
 		mockMvc.perform(get("/css/style.css")).andExpect(status().isOk());
+	}
+
+	@Test
+	void loginPageDoesNotOfferRegistrationOrShowRegistrationSuccess() throws Exception {
+		mockMvc.perform(get("/login").param("registered", "true"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(
+						containsString("Đăng nhập"),
+						not(containsString("/register")),
+						not(containsString("Đăng ký")))));
 	}
 
 	@Test
@@ -106,8 +117,8 @@ class MasterLayoutWebTests {
 	}
 
 	@Test
-	@WithMockUser(username = "khachhang", roles = "CUSTOMER")
-	void customerSeesShoppingNavbarAndSalespointCartBadgeCount() throws Exception {
+	@WithMockUser(username = "staff1", roles = "STAFF")
+	void staffSeesSalespointCartBadgeWithTotalQuantity() throws Exception {
 		BonsaiProduct sampleProduct = new BonsaiProduct(
 				"PB-LAYOUT-01",
 				"Phân bón hữu cơ thử nghiệm",
@@ -129,19 +140,9 @@ class MasterLayoutWebTests {
 		mockMvc.perform(get("/").session(session))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(
-						containsString("href=\"/catalog\""),
 						containsString("href=\"/cart\""),
-						containsString("href=\"/orders\""),
-						containsString(">khachhang<"),
-						containsString(">Khách hàng<"),
-						containsString("Mua sắm tại BonsaiCare"),
 						containsString("bonsai-cart-badge"),
-						containsString(">3<"),
-						containsString("action=\"/logout\""),
-						containsString("name=\"_csrf\""))))
-				.andExpect(content().string(not(containsString("href=\"/products\""))))
-				.andExpect(content().string(not(containsString("href=\"/inventory\""))))
-				.andExpect(content().string(not(containsString("href=\"/vouchers\""))));
+						containsString(">3<"))));
 	}
 
 	@Test
