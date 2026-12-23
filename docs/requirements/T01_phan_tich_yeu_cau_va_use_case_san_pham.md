@@ -13,13 +13,13 @@
 | **Phụ trách** | Dương |
 | **Task phụ thuộc đầu vào** | `T00` *(Bối cảnh cửa hàng sản phẩm chăm sóc cây cảnh, tác nhân, giả định và chốt `EX-04`, `EX-05`)* |
 | **Sản phẩm đầu ra** | Đặc tả `FR-03`, `FR-04`, `EX-04`; bộ quy tắc nghiệp vụ đặc thù sản phẩm chăm sóc cây cảnh; 02 bảng đặc tả Use Case chi tiết |
-| **Ngày lập** | 15/12/2026 *(cập nhật thống nhất khách hàng `/grill-me`, `D15`: 20/12/2026; đồng bộ `D17`: 21/12/2026)* |
-| **Phiên bản** | 1.4 — Đồng bộ quyết định `D17` (khôi phục quyền bán hàng tại quầy cho `STAFF` song song với `CUSTOMER` tự mua; cả hai đều thấy nút Thêm vào giỏ tại `/catalog`). |
+| **Ngày lập** | 15/12/2026, cập nhật ngày 23/12/2026 |
+| **Phiên bản** | 1.5 — Tra cứu danh mục theo quyền nội bộ (`D18`). |
 | **Tài liệu tham chiếu** | - [Đề án quản lý bán hàng Salespoint](../project/do_an_quan_ly_ban_hang_salespoint.md) *(Mục 4, 5.2, 6, 8.1, 12.2, 18 Câu hỏi 11, 19 dòng 25)*<br>- [Kế hoạch giai đoạn đầu](../project/ke_hoach_giai_doan_dau.md) *(Chi tiết `T01`, phụ thuộc `T02`–`T08`)*<br>- [T00 — TASK-1 Bối cảnh và phạm vi](./T00_boi_canh_va_pham_vi.md)<br>- `docs/archive/BonsaiCare_Boi-canh-va-pham-vi_Chuan-hoa.docx` *(bản nháp lưu trữ)*<br>- [Giới thiệu hệ thống](../../README.md) |
 
 ### 1.2. Phạm vi cụm Sản phẩm – Danh mục & Ranh giới trách nhiệm
 
-Cụm **Sản phẩm – Danh mục** chịu trách nhiệm quản lý toàn bộ thông tin định danh, thuộc tính đặc thù ngành chăm sóc cây cảnh, giá bán niêm yết, trạng thái kinh doanh, hạn sử dụng, cũng như cung cấp khả năng tra cứu, tìm kiếm (`FR-03`) và lọc theo thuộc tính chăm sóc cây (`EX-04`) cho **Quản lý cửa hàng** (`ACT-01`), **Nhân viên bán hàng** (`ACT-02`) và **Khách hàng** (`ACT-03`).
+Cụm **Sản phẩm – Danh mục** chịu trách nhiệm quản lý toàn bộ thông tin định danh, thuộc tính đặc thù ngành chăm sóc cây cảnh, giá bán niêm yết, trạng thái kinh doanh, hạn sử dụng, cũng như cung cấp khả năng tra cứu, tìm kiếm (`FR-03`) và lọc theo thuộc tính chăm sóc cây (`EX-04`) cho **Quản lý cửa hàng** (`ACT-01`) và **Nhân viên bán hàng** (`ACT-02`).
 
 Ranh giới phối hợp với hai cụm nghiệp vụ còn lại:
 - **Với cụm Tồn kho – Bán hàng – Voucher (`T02` — Hùng):**
@@ -80,13 +80,13 @@ Mỗi mặt hàng được quản lý như một đơn vị bán độc lập th
 
 ### 3.1. `FR-03` — Xem danh mục sản phẩm và tìm kiếm theo tên hoặc mã sản phẩm
 
-- **Mục đích:** Cung cấp danh sách sản phẩm tập trung, chính xác để Quản lý theo dõi danh mục và Nhân viên bán hàng tra cứu nhanh giá bán, quy cách, hạn sử dụng và tồn kho khả dụng khi tư vấn tại quầy. Khách tự mua cũng tra cứu được thông tin này trên `/catalog`.
-- **Tác nhân sử dụng:** Quản lý cửa hàng (`ACT-01`), Nhân viên bán hàng (`ACT-02`) và khách hàng (`ACT-03`).
+- **Mục đích:** Cung cấp danh sách sản phẩm tập trung, chính xác để Quản lý theo dõi danh mục và Nhân viên bán hàng tra cứu nhanh giá bán, quy cách, hạn sử dụng và tồn kho khả dụng khi tư vấn tại quầy.
+- **Tác nhân sử dụng:** Quản lý cửa hàng (`ACT-01`), Nhân viên bán hàng (`ACT-02`).
 - **Yêu cầu chi tiết:**
   1. **Hiển thị danh mục sản phẩm:**
      - Danh sách hiển thị tối thiểu các cột: `Mã sản phẩm`, `Tên sản phẩm`, `Nhóm hàng`, `Quy cách đóng gói`, `Đơn vị bán`, `Giá bán (VND)`, `Loại cây phù hợp`, `Mục đích chăm sóc`, `Hạn sử dụng` *(kèm nhãn cảnh báo nếu đã hết hạn)*, `Tồn kho hiện tại` *(chế độ đọc)*, `Trạng thái kinh doanh` và nhóm nút thao tác theo vai trò.
   2. **Phân tách phạm vi hiển thị theo vai trò (`FR-02`, `BR-09`):**
-     - **Nhân viên bán hàng (`ACT-02`) và khách hàng (`ACT-03`):** Tại màn hình danh mục/bán hàng mặc định **chỉ hiển thị các sản phẩm có trạng thái `Đang kinh doanh`** (`EX04-BR04`); không hiển thị nút Thêm/Sửa/Ngừng kinh doanh và chặn đưa sản phẩm hết hạn hoặc hết tồn kho vào giỏ.
+     - **Nhân viên bán hàng (`ACT-02`):** Tại màn hình danh mục/bán hàng mặc định **chỉ hiển thị các sản phẩm có trạng thái `Đang kinh doanh`** (`EX04-BR04`); không hiển thị nút Thêm/Sửa/Ngừng kinh doanh và chặn đưa sản phẩm hết hạn hoặc hết tồn kho vào giỏ.
      - **Quản lý cửa hàng (`ACT-01`):** Xem được **toàn bộ sản phẩm**, bao gồm cả `Đang kinh doanh` và `Ngừng kinh doanh`, kèm bộ lọc phụ theo `Trạng thái kinh doanh` và `Nhóm hàng` để phục vụ quản trị danh mục.
   3. **Tìm kiếm theo tên hoặc mã sản phẩm:**
      - Người dùng nhập từ khóa vào ô tìm kiếm (`keyword`). Hệ thống chuẩn hóa từ khóa bằng cách loại bỏ khoảng trắng đầu/cuối (`trim()`).
@@ -100,7 +100,7 @@ Mỗi mặt hàng được quản lý như một đơn vị bán độc lập th
 ### 3.2. `FR-04` — Quản lý thêm, cập nhật và ngừng kinh doanh sản phẩm
 
 - **Mục đích:** Cho phép Quản lý cửa hàng duy trì danh mục sản phẩm chăm sóc cây cảnh đầy đủ thông tin cốt lõi và thuộc tính đặc thù, đồng thời ngừng bán các mặt hàng lỗi thời hoặc hết hạn mà không phá vỡ lịch sử đơn hàng cũ.
-- **Tác nhân sử dụng:** Chỉ **Quản lý cửa hàng (`ACT-01`)**. Mọi yêu cầu `GET`/`POST`/`PUT`/`PATCH`/`DELETE` tới chức năng quản lý sản phẩm phải được kiểm tra vai trò `MANAGER` ở phía máy chủ (`FR-02`, `BR-09`, `NFR-03`). Nhân viên bán hàng (`ACT-02`) và khách hàng (`ACT-03`) gửi yêu cầu trực tiếp sẽ bị từ chối với lỗi `403 Forbidden`.
+- **Tác nhân sử dụng:** Chỉ **Quản lý cửa hàng (`ACT-01`)**. Mọi yêu cầu `GET`/`POST`/`PUT`/`PATCH`/`DELETE` tới chức năng quản lý sản phẩm phải được kiểm tra vai trò `MANAGER` ở phía máy chủ (`FR-02`, `BR-09`, `NFR-03`). Nhân viên bán hàng (`ACT-02`) gửi yêu cầu trực tiếp sẽ bị từ chối với lỗi `403 Forbidden`.
 - **Chi tiết các thao tác nghiệp vụ:**
 
 #### `FR-04.1` — Thêm mới sản phẩm
@@ -132,10 +132,10 @@ Mỗi mặt hàng được quản lý như một đơn vị bán độc lập th
 
 ### 3.3. `EX-04` — Lọc sản phẩm theo loại cây phù hợp hoặc mục đích chăm sóc *(Chức năng mở rộng)*
 
-- **Mục đích:** Giúp khách hàng và nhân viên tìm đúng nhóm sản phẩm theo nhu cầu (ví dụ: khách tìm đồ cắt tỉa cho bonsai, hoặc tìm phân bón kích rễ cho hoa lan), đồng thời hỗ trợ Quản lý rà soát danh mục theo từng nhu cầu chăm sóc cây.
-- **Tác nhân sử dụng:** Quản lý cửa hàng (`ACT-01`), nhân viên bán hàng (`ACT-02`) và khách hàng (`ACT-03`).
+- **Mục đích:** Giúp nhân viên tìm đúng nhóm sản phẩm theo nhu cầu (ví dụ: khách tìm đồ cắt tỉa cho bonsai, hoặc tìm phân bón kích rễ cho hoa lan), đồng thời hỗ trợ Quản lý rà soát danh mục theo từng nhu cầu chăm sóc cây.
+- **Tác nhân sử dụng:** Quản lý cửa hàng (`ACT-01`), nhân viên bán hàng (`ACT-02`).
 - **Yêu cầu chi tiết:**
-  1. **Tiêu chí lọc hỗ trợ (`D6` — áp dụng trên cả `/catalog` của `STAFF` hoặc `CUSTOMER` và `/products` của `MANAGER`):**
+  1. **Tiêu chí lọc hỗ trợ (`D6` — áp dụng trên cả `/catalog` của `STAFF` và `/products` của `MANAGER`):**
      - Bộ lọc **`Loại cây phù hợp`** *(dropdown chọn đơn)*: chọn từ danh sách giá trị chuẩn hóa *(mặc định `"Tất cả loại cây"`)*; sản phẩm gắn `"Dùng chung"` (`GENERAL`) tự khớp với mọi loại cây được chọn.
      - Bộ lọc **`Mục đích chăm sóc`** *(dropdown chọn đơn)*: chọn từ danh sách giá trị chuẩn hóa *(mặc định `"Tất cả mục đích"`)*.
      - Bộ lọc **`Nhóm hàng`** (`ProductCategory`, *dropdown chọn đơn*): `Phân bón`, `Đất trồng`, `Bình tưới`, `Dụng cụ cắt tỉa` *(mặc định `"Tất cả nhóm hàng"`; `MANAGER` trên `/products` có thêm lọc `Trạng thái kinh doanh`)*.
@@ -147,7 +147,7 @@ Mỗi mặt hàng được quản lý như một đơn vị bán độc lập th
      - Cung cấp thao tác **Xóa bộ lọc / Đặt lại** để đưa danh sách về trạng thái mặc định theo vai trò.
      - Nếu không có sản phẩm nào thỏa mãn tổ hợp tìm kiếm và lọc: hiển thị thông báo rõ ràng (*"Không có sản phẩm nào phù hợp với điều kiện lọc hiện tại"*), giữ nguyên các giá trị lọc đã chọn để người dùng nới lỏng tiêu chí, không tự động xóa điều kiện hay gợi ý sai tiêu chí.
   4. **Giới hạn nghiệp vụ của bộ lọc (`EX04-BR04`):**
-     - Ở màn hình bán hàng (`STAFF` hoặc `CUSTOMER`), kết quả lọc chỉ bao gồm sản phẩm `Đang kinh doanh`.
+     - Ở màn hình bán hàng (`STAFF`), kết quả lọc chỉ bao gồm sản phẩm `Đang kinh doanh`.
      - Bộ lọc không thay thế các bước kiểm tra tồn kho, hạn sử dụng hay phân quyền khi thao tác bán hàng.
 
 #### Ví dụ minh họa hoạt động của `EX-04`
@@ -163,7 +163,7 @@ Giả sử trong danh mục có 06 sản phẩm mẫu sau:
 | `BT-01` | Bình tưới vòi dài 1 lít | Bình tưới | `Dùng chung` | `Tưới nước & Phun sương` | Đang kinh doanh |
 | `DC-OLD` | Kéo tỉa lá đời cũ | Dụng cụ cắt tỉa | `Bonsai` | `Cắt tỉa & Tạo dáng` | **Ngừng kinh doanh** |
 
-Kết quả lọc đối với khách hàng và nhân viên (`STAFF` hoặc `CUSTOMER`):
+Kết quả lọc đối với nhân viên (`STAFF`):
 - **Trường hợp 1:** Chọn `Loại cây = Bonsai` + `Mục đích = Cắt tỉa & Tạo dáng` → Trả về **`DC-01`** (khớp trực tiếp `Bonsai` + `Cắt tỉa & Tạo dáng`) và **`DC-02`** (vì có `Dùng chung` + `Cắt tỉa & Tạo dáng`). **Loại bỏ** `PB-BS01`, `DT-01`, `BT-01` (sai mục đích) và **loại bỏ** `DC-OLD` (đã ngừng kinh doanh).
 - **Trường hợp 2:** Chọn `Loại cây = Hoa lan` + `Mục đích = Tưới nước & Phun sương` → Trả về **`BT-01`** (vì `Dùng chung` khớp với `Hoa lan` và có mục đích `Tưới nước & Phun sương`).
 - **Trường hợp 3:** Chọn `Loại cây = Hoa lan` + `Mục đích = Thay đất & Cải tạo giá thể` → Không có sản phẩm nào thỏa mãn → Hiển thị thông báo không có kết quả và giữ nguyên hai giá trị đã chọn.
@@ -184,7 +184,7 @@ Kết quả lọc đối với khách hàng và nhân viên (`STAFF` hoặc `CUS
 
 | Mã quy tắc | Tên quy tắc | Mô tả chi tiết |
 | :--- | :--- | :--- |
-| **`BR-02`** | **Chặn sản phẩm ngừng kinh doanh trong giỏ hàng mới** | Giỏ hàng không được chứa sản phẩm đã `Ngừng kinh doanh`. Hệ thống phải thực hiện kiểm tra chặn tại **03 lớp**:<br>1. **Lớp hiển thị danh mục bán hàng (`FR-03` / `EX-04`):** Không hiển thị sản phẩm `Ngừng kinh doanh` trên giao diện tìm kiếm/lọc bán hàng của nhân viên và khách hàng.<br>2. **Lớp thêm vào giỏ hàng (`FR-07`):** Khi có yêu cầu thêm vào giỏ hàng, máy chủ truy vấn lại trạng thái hiện tại của sản phẩm; nếu là `Ngừng kinh doanh`, từ chối và báo rõ *"Sản phẩm [Mã – Tên] đã ngừng kinh doanh, không thể thêm vào giỏ"*.<br>3. **Lớp xác nhận bán hàng (`FR-09`):** Trước khi ghi nhận đơn hàng và trừ tồn kho, máy chủ kiểm tra lại trạng thái toàn bộ các dòng trong giỏ; nếu có sản phẩm vừa bị Quản lý chuyển sang `Ngừng kinh doanh` trong lúc đang nằm trong giỏ chờ thanh toán, giao dịch bị từ chối, không trừ tồn kho và yêu cầu người dùng loại bỏ mặt hàng đó khỏi giỏ. |
+| **`BR-02`** | **Chặn sản phẩm ngừng kinh doanh trong giỏ hàng mới** | Giỏ hàng không được chứa sản phẩm đã `Ngừng kinh doanh`. Hệ thống phải thực hiện kiểm tra chặn tại **03 lớp**:<br>1. **Lớp hiển thị danh mục bán hàng (`FR-03` / `EX-04`):** Không hiển thị sản phẩm `Ngừng kinh doanh` trên giao diện tìm kiếm/lọc bán hàng của nhân viên.<br>2. **Lớp thêm vào giỏ hàng (`FR-07`):** Khi có yêu cầu thêm vào giỏ hàng, máy chủ truy vấn lại trạng thái hiện tại của sản phẩm; nếu là `Ngừng kinh doanh`, từ chối và báo rõ *"Sản phẩm [Mã – Tên] đã ngừng kinh doanh, không thể thêm vào giỏ"*.<br>3. **Lớp xác nhận bán hàng (`FR-09`):** Trước khi ghi nhận đơn hàng và trừ tồn kho, máy chủ kiểm tra lại trạng thái toàn bộ các dòng trong giỏ; nếu có sản phẩm vừa bị Quản lý chuyển sang `Ngừng kinh doanh` trong lúc đang nằm trong giỏ chờ thanh toán, giao dịch bị từ chối, không trừ tồn kho và yêu cầu người dùng loại bỏ mặt hàng đó khỏi giỏ. |
 | **`BR-08`** | **Bảo toàn dữ liệu lịch sử đơn hàng cũ** | Đơn hàng đã ghi nhận phải lưu giữ nguyên vẹn thông tin để tra cứu lâu dài (`Mã sản phẩm`, `Tên sản phẩm`, `Quy cách`, `Đơn giá tại thời điểm bán`, `Số lượng`, `Thành tiền`), không bị thay đổi hay mất dữ liệu khi thông tin sản phẩm hiện tại (tên, giá bán, quy cách) bị chỉnh sửa hoặc khi sản phẩm chuyển sang `Ngừng kinh doanh`. |
 | **`BR-PRD-04`** | **Cấm xóa cứng sản phẩm & Cơ chế mở bán lại** | Hệ thống **không cung cấp thao tác xóa vật lý (DELETE)** sản phẩm nhằm bảo toàn toàn vẹn tham chiếu khóa ngoại với đơn hàng cũ và lịch sử nhập kho (`FR-04`). Thay thế bằng chuyển trạng thái `Ngừng kinh doanh` (xóa mềm). Việc chuyển ngược lại `Đang kinh doanh` chỉ được phép khi sản phẩm vẫn thỏa đầy đủ quy tắc dữ liệu và hạn sử dụng hiện hành (`BR-PRD-06`). |
 
@@ -211,7 +211,7 @@ Kết quả lọc đối với khách hàng và nhân viên (`STAFF` hoặc `CUS
 | **`EX04-BR01`** | **Phép giao (`AND`) giữa các tiêu chí lọc** | Cho phép lọc chỉ theo `Loại cây phù hợp`, chỉ theo `Mục đích chăm sóc`, hoặc đồng thời cả hai. Khi chọn cả hai tiêu chí, sản phẩm trả về phải thỏa mãn **đồng thời cả hai điều kiện (`AND`)**. |
 | **`EX04-BR02`** | **Quy tắc khớp giá trị `"Dùng chung"`** | Sản phẩm có gắn `"Dùng chung"` trong `Loại cây phù hợp` được xem là phù hợp với **mọi giá trị loại cây cụ thể** được chọn trong bộ lọc; tuy nhiên sản phẩm đó vẫn phải thỏa mãn điều kiện `Mục đích chăm sóc` (nếu có chọn) và từ khóa tìm kiếm (nếu có nhập). |
 | **`EX04-BR03`** | **Đặt lại bộ lọc & Xử lý không có kết quả** | Khi xóa bộ lọc, danh sách trở về toàn bộ sản phẩm thuộc phạm vi quyền của màn hình hiện hành. Khi lọc không có kết quả phù hợp, hệ thống hiển thị thông báo rỗng rõ ràng, giữ nguyên các điều kiện lọc đã chọn để người dùng tự điều chỉnh, **không tự ý nới lỏng điều kiện**. |
-| **`EX04-BR04`** | **Giới hạn trạng thái và ranh giới kiểm tra** | Kết quả lọc trên màn hình phục vụ bán hàng (`STAFF` hoặc `CUSTOMER`) chỉ trả về các sản phẩm `Đang kinh doanh`. Bộ lọc chỉ hỗ trợ thu hẹp tập hiển thị, **không thay thế** các bước kiểm tra tồn kho, hạn sử dụng (`BR-PRD-08`), trạng thái kinh doanh (`BR-02`) và phân quyền (`BR-09`) tại máy chủ. |
+| **`EX04-BR04`** | **Giới hạn trạng thái và ranh giới kiểm tra** | Kết quả lọc trên màn hình phục vụ bán hàng (`STAFF`) chỉ trả về các sản phẩm `Đang kinh doanh`. Bộ lọc chỉ hỗ trợ thu hẹp tập hiển thị, **không thay thế** các bước kiểm tra tồn kho, hạn sử dụng (`BR-PRD-08`), trạng thái kinh doanh (`BR-02`) và phân quyền (`BR-09`) tại máy chủ. |
 | **`EX04-BR05`** | **Kết hợp lọc `EX-04` với tìm kiếm `FR-03`** | Khi người dùng đồng thời nhập từ khóa tìm kiếm theo mã/tên (`FR-03`) và chọn tiêu chí lọc đặc thù (`EX-04`), kết quả phải thỏa mãn **phép giao (`AND`)** giữa điều kiện tìm kiếm từ khóa và điều kiện lọc thuộc tính. |
 
 ### 4.5. Bảng đối chiếu ánh xạ mã quy tắc nghiệp vụ (`BR`) giữa các tài liệu
@@ -307,10 +307,10 @@ Bản nháp đầu tiên của `T00` từng dùng `BR-03` và `BR-04` cho quy t�
 | **Mã Use Case** | `UC-PRD-02` |
 | **Tên Use Case** | Tìm kiếm & Lọc sản phẩm theo loại cây / mục đích chăm sóc |
 | **Yêu cầu liên quan** | `FR-03`, `EX-04`, `BR-02`, `BR-09`, `BR-PRD-08`, `EX04-BR01`..`EX04-BR05` |
-| **Tác nhân chính** | Nhân viên bán hàng (`ACT-02`, vai trò `STAFF` — tra cứu và bán tại quầy) hoặc khách hàng (`ACT-03`, vai trò `CUSTOMER` — tra cứu và tự mua hàng) |
+| **Tác nhân chính** | Nhân viên bán hàng (`ACT-02`, `STAFF`) tại `/catalog`. Quản lý (`ACT-01`, `MANAGER`) tra cứu trong `/products`. |
 | **Tác nhân phụ** | Quản lý cửa hàng (`ACT-01`, vai trò `MANAGER` — dùng cùng bộ tìm kiếm/lọc trên màn hình quản lý `/products`) |
-| **Mô tả tóm tắt** | Cho phép người dùng xem danh mục sản phẩm, tìm kiếm theo mã hoặc tên sản phẩm, và lọc theo `Loại cây phù hợp`, `Mục đích chăm sóc`, `Nhóm hàng` (hoặc kết hợp cả tìm kiếm lẫn lọc) để tìm nhanh mặt hàng phù hợp phục vụ tư vấn (`STAFF`) hoặc tự mua hàng (`CUSTOMER`). |
-| **Tiền điều kiện** | 1. Người dùng đã đăng nhập vào hệ thống (`FR-01`) với vai trò `CUSTOMER`, `STAFF` hoặc `MANAGER`.<br>2. Hệ thống đã có dữ liệu danh mục sản phẩm và các giá trị chuẩn hóa cho `Loại cây phù hợp`, `Mục đích chăm sóc`. |
+| **Mô tả tóm tắt** | Cho phép người dùng xem danh mục sản phẩm, tìm kiếm theo mã hoặc tên sản phẩm, và lọc theo `Loại cây phù hợp`, `Mục đích chăm sóc`, `Nhóm hàng` (hoặc kết hợp cả tìm kiếm lẫn lọc) để tìm nhanh mặt hàng phù hợp phục vụ tư vấn (`STAFF`) hoặc quản lý danh mục (`MANAGER`). |
+| **Tiền điều kiện** | 1. Người dùng đã đăng nhập vào hệ thống (`FR-01`) với vai trò `STAFF` hoặc `MANAGER`.<br>2. Hệ thống đã có dữ liệu danh mục sản phẩm và các giá trị chuẩn hóa cho `Loại cây phù hợp`, `Mục đích chăm sóc`. |
 | **Hậu điều kiện** | - **Thành công:** Danh sách hiển thị đúng các sản phẩm thỏa mãn toàn bộ điều kiện tìm kiếm/lọc và phạm vi quyền của vai trò đang đăng nhập; các điều kiện đang chọn được giữ lại trên thanh tìm kiếm/lọc; hiển thị rõ giá bán, quy cách, hạn sử dụng và tồn kho hiện tại ở chế độ đọc.<br>- **Thất bại / Không có kết quả:** Dữ liệu sản phẩm không thay đổi; hệ thống hiển thị thông báo không có kết quả phù hợp hoặc thông báo lỗi hợp lệ mà không làm mất tiêu chí người dùng đã nhập/chọn. |
 
 #### Luồng sự kiện chi tiết của `UC-PRD-02`
@@ -321,14 +321,14 @@ Bản nháp đầu tiên của `T00` từng dùng `BR-03` và `BR-04` cho quy t�
   3. Người dùng nhập từ khóa vào ô tìm kiếm (ví dụ: `"kéo"` hoặc `"DC-"`) và/hoặc chọn `Loại cây phù hợp`, `Mục đích chăm sóc`, `Nhóm hàng`, rồi nhấn **Tìm kiếm / Áp dụng lọc**.
   4. Máy chủ tiếp nhận yêu cầu, chuẩn hóa từ khóa (`trim()`) và kiểm tra tính hợp lệ của các tham số lọc thuộc danh mục chuẩn hóa.
   5. Máy chủ thực hiện truy vấn tập sản phẩm theo các điều kiện kết hợp (`AND` — `EX04-BR01`, `EX04-BR05`):
-     - Giới hạn chỉ lấy sản phẩm có trạng thái `Đang kinh doanh` (vì người dùng đang ở phạm vi bán hàng của `STAFF` hoặc `CUSTOMER`).
+     - Giới hạn chỉ lấy sản phẩm có trạng thái `Đang kinh doanh` (vì người dùng đang ở phạm vi bán hàng của `STAFF`).
      - Nếu có từ khóa: khớp chuỗi con không phân biệt hoa/thường trên `Mã sản phẩm` hoặc `Tên sản phẩm`.
      - Nếu có chọn `Loại cây phù hợp`: khớp các sản phẩm có chứa loại cây đã chọn **HOẶC** có gắn giá trị `"Dùng chung"` (`EX04-BR02`).
      - Nếu có chọn `Mục đích chăm sóc`: khớp các sản phẩm có chứa mục đích chăm sóc đã chọn.
      - Nếu có chọn `Nhóm hàng`: khớp đúng `ProductCategory` đã chọn.
   6. Máy chủ kết hợp dữ liệu tồn kho hiện tại (`FR-05`, chỉ đọc) và tính động `Tình trạng hạn sử dụng` theo ngày **`UTC+7` (`Asia/Ho_Chi_Minh`)** (`BR-PRD-07`).
-  7. Hệ thống trả về danh sách sản phẩm phù hợp, giữ nguyên từ khóa và giá trị lọc trên giao diện để đối chiếu; đánh dấu trực quan các sản phẩm đang hết tồn kho (`stockQuantity == 0`) hoặc `Đã hết hạn`. Với cả `STAFF` và `CUSTOMER`, nút **Thêm vào giỏ** bị vô hiệu hóa đối với sản phẩm không thể bán (`D17`).
-  8. Người dùng (`STAFF` hoặc `CUSTOMER`) có thể chọn sản phẩm hợp lệ để chuyển tiếp sang thao tác thêm vào giỏ hàng (`FR-07`, thuộc `T02`).
+  7. Hệ thống trả về danh sách sản phẩm phù hợp, giữ nguyên từ khóa và giá trị lọc trên giao diện để đối chiếu; đánh dấu trực quan các sản phẩm đang hết tồn kho (`stockQuantity == 0`) hoặc `Đã hết hạn`. Với `STAFF`, nút **Thêm vào giỏ** bị vô hiệu hóa đối với sản phẩm không thể bán (`D18`).
+  8. Người dùng (`STAFF`) có thể chọn sản phẩm hợp lệ để chuyển tiếp sang thao tác thêm vào giỏ hàng (`FR-07`, thuộc `T02`).
 
 - **Luồng thay thế (Alternative Flows):**
   - **`AF-1` — Chỉ tìm kiếm theo tên hoặc mã sản phẩm (`FR-03`, tại Bước 3):**
@@ -346,15 +346,15 @@ Bản nháp đầu tiên của `T00` từng dùng `BR-03` và `BR-04` cho quy t�
     3. Quản lý có thể kết hợp từ khóa `FR-03`, bộ lọc `EX-04`, `Nhóm hàng` và `Trạng thái kinh doanh` để tra cứu phục vụ quản trị danh mục.
   - **`AF-5` — Xem chi tiết sản phẩm từ kết quả tìm kiếm/lọc (tại Bước 8):**
     1. Người dùng chọn một sản phẩm trong bảng kết quả để xem trang/khung chi tiết.
-    2. Hệ thống kiểm tra quyền truy cập đối với sản phẩm đó (**nếu là `STAFF` hoặc `CUSTOMER` mà truy cập trực tiếp `GET /catalog/{id}` của sản phẩm `Ngừng kinh doanh` → trả `404 Not Found` (`error/404.html`)** theo `D6`), sau đó hiển thị đầy đủ thông tin thuộc tính, mô tả ngắn, hạn sử dụng và tồn kho.
+    2. Hệ thống kiểm tra quyền truy cập đối với sản phẩm đó (**nếu là `STAFF` mà truy cập trực tiếp `GET /catalog/{id}` của sản phẩm `Ngừng kinh doanh` → trả `404 Not Found` (`error/404.html`)** theo `D6`), sau đó hiển thị đầy đủ thông tin thuộc tính, mô tả ngắn, hạn sử dụng và tồn kho.
 
 - **Luồng ngoại lệ (Exception Flows):**
   - **`EF-1` — Không có kết quả lọc / tìm kiếm (`EX04-BR03`, tại Bước 5–7):**
     - Nếu không có sản phẩm nào thỏa mãn tổ hợp điều kiện tìm kiếm/lọc, hệ thống hiển thị danh sách trống kèm thông báo rõ ràng (*"Không tìm thấy sản phẩm nào phù hợp với tiêu chí đã chọn"*), **giữ nguyên** từ khóa và các giá trị lọc đang chọn để người dùng chủ động chỉnh sửa hoặc nhấn Đặt lại.
   - **`EF-2` — Tìm kiếm mã/tên sản phẩm đã `Ngừng kinh doanh` ở màn hình bán hàng (`BR-02`, `EX04-BR04`, tại Bước 5):**
-    - Khi người dùng (`STAFF` hoặc `CUSTOMER`) nhập đúng mã hoặc tên của một sản phẩm đã chuyển sang `Ngừng kinh doanh`, truy vấn bán hàng tự động loại bỏ sản phẩm đó khỏi kết quả trả về (rơi vào `EF-1` nếu không còn mặt hàng nào khác khớp). Nếu có yêu cầu đưa mã ngừng kinh doanh vào giỏ hàng qua đường dẫn trực tiếp, máy chủ từ chối và thông báo sản phẩm đã ngừng kinh doanh.
+    - Khi người dùng (`STAFF`) nhập đúng mã hoặc tên của một sản phẩm đã chuyển sang `Ngừng kinh doanh`, truy vấn bán hàng tự động loại bỏ sản phẩm đó khỏi kết quả trả về (rơi vào `EF-1` nếu không còn mặt hàng nào khác khớp). Nếu có yêu cầu đưa mã ngừng kinh doanh vào giỏ hàng qua đường dẫn trực tiếp, máy chủ từ chối và thông báo sản phẩm đã ngừng kinh doanh.
   - **`EF-3` — Sản phẩm khớp bộ lọc nhưng `Đã hết hạn` hoặc `Hết tồn kho` (tại Bước 6–8):**
-    - Sản phẩm `Đang kinh doanh` nhưng đã quá hạn sử dụng (`BR-PRD-08`) hoặc có `stockQuantity == 0` vẫn có thể được hiển thị trong danh mục tra cứu nhưng phải gắn nhãn cảnh báo rõ (*"Đã hết hạn – Không thể bán"* hoặc *"Hết hàng"*). Đối với cả `STAFF` và `CUSTOMER`, vô hiệu hóa thao tác thêm vào giỏ (nếu cố gửi yêu cầu thêm vào giỏ hàng, máy chủ từ chối kèm lý do cụ thể — `D17`).
+    - Sản phẩm `Đang kinh doanh` nhưng đã quá hạn sử dụng (`BR-PRD-08`) hoặc có `stockQuantity == 0` vẫn có thể được hiển thị trong danh mục tra cứu nhưng phải gắn nhãn cảnh báo rõ (*"Đã hết hạn – Không thể bán"* hoặc *"Hết hàng"*). Đối với `STAFF`, vô hiệu hóa thao tác thêm vào giỏ (nếu cố gửi yêu cầu thêm vào giỏ hàng, máy chủ từ chối kèm lý do cụ thể — `D18`).
   - **`EF-4` — Tham số lọc trên URL không hợp lệ (tại Bước 4):**
     - Nếu người dùng sửa tham số query URL thành giá trị `Loại cây phù hợp` hoặc `Mục đích chăm sóc` không nằm trong danh mục chuẩn hóa, máy chủ từ chối áp dụng điều kiện sai (bỏ qua kèm cảnh báo hoặc báo lỗi đầu vào không hợp lệ), không gây lỗi hệ thống `500`.
   - **`EF-5` — Chưa đăng nhập hoặc hết phiên làm việc (tại Bước 2 hoặc Bước 4):**
@@ -374,7 +374,7 @@ Bảng sau liên kết yêu cầu nghiệp vụ, quy tắc, Use Case và các ca
 | `TC-PRD-04` | Quản lý thêm/sửa sản phẩm với `Giá bán <= 0` hoặc bỏ trống quy cách / loại cây / mục đích | `FR-04`, `BR-PRD-02`, `BR-PRD-03` | `UC-PRD-01` (`EF-3`) | Từ chối lưu, báo lỗi chi tiết tại từng trường không hợp lệ |
 | `TC-PRD-05` | Thêm `Phân bón` thiếu hạn / hạn quá khứ (`< today`); thêm `Đất trồng` giá thể vô cơ (`Akadama`) bỏ trống `expiryDate` | `FR-04`, `BR-PRD-05`, `BR-PRD-06` | `UC-PRD-01` (`EF-4`) | `Phân bón` bị từ chối; `Đất trồng` không nhập hạn lưu thành công (`null` / `"Không áp dụng"`) |
 | `TC-PRD-06` | Quản lý cập nhật tên và giá bán sản phẩm đã có đơn cũ; thử sửa `expiryDate`/`category`/`saleUnit`/`packagingSpec` khi đã có tồn `> 0` hoặc giao dịch (`D4`) | `FR-04`, `BR-08`, `BR-PRD-07` | `UC-PRD-01` (`AF-1`, `EF-4`) | Cho phép đổi tên/giá (đơn cũ giữ nguyên); **chặn sửa 4 trường khóa bất biến** |
-| `TC-PRD-07` | Quản lý ngừng kinh doanh SP đã có trong đơn cũ; `STAFF` hoặc `CUSTOMER` tìm, gõ trực tiếp `GET /catalog/{id}` hoặc thử thêm vào giỏ | `FR-04`, `BR-02`, `BR-08`, `D6` | `UC-PRD-01` (`AF-2`), `UC-PRD-02` (`AF-5`, `EF-2`) | Đơn cũ nguyên vẹn; màn hình bán ẩn SP; `GET /catalog/{id}` trả **`404 Not Found`**; máy chủ chặn thêm giỏ/thanh toán |
+| `TC-PRD-07` | Quản lý ngừng kinh doanh SP đã có trong đơn cũ; `STAFF` tìm, gõ trực tiếp `GET /catalog/{id}` hoặc thử thêm vào giỏ | `FR-04`, `BR-02`, `BR-08`, `D6` | `UC-PRD-01` (`AF-2`), `UC-PRD-02` (`AF-5`, `EF-2`) | Đơn cũ nguyên vẹn; màn hình bán ẩn SP; `GET /catalog/{id}` trả **`404 Not Found`**; máy chủ chặn thêm giỏ/thanh toán |
 | `TC-PRD-08` | Sản phẩm `Phân bón` bước sang ngày sau `expiryDate` (`UTC+7`, `Asia/Ho_Chi_Minh`); thử thêm vào giỏ / xác nhận đơn | `BR-PRD-07`, `BR-PRD-08` | `UC-PRD-02` (`EF-3`) | Gắn nhãn `"Đã hết hạn"`, vô hiệu hóa & máy chủ từ chối bán |
 | `TC-PRD-09` | Nhân viên tìm kiếm theo một phần `Mã sản phẩm` hoặc `Tên sản phẩm` không phân biệt hoa/thường (có khoảng trắng thừa) | `FR-03` | `UC-PRD-02` (`AF-1`) | Trả về đúng các sản phẩm `Đang kinh doanh` chứa từ khóa sau khi `trim()` |
 | `TC-PRD-10` | Nhân viên lọc kết hợp `Loại cây = Bonsai` + `Mục đích = Cắt tỉa & Tạo dáng` + `Nhóm hàng` (có sản phẩm `"Dùng chung"`); thử gán `"Dùng chung"` kèm `"Bonsai"` khi tạo SP | `EX-04`, `EX04-BR01`, `EX04-BR02`, `D6` | `UC-PRD-02` (Chính) | Lọc trả đúng SP `Bonsai` và `"Dùng chung"` thỏa cả mục đích & nhóm hàng; từ chối gán `"Dùng chung"` lẫn loại cây cụ thể |
@@ -389,7 +389,7 @@ Bảng sau liên kết yêu cầu nghiệp vụ, quy tắc, Use Case và các ca
 - **Cho `T02` (Hùng — Tồn kho, Giỏ hàng, Bán hàng & Voucher):**
   - Hợp đồng kiểm tra sản phẩm trước khi thêm vào giỏ (`FR-07`) và xác nhận bán hàng (`FR-09`): bắt buộc xác minh đồng thời `status == ACTIVE` (`BR-02`) và chưa hết hạn sử dụng theo ngày **`UTC+7` (`Asia/Ho_Chi_Minh`)** (`BR-PRD-07`, `BR-PRD-08`).
   - Đơn hàng thành công (`FR-10`) phải chụp lưu thông tin lịch sử (`productCode`, `productName`, `packagingSpec`, `unitPriceAtSale`, `quantity`) để tách biệt với thay đổi danh mục về sau (`BR-08`).
-  - `BR-02` áp dụng cho luồng mua/bán của cả `STAFF` (tại quầy) và `CUSTOMER` (tự mua) theo `D17`.
+  - `BR-02` áp dụng khi nhân viên duyệt danh mục, thêm vào giỏ và xác nhận đơn tại quầy.
 - **Cho `T03` (Vương — Tài khoản, Phân quyền & Tra cứu đơn):**
   - Mọi route/hành động quản trị sản phẩm (`FR-04`) bảo vệ chặt chẽ bằng vai trò `MANAGER` ở máy chủ (`BR-09`).
   - Màn hình tra cứu đơn hàng (`FR-12`) đọc được các đơn chứa sản phẩm đã chuyển sang `Ngừng kinh doanh` (gợi ý hiển thị nhãn phụ trạng thái hiện tại để người xem phân biệt).
@@ -397,7 +397,7 @@ Bảng sau liên kết yêu cầu nghiệp vụ, quy tắc, Use Case và các ca
   - Use Case Diagram tổng thể ánh xạ trực tiếp `UC-PRD-01` (quản lý sản phẩm) và `UC-PRD-02` (xem/tìm kiếm, với lọc `EX-04` có quan hệ `<<extend>>`).
   - Analysis Class Diagram mô hình hóa thực thể `Sản phẩm chăm sóc cây cảnh` cùng các danh mục/giá trị đặc thù và ranh giới kế thừa/mở rộng từ `Salespoint Catalog` (`Product`).
 
-### 7.2. Trạng thái các điểm đồng bộ sau phiên thống nhất khách hàng (`/grill-me`, 20/12/2026)
+### 7.2. Trạng thái các quyết định về sản phẩm và danh mục
 1. **Đồng bộ mã quy tắc `BR-01..BR-10`:** Đã chốt dùng hệ mã `BR-01..BR-10` + `BR-PRD-*` xuyên suốt `TASK-1`, `T01`–`T08`.
 2. **Quy tắc hạn sử dụng cho nhóm `Đất trồng` (`D3` — ĐÃ CHỐT):** `Phân bón` bắt buộc `expiryDate`; `Đất trồng` **tùy chọn** (`null` = `"Không áp dụng"` cho giá thể vô cơ như Akadama); dụng cụ bền luôn `null`.
 3. **Danh mục giá trị chuẩn hóa (`D6` — ĐÃ CHỐT):** Chốt bộ 7 `PlantType` (`"Dùng chung"` loại trừ lẫn nhau) và 6 `CarePurpose` tại Mục 2.2.
