@@ -4,6 +4,8 @@
 
 Mở [BonsaiCare.fig](BonsaiCare.fig) trong Figma để chỉnh sửa hoặc mở [index.html](index.html) bằng trình duyệt để xem ngoại tuyến. Bản HTML cần tệp `desktop.js` trong cùng thư mục.
 
+> **Trạng thái chuyển tiếp (`D18` — Giai đoạn 5, Mức 2):** Bộ `BonsaiCare.fig`, `index.html`, `anh.html` và 109 ảnh PNG hiện tại là bản thiết kế trước `D18`. Các màn hình đăng ký và luồng khách hàng ngoài phạm vi bán tại quầy nội bộ sẽ được gỡ khỏi Figma và xuất lại đồng bộ ở Giai đoạn 5.
+
 ## Xem thiết kế
 
 Trang **BonsaiCare · Desktop** gồm 11 section. Mỗi màn hình hoặc trạng thái có một frame riêng. Chọn **00.01 Mục lục thiết kế** và nhấn **Present** để bắt đầu. Trong bản xem ngoại tuyến, dùng danh sách ở đầu trang hoặc phím mũi tên trái và phải để chuyển frame.
@@ -11,11 +13,11 @@ Trang **BonsaiCare · Desktop** gồm 11 section. Mỗi màn hình hoặc trạn
 | Nhóm | Nội dung | Yêu cầu trong [SRS](../SRS_BonsaiCare.md) |
 |---|---|---|
 | 00 | [Mục lục](index.html#guide), [thành phần](index.html#kit), [nhận diện](index.html#identity), [trạng thái và lỗi](index.html#states) | NFR-01 |
-| 01 | [Trang chủ](index.html#home), đăng nhập, đăng ký, thông báo phiên | FR-01, FR-02 |
-| 02 | [Danh mục khách hàng](index.html#catalog), tìm và lọc, chi tiết sản phẩm | FR-03, FR-05, EX-04 |
-| 03 | [Giỏ hàng](index.html#cod), COD, thẻ, QR, trả sau, voucher và lỗi thanh toán | FR-07 đến FR-11, EX-05 |
+| 01 | [Trang chủ](index.html#home), đăng nhập, thông báo phiên *(màn hình đăng ký cũ chờ gỡ ở Giai đoạn 5)* | FR-01, FR-02 |
+| 02 | [Danh mục](index.html#catalog), tìm và lọc, chi tiết sản phẩm *(hợp nhất luồng nhân viên tại quầy ở Giai đoạn 5)* | FR-03, FR-05, EX-04 |
+| 03 | *Nhóm màn hình cũ chờ gỡ ở Giai đoạn 5 (thay thế bằng nhóm 04 bán tại quầy)* | — |
 | 04 | [Bán tại quầy](index.html#counter), tiền mặt, thẻ và QR | FR-07 đến FR-11, EX-05 |
-| 05 | [Đơn của khách](index.html#mine) và [đơn của nhân viên](index.html#staffOrders) | FR-12 |
+| 05 | [Đơn của nhân viên](index.html#staffOrders) *(màn hình đơn khách cũ chờ gỡ ở Giai đoạn 5)* | FR-12 |
 | 06 | [Trang chủ kiêm nhiệm](index.html#hub), [danh sách sản phẩm](index.html#products), thêm, sửa, ngừng và mở bán | FR-02 đến FR-05, EX-04 |
 | 07 | [Tồn kho](index.html#stock), nhập hàng và phiếu nhập | FR-05, FR-06 |
 | 08 | [Voucher và giảm tự động theo ngưỡng](index.html#promos) | EX-05 |
