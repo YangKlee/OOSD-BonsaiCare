@@ -8,133 +8,87 @@
 </head>
 <body>
 <section layout:fragment="content">
-	<div class="mb-4 pb-3 border-bottom">
-		<a class="small text-primary text-decoration-none fw-medium d-inline-flex align-items-center gap-1 mb-2"
-		   th:href="@{/products}">
-			<span aria-hidden="true">&larr;</span>
-			<span>Quản lý sản phẩm</span>
+	<div class="mb-4 pb-4 border-bottom">
+		<a class="bonsai-back-link mb-3" th:href="${isManagerView} ? @{/products} : @{/catalog}">
+			<span aria-hidden="true">←</span>
+			<span th:text="${isManagerView ? 'Quản lý sản phẩm' : 'Danh mục sản phẩm'}"></span>
 		</a>
-
 		<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-			<div>
-				<h1 class="bonsai-page-title mb-1" th:text="${product.name()}">Tên sản phẩm</h1>
+			<div class="text-break">
+				<h1 class="bonsai-page-title mb-2" th:text="${product.name()}"></h1>
 				<div class="bonsai-page-subtitle">
-					<span th:text="${product.productCode()}">PB-01</span>
-					<span aria-hidden="true"> / </span>
-					<span th:text="${product.category().displayName}">Phân bón</span>
+					<span th:text="${product.productCode()}"></span>
+					<span class="mx-2" aria-hidden="true">/</span>
+					<span th:text="${product.category().displayName}"></span>
 				</div>
 			</div>
-
-			<div class="d-flex flex-wrap gap-2">
-				<a class="btn btn-primary px-4"
-				   th:href="@{/products/{id}/edit(id=${product.id()})}">Chỉnh sửa</a>
+			<div th:if="${isManagerView}" class="d-flex flex-wrap gap-2">
+				<form th:replace="~{catalog/fragments :: changeStatus(${product})}"></form>
+				<a class="btn btn-primary px-4" th:href="@{/products/{id}/edit(id=${product.id()})}">Chỉnh sửa</a>
 			</div>
 		</div>
 	</div>
 
-	<div class="row g-4">
-		<div class="col-lg-8">
-			<h2 class="h5 fw-bold text-dark mb-3">Thông tin sản phẩm</h2>
-
-			<dl class="row mb-4 border-top">
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Mã sản phẩm</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold text-dark" th:text="${product.productCode()}">PB-01</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Nhóm hàng</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold text-dark" th:text="${product.category().displayName}">Phân bón</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Quy cách đóng gói</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold text-dark" th:text="${product.packagingSpec()}">Túi 1 kg</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Đơn vị bán</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold text-dark" th:text="${product.saleUnit().displayName}">Túi</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Hạn sử dụng</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold">
-					<span th:if="${product.expiryDate() != null and product.expiryStatus().name() == 'EXPIRED'}"
-					      class="text-danger">
-						<span th:text="${#temporals.format(product.expiryDate(), 'dd/MM/yyyy')}">30/09/2026</span>
-						<span> (Đã hết hạn)</span>
-					</span>
-					<span th:if="${product.expiryDate() != null and product.expiryStatus().name() != 'EXPIRED'}"
-					      class="text-dark"
-					      th:text="${#temporals.format(product.expiryDate(), 'dd/MM/yyyy')}">30/09/2027</span>
-					<span th:if="${product.expiryDate() == null}"
-					      class="text-dark">Không áp dụng</span>
-				</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Loại cây phù hợp</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold text-dark"
-				    th:text="${product.suitablePlantTypesDisplay()}">Bonsai</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Mục đích chăm sóc</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom fw-semibold text-dark"
-				    th:text="${product.carePurposesDisplay()}">Bón dinh dưỡng</dd>
-
-				<dt class="col-sm-4 py-3 border-bottom text-secondary fw-normal">Khóa 04 trường đặc thù</dt>
-				<dd class="col-sm-8 py-3 mb-0 border-bottom">
-					<span th:if="${product.fieldsLocked()}"
-					      class="badge rounded-pill fw-medium px-3 py-2"
-					      style="background-color: #eef7e6; color: #1e3323; border: 1px solid #b8d8a6;">Đã khóa bất biến</span>
-					<span th:unless="${product.fieldsLocked()}"
-					      class="badge rounded-pill fw-medium px-3 py-2"
-					      style="background-color: #eef1ee; color: #52606d;">Chưa khóa</span>
-					<div class="small text-secondary mt-2" th:if="${product.fieldsLocked()}">
-						Sản phẩm đã có tồn kho hoặc phát sinh giao dịch. Nhóm hàng, đơn vị bán, quy cách đóng gói và hạn sử dụng không thể chỉnh sửa.
-					</div>
-					<div class="small text-secondary mt-2" th:unless="${product.fieldsLocked()}">
-						Chỉ khóa mã sản phẩm. Các thông tin đặc thù vẫn có thể cập nhật do chưa có tồn kho hay giao dịch.
-					</div>
-				</dd>
+	<div class="row g-4 justify-content-between">
+		<div class="col-md-7">
+			<h2 class="h5 fw-semibold mb-3">Thông tin sản phẩm</h2>
+			<dl class="catalog-attributes">
+				<dt>Nhóm hàng</dt>
+				<dd th:text="${product.category().displayName}"></dd>
+				<dt>Quy cách đóng gói</dt>
+				<dd th:text="${product.packagingSpec()}"></dd>
+				<dt>Đơn vị bán</dt>
+				<dd th:text="${product.saleUnit().displayName}"></dd>
+				<dt>Hạn sử dụng</dt>
+				<dd><span th:replace="~{catalog/fragments :: expiry(${product})}"></span></dd>
+				<dt>Loại cây phù hợp</dt>
+				<dd th:text="${product.suitablePlantTypesDisplay()}"></dd>
+				<dt>Mục đích chăm sóc</dt>
+				<dd th:text="${product.carePurposesDisplay()}"></dd>
 			</dl>
-
-			<h2 class="h5 fw-bold text-dark mb-2">Mô tả</h2>
-			<p class="text-body mb-0"
-			   th:if="${product.description() != null and !#strings.isEmpty(product.description())}"
-			   th:text="${product.description()}">Mô tả sản phẩm</p>
-			<p class="text-secondary mb-0"
-			   th:if="${product.description() == null or #strings.isEmpty(product.description())}">Chưa có mô tả.</p>
+			<h2 class="h5 fw-semibold mt-4 mb-3">Mô tả</h2>
+			<p class="text-break" th:text="${#strings.isEmpty(product.description()) ? 'Chưa có mô tả.' : product.description()}"></p>
 		</div>
 
-		<div class="col-lg-4">
-			<div class="border rounded-3 p-4">
-				<div class="small text-secondary mb-1">Giá bán</div>
-				<div class="d-flex align-items-baseline gap-2 pb-3 mb-3 border-bottom">
-					<span class="fs-2 fw-bold text-primary"
-					      th:text="${#numbers.formatInteger(product.priceVnd(), 1, 'POINT') + ' đ'}">90.000 đ</span>
-					<span class="text-secondary"
-					      th:text="${'/ ' + #strings.toLowerCase(product.saleUnit().displayName)}">/ bao</span>
+		<div class="col-md-5 ps-lg-5">
+			<div class="bonsai-summary-card">
+				<div class="text-secondary mb-1">Giá bán</div>
+				<div class="d-flex flex-wrap align-items-baseline gap-2 pb-3 mb-4 border-bottom">
+					<strong class="fs-3 text-primary text-break"
+					        th:text="${#numbers.formatInteger(product.priceVnd(), 1, 'POINT') + ' đ'}"></strong>
+					<span class="text-secondary" th:text="${'/ ' + #strings.toLowerCase(product.saleUnit().displayName)}"></span>
 				</div>
-
-				<div class="d-flex justify-content-between align-items-center mb-3">
+				<div class="d-flex align-items-center justify-content-between mb-4">
 					<span class="text-secondary">Tồn kho</span>
-					<span th:if="${product.stockQuantity() == 0}"
-					      class="badge rounded-pill fw-medium px-3 py-2"
-					      style="background-color: #eef1ee; color: #52606d;">Hết hàng</span>
-					<span th:if="${product.stockQuantity() > 0}"
-					      class="fw-semibold text-dark"
-					      th:text="${product.stockQuantity() + ' ' + #strings.toLowerCase(product.saleUnit().displayName)}">10 bao</span>
+					<span th:replace="~{catalog/fragments :: stock(${product})}"></span>
 				</div>
-
-				<div class="d-flex justify-content-between align-items-center mb-4">
-					<span class="text-secondary">Trạng thái</span>
-					<div class="d-flex flex-column align-items-end gap-1">
-						<span th:if="${product.businessStatus().name() == 'ACTIVE'}"
-						      class="badge rounded-pill fw-medium px-3 py-2"
-						      style="background-color: #dcefc4; color: #1e3323;">Đang bán</span>
-						<span th:if="${product.businessStatus().name() == 'INACTIVE'}"
-						      class="badge rounded-pill fw-medium px-3 py-2"
-						      style="background-color: #eef1ee; color: #52606d;">Ngừng bán</span>
-						<span th:if="${product.expiryStatus().name() == 'EXPIRED'}"
-						      class="badge rounded-pill text-bg-danger bg-opacity-10 text-danger fw-medium px-2 py-1">Đã hết hạn</span>
+				<th:block th:unless="${isManagerView}">
+					<form th:replace="~{catalog/fragments :: cart(${product}, true)}"></form>
+				</th:block>
+				<th:block th:if="${isManagerView}">
+					<div class="d-flex align-items-center justify-content-between mb-4">
+						<span class="text-secondary">Trạng thái</span>
+						<span th:replace="~{catalog/fragments :: status(${product})}"></span>
 					</div>
-				</div>
-
-				<a class="btn btn-outline-secondary-bonsai w-100"
-				   th:href="@{/inventory(keyword=${product.productCode()})}">Xem kho hàng</a>
+					<a th:if="${product.sellable()}" class="btn btn-outline-primary-bonsai w-100"
+					   th:href="@{/inventory/restock(productId=${product.id()})}">+ Nhập thêm hàng</a>
+					<button th:unless="${product.sellable()}" class="btn btn-bonsai-disabled w-100" disabled>+ Nhập thêm hàng</button>
+				</th:block>
+			</div>
+			<div th:if="${isManagerView}" class="mt-3 small text-secondary">
+				<strong th:text="${fieldsLocked ? 'Đã khóa bất biến' : 'Chưa khóa'}"></strong>
+				<p th:if="${fieldsLocked}">Sản phẩm đã có tồn kho hoặc phát sinh giao dịch. Không thể sửa nhóm hàng, đơn vị bán, quy cách đóng gói và hạn sử dụng.</p>
+				<p th:unless="${fieldsLocked}">Bạn có thể chỉnh sửa các thuộc tính của sản phẩm, trừ mã sản phẩm.</p>
+				<p th:if="${product.expiryStatus().name() == 'EXPIRED'}" class="text-danger">Sản phẩm đã hết hạn. Hãy tạo mã mới cho lô hàng mới.</p>
 			</div>
 		</div>
 	</div>
+	<th:block th:if="${isManagerView}">
+		<div th:replace="~{catalog/fragments :: confirmStop}"></div>
+	</th:block>
 </section>
+<th:block layout:fragment="scripts">
+	<script th:src="@{/js/catalog.js}"></script>
+</th:block>
 </body>
 </html>

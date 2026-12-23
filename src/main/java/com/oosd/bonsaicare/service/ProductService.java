@@ -215,6 +215,29 @@ public class ProductService {
 		return ProductDetailView.from(savedProduct, currentStock, today, fieldsLocked);
 	}
 
+	/** Đổi trạng thái sau khi lấy cùng khóa với luồng nhập kho, không điều chỉnh số tồn. */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional
+	public void changeStatus(ProductIdentifier id, ProductStatus status) {
+		Objects.requireNonNull(status, "Thiếu trạng thái kinh doanh");
+		catalog.findInventoryItemForUpdate(id);
+		BonsaiProduct product = catalog.findById(id)
+				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm"));
+		if (product.getBusinessStatus() == status) {
+			throw new InvalidProductException(status == ProductStatus.ACTIVE
+					? "Sản phẩm đang được bán." : "Sản phẩm đã ngừng bán.");
+		}
+		if (status == ProductStatus.INACTIVE) {
+			product.discontinue();
+		} else {
+			try {
+				product.reactivate(businessTime.getTime().toLocalDate());
+			} catch (IllegalStateException ex) {
+				throw new InvalidProductException("expiryDate", ex.getMessage() + ". Hãy tạo mã mới cho lô hàng mới.", ex);
+			}
+		}
+	}
+
 	/**
 	 * Xác định 04 trường đặc thù ({@code category}, {@code saleUnit}, {@code packagingSpec},
 	 * {@code expiryDate}) của sản phẩm có phải khóa bất biến hay không (D4, BR-PRD-07, A-03, A-05).

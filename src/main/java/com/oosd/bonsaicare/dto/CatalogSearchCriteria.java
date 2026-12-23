@@ -34,7 +34,7 @@ public record CatalogSearchCriteria(
 				parseFilter(ProductStatus.class, status));
 	}
 
-	private static <E extends Enum<E>> E parseFilter(Class<E> type, String value) {
+	public static <E extends Enum<E>> E parseFilter(Class<E> type, String value) {
 		if (value == null || value.isBlank()) {
 			return null;
 		}

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="catalog(manager)" th:with="listUrl=${manager} ? @{/products} : @{/catalog}">
+	<div th:if="${filterWarning}" class="alert alert-warning" role="status" th:text="${filterWarning}"></div>
+
+	<form method="get" th:action="${listUrl}" th:object="${criteria}" role="search">
+		<div class="catalog-filters">
+			<div>
+				<label for="keyword" class="form-label">Tìm sản phẩm</label>
+				<div class="bonsai-input-icon-left">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+						<circle cx="10" cy="10" r="8"/><path d="m16 16 6 6"/>
+					</svg>
+					<input type="search" class="form-control" th:field="*{keyword}" placeholder="Nhập mã hoặc tên">
+				</div>
+			</div>
+			<div>
+				<label for="category" class="form-label">Nhóm hàng</label>
+				<select class="form-select" th:field="*{category}">
+					<option value="">Tất cả</option>
+					<option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.displayName}"></option>
+				</select>
+			</div>
+			<div>
+				<label for="plantType" class="form-label">Loại cây</label>
+				<select class="form-select" th:field="*{plantType}">
+					<option value="">Tất cả</option>
+					<option th:each="plant : ${plantTypes}" th:value="${plant}" th:text="${plant.displayName}"></option>
+				</select>
+			</div>
+			<div>
+				<label for="carePurpose" class="form-label">Mục đích chăm sóc</label>
+				<select class="form-select" th:field="*{carePurpose}">
+					<option value="">Tất cả</option>
+					<option th:each="purpose : ${carePurposes}" th:value="${purpose}" th:text="${purpose.displayName}"></option>
+				</select>
+			</div>
+			<div class="d-flex gap-2">
+				<button type="submit" class="btn btn-primary flex-grow-1 px-4">Tìm kiếm</button>
+				<a class="btn text-primary fw-medium px-3" th:href="${listUrl}">Đặt lại</a>
+			</div>
+		</div>
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-3">
+			<strong th:text="${result.products().size() + ' sản phẩm'}">0 sản phẩm</strong>
+			<div th:if="${manager}" class="d-flex gap-2 align-items-center">
+				<label for="status" class="text-nowrap">Trạng thái</label>
+				<select class="form-select" th:field="*{status}">
+					<option value="">Tất cả</option>
+					<option th:each="st : ${statuses}" th:value="${st}"
+					        th:text="${st.name() == 'ACTIVE' ? 'Đang bán' : 'Ngừng bán'}"></option>
+				</select>
+			</div>
+		</div>
+	</form>
+
+	<p th:if="${result.products().isEmpty()}" class="border rounded-3 text-center text-secondary p-5" role="status">
+		Không tìm thấy sản phẩm nào phù hợp với tiêu chí đã chọn.
+	</p>
+	<div th:unless="${result.products().isEmpty()}" class="table-responsive">
+		<table class="table catalog-table align-middle mb-0">
+			<thead>
+			<tr>
+				<th scope="col">Sản phẩm</th>
+				<th scope="col">Loại cây &amp; mục đích</th>
+				<th scope="col">Quy cách &amp; hạn</th>
+				<th scope="col" class="text-end">Đơn giá</th>
+				<th scope="col" class="text-center">Tồn kho</th>
+				<th scope="col" th:if="${manager}" class="text-center">Trạng thái</th>
+				<th scope="col" class="text-center">Thao tác</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="item : ${result.products()}"
+			    th:with="detailUrl=${manager} ? @{/products/{id}(id=${item.id()})} : @{/catalog/{id}(id=${item.id()})}">
+				<td>
+					<div class="d-flex align-items-center gap-2">
+						<span th:replace="~{catalog/fragments :: icon(${item.category()})}"></span>
+						<div class="text-break">
+							<a class="catalog-name fw-semibold" th:href="${detailUrl}" th:text="${item.name()}"></a>
+							<div class="small text-secondary mt-1">
+								<span th:text="${item.productCode()}"></span> · <span th:text="${item.category().displayName}"></span>
+							</div>
+						</div>
+					</div>
+				</td>
+				<td>
+					<div th:text="${item.suitablePlantTypesDisplay()}"></div>
+					<div class="small text-secondary mt-1" th:text="${item.carePurposesDisplay()}"></div>
+				</td>
+				<td>
+					<div class="text-break" th:text="${item.packagingSpec()}"></div>
+					<div class="small text-secondary mt-1">
+						<span th:replace="~{catalog/fragments :: expiry(${item})}"></span>
+					</div>
+				</td>
+				<td class="text-end fw-semibold text-nowrap"
+				    th:text="${#numbers.formatInteger(item.priceVnd(), 1, 'POINT') + ' đ'}"></td>
+				<td class="text-center">
+					<span th:replace="~{catalog/fragments :: stock(${item})}"></span>
+				</td>
+				<td th:if="${manager}" class="text-center">
+					<span th:replace="~{catalog/fragments :: status(${item})}"></span>
+				</td>
+				<td class="text-center">
+					<div th:if="${manager}" class="d-inline-flex flex-column gap-1">
+						<div class="d-flex gap-1">
+							<a class="btn btn-sm btn-outline-secondary-bonsai text-nowrap" th:href="${detailUrl}">Chi tiết</a>
+							<a class="btn btn-sm btn-outline-secondary-bonsai" th:href="@{/products/{id}/edit(id=${item.id()})}">Sửa</a>
+						</div>
+						<form th:replace="~{catalog/fragments :: changeStatus(${item})}"></form>
+					</div>
+					<th:block th:unless="${manager}">
+						<form th:replace="~{catalog/fragments :: cart(${item}, false)}"></form>
+					</th:block>
+				</td>
+			</tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<span th:fragment="icon(category)" class="bonsai-product-icon-box d-none d-lg-inline-flex" aria-hidden="true">
+	<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+	     stroke-linecap="round" stroke-linejoin="round" th:switch="${category.name()}">
+		<path th:case="'SOIL'" d="M2 15h20l-4 6H6zM12 15V9C7 9 4 7 4 3c5 0 8 2 8 6 0-4 3-6 8-6 0 4-3 6-8 6M7 15q5-6 10 0"/>
+		<path th:case="'FERTILIZER'" d="M7 7 5 3h14l-2 4M7 7h10q4 3 4 9v5H3v-5q0-6 4-9ZM9 17q0-6 7-6 0 6-7 6l3-3"/>
+		<path th:case="'WATERING_CAN'" d="M8 10h12v11H8zM8 14 3 7 1 9l7 10M10 10V6a4 4 0 0 1 8 0v4M20 12q5 0 0 6"/>
+		<g th:case="'PRUNING_TOOL'">
+			<circle cx="6" cy="18" r="3.5"/><circle cx="18" cy="18" r="3.5"/><path d="m8 15 12-13M16 15 4 2"/>
+		</g>
+	</svg>
+</span>
+
+<span th:fragment="expiry(item)" class="d-inline-flex flex-column align-items-start gap-1">
+	<span th:text="${item.expiryDate() == null ? 'Không áp dụng' : #temporals.format(item.expiryDate(), 'dd/MM/yyyy')}"></span>
+	<span th:if="${item.expiryStatus().name() == 'EXPIRED'}" class="bonsai-badge bonsai-badge-danger">Đã hết hạn</span>
+</span>
+
+<span th:fragment="stock(item)" class="d-inline-flex flex-column align-items-center gap-1">
+	<span class="text-nowrap" th:text="${item.stockQuantity() + ' ' + #strings.toLowerCase(item.saleUnit().displayName)}"></span>
+	<span th:if="${item.stockQuantity() == 0}" class="bonsai-badge bonsai-badge-neutral">Hết hàng</span>
+</span>
+
+<span th:fragment="status(item)" th:with="active=${item.businessStatus().name() == 'ACTIVE'}"
+      class="bonsai-badge text-nowrap" th:classappend="${active ? 'bonsai-badge-success' : 'bonsai-badge-neutral'}"
+      th:text="${active ? 'Đang bán' : 'Ngừng bán'}"></span>
+
+<form th:fragment="cart(item, detail)" method="post" th:action="@{/cart/items}">
+	<input type="hidden" name="productId" th:value="${item.id()}">
+	<input th:unless="${detail}" type="hidden" name="quantity" value="1">
+	<div th:if="${detail}" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+		<label for="quantity" class="fw-medium">Số lượng</label>
+		<div class="input-group catalog-quantity">
+			<button type="button" class="btn btn-outline-secondary-bonsai" aria-label="Giảm số lượng" data-step="-1" th:disabled="${!item.canAddToCart()}">−</button>
+			<input type="number" class="form-control text-center" id="quantity" name="quantity" value="1" min="1"
+			       th:max="${item.stockQuantity()}" th:disabled="${!item.canAddToCart()}" required>
+			<button type="button" class="btn btn-outline-secondary-bonsai" aria-label="Tăng số lượng" data-step="1"
+			        th:disabled="${!item.canAddToCart() or item.stockQuantity() == 1}">+</button>
+		</div>
+	</div>
+	<button type="submit" class="btn text-nowrap" th:disabled="${!item.canAddToCart()}"
+	        th:classappend="${detail ? 'btn-primary py-2 w-100' : 'btn-sm btn-outline-primary-bonsai catalog-add'}">Thêm vào giỏ</button>
+</form>
+
+<form th:fragment="changeStatus(item)" th:with="active=${item.businessStatus().name() == 'ACTIVE'}"
+      method="post" th:id="${#ids.seq('status-form-')}"
+      th:action="${active} ? @{/products/{id}/deactivate(id=${item.id()})} : @{/products/{id}/activate(id=${item.id()})}">
+	<button th:if="${active}" type="button" class="btn btn-outline-secondary-bonsai catalog-toggle"
+	        data-bs-toggle="modal" data-bs-target="#confirmStop" th:data-product="${item.name()}">Ngừng bán</button>
+	<button th:unless="${active}" type="submit" class="btn btn-outline-primary-bonsai catalog-toggle"
+	        th:disabled="${item.expiryStatus().name() == 'EXPIRED'}">Mở bán lại</button>
+</form>
+
+<div th:fragment="confirmStop" class="modal fade" id="confirmStop" tabindex="-1" aria-labelledby="stopTitle" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="stopTitle">Ngừng kinh doanh sản phẩm?</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+			</div>
+			<div class="modal-body py-4">
+				<strong id="stopProduct" class="text-break"></strong> sẽ bị ẩn khỏi danh mục bán hàng và không thể nhập thêm.
+				Số tồn và lịch sử giao dịch vẫn được giữ nguyên.
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary-bonsai px-4" data-bs-dismiss="modal">Hủy</button>
+				<button type="submit" class="btn btn-primary px-4">Ngừng kinh doanh</button>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>
