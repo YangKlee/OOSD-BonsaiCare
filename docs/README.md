@@ -28,7 +28,7 @@ docs/
 |---|---|
 | [SRS_BonsaiCare.md](SRS_BonsaiCare.md) | Đặc tả yêu cầu phần mềm tổng hợp (`FR-01`–`FR-12`, `EX-04`, `EX-05`, `D18`), ca sử dụng và 15 hình UML (`srs/requirements-class` + 14 hình từ `T04`–`T07`) |
 | [SDD_BonsaiCare.md](SDD_BonsaiCare.md) | Tài liệu thiết kế phần mềm tổng hợp (kiến trúc, 13 bảng dữ liệu + `HttpSession`, phân tích 08 nhóm Design Patterns — lý do & lợi ích tại [Mục 4.2](SDD_BonsaiCare.md#42-design-patterns), Slot–Hook–Interface, hợp đồng HTTP MVC, bảo mật, `GAP-01`..`GAP-09`, `ADR-01`..`ADR-09`) |
-| [design/README.md](design/README.md) | Thiết kế UI/UX desktop ([BonsaiCare.fig](design/BonsaiCare.fig) và prototype HTML ngoại tuyến [design/index.html](design/index.html), 11 section) |
+| [design/README.md](design/README.md) | Thiết kế UI/UX desktop ([BonsaiCare.fig](design/BonsaiCare.fig) và prototype HTML ngoại tuyến [design/index.html](design/index.html), 09 section) |
 | [index/INDEX.md](index/INDEX.md) | Hệ thống mục lục phân mảnh & CLI tra cứu tối ưu token cho Agent ([ids.md](index/ids.md), [code-map.md](index/code-map.md), [toc-core.md](index/toc-core.md), [toc-detail.md](index/toc-detail.md), [docs-index.mjs](index/docs-index.mjs)) |
 
 ### 2. Đề bài & kế hoạch (`project/`)

@@ -1,7 +1,7 @@
 <!-- Tự sinh bởi docs/index/docs-index.mjs — không sửa tay. Chạy `node docs/index/docs-index.mjs build` sau khi cập nhật tài liệu. -->
 # Bản đồ kỹ thuật phục vụ cài đặt (`code-map.md`)
 
-Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · 29 sơ đồ UML · 31 thư mục UI**. Quay lại [INDEX.md](INDEX.md).
+Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · 29 sơ đồ UML · 25 thư mục UI**. Quay lại [INDEX.md](INDEX.md).
 
 ## 1. 13 Bảng Cơ sở dữ liệu (`database.sql` ↔ `SDD §3.2`)
 
@@ -32,7 +32,7 @@
 | `VoucherController` | [SDD:L733-744](../../docs/SDD_BonsaiCare.md#L733) | `GET /vouchers`, `GET /vouchers/new`, `POST /vouchers`, `GET /vouchers/{id}/edit`, `POST /vouchers/{id}`, `POST /vouchers/{id}/toggle`, `POST /vouchers/threshold` | `voucher/{list,form}` (gộp threshold) |
 | `OrderController` | [SDD:L745-751](../../docs/SDD_BonsaiCare.md#L745) | `GET /orders`, `GET /orders/{orderId}` | `order/{list,detail}` |
 
-> **Form DTO cốt lõi:** [SDD:L752-762](../../docs/SDD_BonsaiCare.md#L752) · **Bảo mật:** [SDD §6.1:L805-815](../../docs/SDD_BonsaiCare.md#L805) · **Xử lý lỗi & Log:** [SDD §6.3:L823-853](../../docs/SDD_BonsaiCare.md#L823) · **State Machine:** [SDD §4.4:L650-679](../../docs/SDD_BonsaiCare.md#L650).
+> **Form DTO cốt lõi:** [SDD:L752-762](../../docs/SDD_BonsaiCare.md#L752) · **Bảo mật:** [SDD §6.1:L804-814](../../docs/SDD_BonsaiCare.md#L804) · **Xử lý lỗi & Log:** [SDD §6.3:L822-852](../../docs/SDD_BonsaiCare.md#L822) · **State Machine:** [SDD §4.4:L650-679](../../docs/SDD_BonsaiCare.md#L650).
 
 ## 3. Phân hệ & Mẫu thiết kế (`SDD §2.4`, `§4.2`)
 
@@ -87,24 +87,18 @@
 | 14 | [#fig-14](../../docs/SRS_BonsaiCare.md#L583) | Master Design Class Diagram - OOSD-BonsaiCare (Target A… | [T07:L48-741](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L48) |
 | 15 | [#fig-15](../../docs/SRS_BonsaiCare.md#L595) | Core Domain, Salespoint Integration, Decorator and Paym… | [T07:L760-1015](../../docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md#L760) |
 
-## 5. 31 Thư mục Màn hình UI (`docs/design/00..30/`)
+## 5. 25 Thư mục Màn hình UI (`docs/design/`)
 
-Ánh xạ tổng quan 11 section: [SDD §5.2:L763-802](../../docs/SDD_BonsaiCare.md#L763). Không đọc `desktop.js`/`anh.html`.
+Ánh xạ tổng quan 09 section: [SDD §5.2:L763-801](../../docs/SDD_BonsaiCare.md#L763). Không đọc `desktop.js`/`anh.html`.
 
 | Thư mục | PNG | Frames | Template Thymeleaf mục tiêu |
 | :--- | :-: | :--- | :--- |
 | `00-tai-lieu-thiet-ke` | 4 | 00.01, 00.02, 00.03, 00.04 | fragments/layout.html, static/css/style.css |
 | `01-trang-chu` | 1 | 01.01 | index.html |
-| `02-dang-nhap` | 6 | 01.02..01.09 | auth/login.html |
-| `03-dang-ky` | 2 | 01.03, 01.05 | auth/register.html |
-| `04-danh-muc-san-pham` | 3 | 02.01, 02.02, 02.03 | catalog/list.html |
-| `05-chi-tiet-san-pham` | 2 | 02.04, 02.05 | catalog/detail.html |
-| `06-gio-hang-khach-hang` | 12 | 02.06..03.11 | cart/index.html (CUSTOMER) |
+| `02-dang-nhap` | 5 | 01.02..01.09 | auth/login.html |
 | `07-danh-muc-tai-quay` | 2 | 04.01, 04.02 | catalog/list.html (STAFF) |
 | `08-chi-tiet-san-pham-tai-quay` | 2 | 04.03, 04.04 | catalog/detail.html (STAFF) |
 | `09-gio-hang-tai-quay` | 9 | 04.05..04.13 | cart/index.html (STAFF) |
-| `10-don-hang-cua-toi` | 2 | 05.01, 05.02 | order/list.html (CUSTOMER) |
-| `11-chi-tiet-don-khach-hang` | 7 | 05.05..05.16 | order/detail.html (CUSTOMER) |
 | `12-don-hang-nhan-vien` | 2 | 05.03, 05.04 | order/list.html (STAFF) |
 | `13-chi-tiet-don-tai-quay` | 5 | 05.07..05.15 | order/detail.html (STAFF) |
 | `14-trang-chu-kiem-nhiem` | 1 | 06.01 | index.html (MANAGER+STAFF) |
@@ -120,7 +114,7 @@
 | `24-tao-voucher` | 2 | 08.04, 08.09 | voucher/form.html (new) |
 | `25-chinh-sua-voucher` | 4 | 08.05, 08.06, 08.07, 08.08 | voucher/form.html (edit) |
 | `26-don-hang-toan-cua-hang` | 2 | 09.01, 09.02 | order/list.html (MANAGER) |
-| `27-chi-tiet-don-quan-ly` | 9 | 09.03..09.11 | order/detail.html (MANAGER) |
+| `27-chi-tiet-don-quan-ly` | 4 | 09.05, 09.06, 09.09, 09.11 | order/detail.html (MANAGER) |
 | `28-loi-403` | 1 | 10.01 | error/403.html |
 | `29-loi-404` | 1 | 10.02 | error/404.html |
 | `30-loi-500` | 1 | 10.03 | error/500.html |

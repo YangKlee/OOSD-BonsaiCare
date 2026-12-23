@@ -1,6 +1,6 @@
 # AGENTS.md — Tra cứu tài liệu tiết kiệm token (`OOSD-BonsaiCare`)
 
-Kho gốc: **19 tệp (~907 KB, ~290k token)** + 14 `.puml` + 109 PNG. **Không đọc nguyên tệp lớn.**
+Kho gốc: **19 tệp (~908 KB, ~290k token)** + 14 `.puml` + 75 PNG. **Không đọc nguyên tệp lớn.**
 
 ## 1. Quy trình tra cứu 3 bước
 

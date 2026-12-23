@@ -288,7 +288,8 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
 - L70-75 (~228) 5. Sub-system Diagram · Phân hệ [#subsystem]
 - L76-78 (~115) Xuất lại ảnh
 
-## `docs/design/README.md` (33L · 3.6 KB · ~1.1k tok)
+## `docs/design/README.md` (38L · 4.4 KB · ~1.4k tok)
 
-- L9-26 (~597) Xem thiết kế
-- L27-33 (~298) Quy ước
+- L9-24 (~543) Xem thiết kế
+- L25-31 (~247) Đồng bộ lại BonsaiCare.fig và PNG trên Figma…
+- L32-38 (~298) Quy ước
