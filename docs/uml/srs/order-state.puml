@@ -19,7 +19,7 @@ state CANCELED #FFF1D8
 OPEN : Create order and snapshots
 PAID : Record simulated payment (Strategy)
 COMPLETED : Deduct stock once
-COMPLETED : Save PaymentStatus (PAID / PENDING_COD / DEFERRED)
+COMPLETED : Save PaymentStatus PAID
 COMPLETED : Save order and clear cart
 CANCELED : Save PaymentStatus FAILED and reason
 CANCELED : Keep cart, no net stock change

@@ -32,6 +32,8 @@ interface BonsaiCatalog <<Repository>> {
 }
 class BonsaiOrder {
   -orderCode : String
+  -customerName : String [0..1]
+  -customerPhone : String [0..1]
   -cancelReason : String
 }
 class BonsaiProduct {
@@ -61,10 +63,8 @@ class PaymentProcessor <<Context>> #FDEEE8 {
 }
 interface PaymentStrategy <<Strategy>> #E6F0FF
 class CashPaymentStrategy #E6F0FF
-class CodPaymentStrategy #E6F0FF
 class CreditCardPaymentStrategy #E6F0FF
 class BankTransferQrPaymentStrategy #E6F0FF
-class PayLaterPaymentStrategy #E6F0FF
 CartController ..> CartService
 CartController ..> SalesService
 InventoryController ..> InventoryService
@@ -74,10 +74,8 @@ SalesService ..> PricingPipelineFactory
 SalesService ..> PaymentProcessor
 PaymentProcessor o--> "1..*" PaymentStrategy : delegates
 CashPaymentStrategy ..|> PaymentStrategy
-CodPaymentStrategy ..|> PaymentStrategy
 CreditCardPaymentStrategy ..|> PaymentStrategy
 BankTransferQrPaymentStrategy ..|> PaymentStrategy
-PayLaterPaymentStrategy ..|> PaymentStrategy
 PricingPipelineFactory ..> PriceCalculator : <<creates>>
 BaseOrderPriceCalculator .up.|> PriceCalculator
 PricingDecorator .up.|> PriceCalculator : implements

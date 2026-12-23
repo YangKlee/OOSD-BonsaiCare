@@ -21,16 +21,16 @@ skinparam sequence {
   GroupHeaderFontColor #173B3B
   GroupFontColor #173B3B
 }
-actor "Sales Staff or Customer" as S
+actor "Sales Staff" as S
 participant CartController as Cart
 participant SalesService as Sale
 participant VoucherService as V
 participant PaymentProcessor as Pay
 participant UniqueInventory as Stock
 participant OrderManagement as Orders
-S -> Cart : Confirm order\n(method & simulated result)
+S -> Cart : Confirm payment and enter\noptional buyer name and phone
 activate Cart
-Cart -> Cart : Read session cart, voucher,\nqrTransferReference and STAFF or CUSTOMER
+Cart -> Cart : Require STAFF and read session cart,\nvoucher and qrTransferReference
 Cart -> Sale : checkout(cart, voucherCode,\npaymentRequest, user)
 activate Sale
 Sale -> Sale : Check items, expiry,\nquantities and prices
@@ -43,12 +43,12 @@ break Invalid cart, price change or invalid voucher
   Cart --> S : Keep cart and show reason
 end
 Sale -> Sale : Recalculate total\nwith discounts
-Sale -> Pay : validate(paymentRequest,\npayableTotal, user, now)
+Sale -> Pay : validate(paymentRequest,\npayableTotal, now)
 activate Pay
-Pay -> Pay : verifyChannelAllowed(methodType, user)
+Pay -> Pay : Resolve and validate\ncash, card or QR
 Pay --> Sale : Valid or InvalidPaymentException
 deactivate Pay
-break Invalid payment input, wrong channel or over limit
+break Invalid payment input
   Sale --> Cart : Return 400 with form errors
   Cart --> S : Keep cart and form inputs
 end
@@ -65,7 +65,7 @@ else Sufficient stock
   activate Pay
   Pay --> Sale : PaymentExecutionResult
   deactivate Pay
-  Sale -> Orders : Save OPEN order for STAFF or CUSTOMER\nwith snapshots and payment info
+  Sale -> Orders : Save OPEN order with staff ID, optional buyer details,\nitem snapshots and payment info
   alt Simulated payment fails
     Sale -> Orders : cancelOrder(order, reason)
     Orders --> Sale : CANCELED (FAILED), no net stock change
@@ -77,7 +77,7 @@ else Sufficient stock
     Sale -> Orders : completeOrder(order)
     Orders -> Stock : Verify and deduct\nvia order event
     Stock --> Orders : Stock updated
-    Orders --> Sale : COMPLETED (PAID / PENDING_COD / DEFERRED)
+    Orders --> Sale : COMPLETED (PAID)
     Sale --> Cart : Clear cart and reset QR ref after commit
     Cart --> S : Redirect to order details
   end
