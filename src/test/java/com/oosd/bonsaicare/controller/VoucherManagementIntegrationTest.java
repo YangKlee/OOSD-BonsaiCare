@@ -432,12 +432,6 @@ class VoucherManagementIntegrationTest {
 		assertForbiddenForAllVoucherRoutes();
 	}
 
-	@Test
-	@WithMockUser(username = "customer", roles = "CUSTOMER")
-	void tcVch10CustomerReceives403OnAllSevenVoucherEndpointsAndInvalidSubroutes() throws Exception {
-		assertForbiddenForAllVoucherRoutes();
-	}
-
 	private void assertForbiddenForAllVoucherRoutes() throws Exception {
 		mockMvc.perform(get("/vouchers")).andExpect(status().isForbidden());
 		mockMvc.perform(get("/vouchers/new")).andExpect(status().isForbidden());
@@ -454,11 +448,11 @@ class VoucherManagementIntegrationTest {
 	}
 
 	private BonsaiOrder persistCompletedOrderWithVoucherSnapshot(String suffix, String voucherCode) {
-		UserAccount customer = userAccountManagement.create(
-				"vch_cust_" + suffix.toLowerCase(),
+		UserAccount staff = userAccountManagement.create(
+				"vch_staff_" + suffix.toLowerCase(),
 				UnencryptedPassword.of("Secret@12345"),
-				"vch_cust_" + suffix.toLowerCase() + "@bonsaicare.local",
-				Role.of("CUSTOMER"));
+				"vch_staff_" + suffix.toLowerCase() + "@bonsaicare.local",
+				Role.of("STAFF"));
 
 		BonsaiProduct product = bonsaiCatalog.save(new BonsaiProduct(
 				"PB-VCH-" + suffix,
@@ -483,13 +477,14 @@ class VoucherManagementIntegrationTest {
 
 		BonsaiOrder order = new BonsaiOrder(
 				null,
-				customer.getId(),
-				customer.getUsername(),
+				staff.getId(),
+				staff.getUsername(),
+				null,
+				null,
 				paymentMethod,
 				PaymentStatus.PAID,
 				UUID.randomUUID().toString(),
 				"method=CASH;received=420000",
-				null,
 				500_000L,
 				voucherCode,
 				voucherCode + "|PERCENTAGE|15|75000",
