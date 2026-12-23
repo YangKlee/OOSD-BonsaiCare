@@ -22,7 +22,6 @@
 				</p>
 				<div class="d-flex flex-wrap gap-3">
 					<a class="btn btn-primary px-4 py-2" th:href="@{/login}">Đăng nhập</a>
-					<a class="btn btn-outline-primary-bonsai px-4 py-2" th:href="@{/register}">Tạo tài khoản</a>
 				</div>
 			</div>
 
@@ -108,19 +107,15 @@
 		</div>
 	</div>
 
-	<!-- Trạng thái 2, 3, 4, 5: Người dùng đã đăng nhập (khớp frame 06.01) -->
-	<div sec:authorize="isAuthenticated()">
+	<!-- Tài khoản nội bộ đã đăng nhập -->
+	<div sec:authorize="hasAnyRole('MANAGER','STAFF')">
 		<div class="mb-4">
 			<h1 class="bonsai-page-title mb-1">
 				<span sec:authorize="hasRole('MANAGER') and hasRole('STAFF')">Công việc tại cửa hàng</span>
 				<span sec:authorize="hasRole('MANAGER') and !hasRole('STAFF')">Quản trị cửa hàng</span>
 				<span sec:authorize="hasRole('STAFF') and !hasRole('MANAGER')">Bán hàng tại quầy</span>
-				<span sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')">Mua sắm tại BonsaiCare</span>
 			</h1>
-			<p class="bonsai-page-subtitle mb-0">
-				<span sec:authorize="hasAnyRole('MANAGER','STAFF')">Chọn nghiệp vụ bạn muốn thực hiện.</span>
-				<span sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')">Chọn danh mục sản phẩm hoặc theo dõi đơn hàng của bạn.</span>
-			</p>
+			<p class="bonsai-page-subtitle mb-0">Chọn nghiệp vụ bạn muốn thực hiện.</p>
 		</div>
 
 		<div class="row align-items-center g-4 g-lg-5">
@@ -202,37 +197,7 @@
 						</svg>
 					</a>
 
-					<!-- Lối tắt Mua sắm cho CUSTOMER -->
-					<a class="bonsai-action-row" sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')" th:href="@{/catalog}">
-						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>
-							<path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>
-						</svg>
-						<div>
-							<div class="bonsai-action-title">Danh mục sản phẩm</div>
-							<p class="bonsai-action-desc">Tìm phân bón, đất trồng và dụng cụ theo loại cây.</p>
-						</div>
-						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<polyline points="9 6 15 12 9 18"/>
-						</svg>
-					</a>
-
-					<a class="bonsai-action-row" sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')" th:href="@{/cart}">
-						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<circle cx="9" cy="20" r="1.5"/>
-							<circle cx="18" cy="20" r="1.5"/>
-							<path d="M2.5 3.5h3l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 7.5H6.3"/>
-						</svg>
-						<div>
-							<div class="bonsai-action-title">Giỏ hàng của tôi</div>
-							<p class="bonsai-action-desc">Kiểm tra sản phẩm đã chọn và hoàn tất đặt mua.</p>
-						</div>
-						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<polyline points="9 6 15 12 9 18"/>
-						</svg>
-					</a>
-
-					<!-- Lối tắt Đơn hàng (chung cho mọi vai trò đăng nhập, mô tả thích ứng) -->
+					<!-- Lối tắt Đơn hàng -->
 					<a class="bonsai-action-row" th:href="@{/orders}">
 						<svg class="bonsai-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 							<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
@@ -243,7 +208,6 @@
 							<div class="bonsai-action-title">Đơn hàng</div>
 							<p class="bonsai-action-desc" sec:authorize="hasRole('MANAGER')">Xem giao dịch của cả cửa hàng.</p>
 							<p class="bonsai-action-desc" sec:authorize="hasRole('STAFF') and !hasRole('MANAGER')">Xem các đơn hàng bạn đã lập.</p>
-							<p class="bonsai-action-desc" sec:authorize="hasRole('CUSTOMER') and !hasRole('STAFF') and !hasRole('MANAGER')">Theo dõi lịch sử mua hàng và chi tiết hóa đơn.</p>
 						</div>
 						<svg class="bonsai-action-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 							<polyline points="9 6 15 12 9 18"/>
