@@ -1,28 +1,33 @@
 # BonsaiCare trên desktop
 
-[Duyệt 109 ảnh PNG theo từng trang](anh.html). Tên ảnh bắt đầu bằng số frame trong Figma. Các trạng thái của cùng một trang được lưu chung thư mục.
+[Duyệt 75 ảnh PNG theo 25 nhóm trang](anh.html). Tên ảnh bắt đầu bằng số frame trong Figma. Các trạng thái của cùng một trang được lưu chung thư mục.
 
 Mở [BonsaiCare.fig](BonsaiCare.fig) trong Figma để chỉnh sửa hoặc mở [index.html](index.html) bằng trình duyệt để xem ngoại tuyến. Bản HTML cần tệp `desktop.js` trong cùng thư mục.
 
-> **Trạng thái chuyển tiếp (`D18` — Giai đoạn 5, Mức 2):** Bộ `BonsaiCare.fig`, `index.html`, `anh.html` và 109 ảnh PNG hiện tại là bản thiết kế trước `D18`. Các màn hình đăng ký và luồng khách hàng ngoài phạm vi bán tại quầy nội bộ sẽ được gỡ khỏi Figma và xuất lại đồng bộ ở Giai đoạn 5.
+> **Trạng thái đồng bộ (`D18`, `Q1 = B` — Mức 2 phối hợp):** Nguồn plugin Figma (`desktop.js`), prototype ngoại tuyến (`index.html`) và `anh.html` đã được cập nhật sang mô hình bán tại quầy nội bộ (**09 section / 81 khung**); 6 thư mục PNG thuần khách và 6 ảnh đăng ký/khách hàng lẻ đã được xóa (còn **25 thư mục / 75 PNG**). Tệp nhị phân `BonsaiCare.fig` và bộ PNG xuất mới sẽ được đồng bộ khi chạy lại plugin `manifest.json` trên Figma Desktop theo hướng dẫn bên dưới.
 
 ## Xem thiết kế
 
-Trang **BonsaiCare · Desktop** gồm 11 section. Mỗi màn hình hoặc trạng thái có một frame riêng. Chọn **00.01 Mục lục thiết kế** và nhấn **Present** để bắt đầu. Trong bản xem ngoại tuyến, dùng danh sách ở đầu trang hoặc phím mũi tên trái và phải để chuyển frame.
+Trang **BonsaiCare · Desktop** trong `desktop.js` và `index.html` gồm **09 section (`00`–`08`, 81 khung)**. Mỗi màn hình hoặc trạng thái có một frame riêng. Chọn **00.01 Mục lục thiết kế** và nhấn **Present** để bắt đầu. Trong bản xem ngoại tuyến, dùng danh sách ở đầu trang hoặc phím mũi tên trái và phải để chuyển frame.
 
 | Nhóm | Nội dung | Yêu cầu trong [SRS](../SRS_BonsaiCare.md) |
 |---|---|---|
 | 00 | [Mục lục](index.html#guide), [thành phần](index.html#kit), [nhận diện](index.html#identity), [trạng thái và lỗi](index.html#states) | NFR-01 |
-| 01 | [Trang chủ](index.html#home), đăng nhập, thông báo phiên *(màn hình đăng ký cũ chờ gỡ ở Giai đoạn 5)* | FR-01, FR-02 |
-| 02 | [Danh mục](index.html#catalog), tìm và lọc, chi tiết sản phẩm *(hợp nhất luồng nhân viên tại quầy ở Giai đoạn 5)* | FR-03, FR-05, EX-04 |
-| 03 | *Nhóm màn hình cũ chờ gỡ ở Giai đoạn 5 (thay thế bằng nhóm 04 bán tại quầy)* | — |
-| 04 | [Bán tại quầy](index.html#counter), tiền mặt, thẻ và QR | FR-07 đến FR-11, EX-05 |
-| 05 | [Đơn của nhân viên](index.html#staffOrders) *(màn hình đơn khách cũ chờ gỡ ở Giai đoạn 5)* | FR-12 |
-| 06 | [Trang chủ kiêm nhiệm](index.html#hub), [danh sách sản phẩm](index.html#products), thêm, sửa, ngừng và mở bán | FR-02 đến FR-05, EX-04 |
-| 07 | [Tồn kho](index.html#stock), nhập hàng và phiếu nhập | FR-05, FR-06 |
-| 08 | [Voucher và giảm tự động theo ngưỡng](index.html#promos) | EX-05 |
-| 09 | [Đơn hàng toàn cửa hàng](index.html#orders), tìm theo người lập, lọc trạng thái và xem chi tiết | FR-12 |
-| 10 | [Từ chối truy cập](index.html#error403), [không tìm thấy](index.html#error404), [lỗi hệ thống](index.html#error500) | FR-02, NFR-01, NFR-03 |
+| 01 | [Trang chủ](index.html#home), đăng nhập và thông báo phiên | FR-01, FR-02 |
+| 02 | [Bán tại quầy](index.html#counter): danh mục, lọc, chi tiết sản phẩm, giỏ hàng, thông tin khách vãng lai tùy chọn, tiền mặt, thẻ, QR, voucher và lỗi | FR-03, FR-05, FR-07 đến FR-11, EX-04, EX-05 |
+| 03 | [Đơn hàng nhân viên](index.html#staffOrders) và chi tiết đơn tại quầy | FR-12 |
+| 04 | [Trang chủ kiêm nhiệm](index.html#hub), [danh sách sản phẩm](index.html#products), thêm, sửa, ngừng và mở bán | FR-02 đến FR-05, EX-04 |
+| 05 | [Tồn kho](index.html#stock), nhập hàng và phiếu nhập | FR-05, FR-06 |
+| 06 | [Voucher và giảm tự động theo ngưỡng](index.html#promos) | EX-05 |
+| 07 | [Đơn hàng toàn cửa hàng](index.html#orders), tìm theo người lập, lọc trạng thái và xem chi tiết | FR-12 |
+| 08 | [Từ chối truy cập](index.html#error403), [không tìm thấy](index.html#error404), [lỗi hệ thống](index.html#error500) | FR-02, NFR-01, NFR-03 |
+
+## Đồng bộ lại `BonsaiCare.fig` và PNG trên Figma Desktop
+
+1. Mở Figma Desktop, tạo một tệp mới hoặc mở một **trang trống** để plugin `desktop.js` vẽ lại toàn bộ **09 section / 81 khung** (plugin sẽ dừng nếu trang hiện tại đã có bản thiết kế cũ).
+2. Vào **Plugins → Development → Import plugin from manifest...** và chọn tệp `docs/design/manifest.json`.
+3. Chạy plugin **BonsaiCare Desktop**, kiểm tra **09 section** và **05 flow starting points** (`guide`, `home`, `counter`, `products`, `hub`), sau đó lưu đè thành `docs/design/BonsaiCare.fig`.
+4. Xuất lại toàn bộ frame PNG theo kích thước gốc `1×` (`1.280 px`), cập nhật các thư mục PNG và trang [anh.html](anh.html) tương ứng.
 
 ## Quy ước
 
