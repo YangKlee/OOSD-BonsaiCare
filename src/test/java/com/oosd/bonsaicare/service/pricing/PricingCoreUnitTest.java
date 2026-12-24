@@ -140,6 +140,26 @@ class PricingCoreUnitTest {
 	}
 
 	@Test
+	void priceBreakdownRejectsIncorrectPayableTotalEvenWhenDiscountLinesMatch() {
+		AppliedDiscount voucher = new AppliedDiscount(
+				AppliedDiscount.SOURCE_VOUCHER_PERCENTAGE, "BONSAI10", "Giảm 10%", 50_000L);
+
+		assertThatThrownBy(() -> new PriceBreakdown(500_000L, 50_000L, 500_000L, List.of(voucher)))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void priceBreakdownRejectsMissingOrMismatchedDiscountLines() {
+		AppliedDiscount voucher = new AppliedDiscount(
+				AppliedDiscount.SOURCE_VOUCHER_FIXED, "GIAM30K", "Giảm 30.000 VND", 30_000L);
+
+		assertThatThrownBy(() -> new PriceBreakdown(500_000L, 50_000L, 450_000L, List.of()))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new PriceBreakdown(500_000L, 50_000L, 450_000L, List.of(voucher)))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
 	void priceBreakdownWithDiscountIgnoresNullAndAccumulatesImmutablyInOrder() {
 		PriceBreakdown base = PriceBreakdown.ofBase(500_000L);
 		assertThat(base.withDiscount(null)).isSameAs(base);
@@ -205,7 +225,7 @@ class PricingCoreUnitTest {
 	}
 
 	@Test
-	void priceBreakdownWithDiscountThrowsArithmeticExceptionOnOverflow() {
+	void priceBreakdownRejectsOverflowWhenConstructingOrAppendingDiscounts() {
 		AppliedDiscount existing = new AppliedDiscount(
 				AppliedDiscount.SOURCE_VOUCHER_FIXED,
 				"MAX",
@@ -218,6 +238,8 @@ class PricingCoreUnitTest {
 				"Ưu đãi thêm",
 				1L);
 
+		assertThatThrownBy(() -> new PriceBreakdown(100_000L, Long.MAX_VALUE, 0L, List.of(existing, oneMore)))
+				.isInstanceOf(ArithmeticException.class);
 		assertThatThrownBy(() -> maxed.withDiscount(oneMore))
 				.isInstanceOf(ArithmeticException.class);
 	}

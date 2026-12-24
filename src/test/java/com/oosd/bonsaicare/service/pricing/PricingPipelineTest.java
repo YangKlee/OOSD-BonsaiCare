@@ -105,6 +105,40 @@ class PricingPipelineTest {
 	}
 
 	@Test
+	void percentageCalculatorKeepsRateCapAndLabelAfterVoucherChangesToFixedAmount() {
+		stubThresholdPolicy(null);
+		Voucher voucher = bonsai10Voucher();
+		PriceCalculator original = pricingPipelineFactory.buildCalculator(voucher);
+
+		voucher.updateDetails("Giảm 30.000 VND", DiscountType.FIXED_AMOUNT, 30_000L, null,
+				0L, VALID_FROM, VALID_TO);
+		PriceCalculator updated = pricingPipelineFactory.buildCalculator(voucher);
+
+		assertThat(original.calculate(contextOf(500_000L)).discounts()).containsExactly(new AppliedDiscount(
+				AppliedDiscount.SOURCE_VOUCHER_PERCENTAGE, "BONSAI10",
+				"Voucher BONSAI10 - Giảm 10% tối đa 50.000 VND", 50_000L));
+		assertThat(original.calculate(contextOf(220_000L)).totalDiscountAmount()).isEqualTo(22_000L);
+		assertThat(original.calculate(contextOf(700_000L)).totalDiscountAmount()).isEqualTo(50_000L);
+		assertThat(updated.calculate(contextOf(500_000L)).discounts()).containsExactly(new AppliedDiscount(
+				AppliedDiscount.SOURCE_VOUCHER_FIXED, "BONSAI10", "Voucher BONSAI10 - Giảm 30.000 VND", 30_000L));
+	}
+
+	@Test
+	void fixedCalculatorKeepsAmountAndLabelAfterVoucherChangesToPercentage() {
+		stubThresholdPolicy(null);
+		Voucher voucher = giam30kVoucher();
+		PriceCalculator original = pricingPipelineFactory.buildCalculator(voucher);
+
+		voucher.updateDetails("Giảm 10%", DiscountType.PERCENTAGE, 10L, null, 0L, VALID_FROM, VALID_TO);
+		PriceCalculator updated = pricingPipelineFactory.buildCalculator(voucher);
+
+		assertThat(original.calculate(contextOf(500_000L)).discounts()).containsExactly(new AppliedDiscount(
+				AppliedDiscount.SOURCE_VOUCHER_FIXED, "GIAM30K", "Voucher GIAM30K - Giảm cố định 30.000 VND", 30_000L));
+		assertThat(updated.calculate(contextOf(500_000L)).discounts()).containsExactly(new AppliedDiscount(
+				AppliedDiscount.SOURCE_VOUCHER_PERCENTAGE, "GIAM30K", "Voucher GIAM30K - Giảm 10%", 50_000L));
+	}
+
+	@Test
 	void percentageVoucherWithoutMaxCapAppliesFullFlooredPercentage() {
 		stubThresholdPolicy(null);
 
@@ -122,6 +156,27 @@ class PricingPipelineTest {
 		assertThat(voucherDiscount.code()).isEqualTo("NOCAP10");
 		assertThat(voucherDiscount.label()).isNotBlank().contains("NOCAP10");
 		assertThat(voucherDiscount.amount()).isEqualTo(70_000L);
+	}
+
+	@Test
+	void percentageVoucherAppliesCapEvenWhenSubtotalTimesRateExceedsLongRange() {
+		PriceCalculator calculator = new PercentageVoucherDecorator(new BaseOrderPriceCalculator(), bonsai10Voucher());
+
+		PriceBreakdown breakdown = calculator.calculate(contextOf(1_000_000_000_000_000_000L));
+
+		assertThat(breakdown.totalDiscountAmount()).isEqualTo(50_000L);
+		assertThat(breakdown.payableTotal()).isEqualTo(999_999_999_999_950_000L);
+	}
+
+	@Test
+	void uncappedPercentageFloorsAtMaximumSubtotalAndRate() {
+		PriceCalculator calculator = new PercentageVoucherDecorator(
+				new BaseOrderPriceCalculator(), uncappedPercentVoucher("MAX99", 99L));
+
+		PriceBreakdown breakdown = calculator.calculate(contextOf(Long.MAX_VALUE));
+
+		assertThat(breakdown.totalDiscountAmount()).isEqualTo(9_131_138_316_486_228_048L);
+		assertThat(breakdown.payableTotal()).isEqualTo(92_233_720_368_547_759L);
 	}
 
 	@Test
@@ -265,6 +320,17 @@ class PricingPipelineTest {
 		assertThat(breakdown.subtotalAmount()).isEqualTo(499_999L);
 		assertThat(breakdown.totalDiscountAmount()).isEqualTo(0L);
 		assertThat(breakdown.payableTotal()).isEqualTo(499_999L);
+		assertThat(breakdown.discounts()).isEmpty();
+	}
+
+	@Test
+	void directThresholdDecoratorIgnoresDisabledPolicyWithPositiveDiscount() {
+		PriceCalculator calculator = new OrderThresholdDiscountDecorator(
+				new BaseOrderPriceCalculator(), disabledThresholdPolicy());
+
+		PriceBreakdown breakdown = calculator.calculate(contextOf(500_000L));
+
+		assertThat(breakdown.payableTotal()).isEqualTo(500_000L);
 		assertThat(breakdown.discounts()).isEmpty();
 	}
 

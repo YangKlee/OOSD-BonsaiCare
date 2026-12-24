@@ -39,11 +39,18 @@ public class OrderThresholdDiscountDecorator extends PricingDecorator {
 		this.label = label.trim();
 	}
 
+	/**
+	 * Chụp chính sách tại thời điểm dựng bộ tính. Chính sách đang tắt không giảm tiền (EX05-BR05).
+	 *
+	 * @param wrappedCalculator bộ tính giá tầng trong
+	 * @param policy chính sách ưu đãi theo ngưỡng
+	 * @throws NullPointerException nếu thiếu bộ tính giá hoặc chính sách
+	 */
 	public OrderThresholdDiscountDecorator(PriceCalculator wrappedCalculator, OrderThresholdPolicy policy) {
 		this(
 				wrappedCalculator,
 				Objects.requireNonNull(policy, "Chính sách ưu đãi ngưỡng không được để trống.").getMinOrderAmount(),
-				policy.getDiscountAmount(),
+				policy.isEnabled() ? policy.getDiscountAmount() : 0L,
 				policy.getLabel());
 	}
 

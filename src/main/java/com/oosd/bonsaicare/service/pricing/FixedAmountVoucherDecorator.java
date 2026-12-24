@@ -15,8 +15,18 @@ import com.oosd.bonsaicare.model.Voucher;
  */
 public class FixedAmountVoucherDecorator extends PricingDecorator {
 
-	private final Voucher voucher;
+	private final long discountAmount;
+	private final String code;
+	private final String label;
 
+	/**
+	 * Chụp thông tin voucher để việc cập nhật sau đó chỉ ảnh hưởng đến bộ tính mới (EX-05.1).
+	 *
+	 * @param wrappedCalculator bộ tính giá tầng trong
+	 * @param voucher voucher giảm tiền cố định đã được xác thực
+	 * @throws NullPointerException nếu thiếu bộ tính giá hoặc voucher
+	 * @throws IllegalArgumentException nếu voucher không thuộc loại giảm tiền cố định
+	 */
 	public FixedAmountVoucherDecorator(PriceCalculator wrappedCalculator, Voucher voucher) {
 		super(wrappedCalculator);
 		Objects.requireNonNull(voucher, "Voucher không được để trống.");
@@ -24,7 +34,9 @@ public class FixedAmountVoucherDecorator extends PricingDecorator {
 			throw new IllegalArgumentException(
 					"FixedAmountVoucherDecorator chỉ chấp nhận voucher loại FIXED_AMOUNT.");
 		}
-		this.voucher = voucher;
+		this.discountAmount = voucher.getDiscountValue();
+		this.code = voucher.getCode();
+		this.label = buildVoucherLabel(voucher);
 	}
 
 	@Override
@@ -32,15 +44,15 @@ public class FixedAmountVoucherDecorator extends PricingDecorator {
 		Objects.requireNonNull(current, "Kết quả tính giá hiện tại không được để trống.");
 		Objects.requireNonNull(context, "Ngữ cảnh tính giá không được để trống.");
 
-		long discount = Math.min(voucher.getDiscountValue(), current.payableTotal());
+		long discount = Math.min(discountAmount, current.payableTotal());
 		if (discount <= 0L) {
 			return current;
 		}
 
 		return current.withDiscount(new AppliedDiscount(
 				AppliedDiscount.SOURCE_VOUCHER_FIXED,
-				voucher.getCode(),
-				buildVoucherLabel(voucher),
+				code,
+				label,
 				discount));
 	}
 
