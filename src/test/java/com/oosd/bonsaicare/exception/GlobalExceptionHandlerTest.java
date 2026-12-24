@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
 
 /**
@@ -269,20 +271,28 @@ class GlobalExceptionHandlerTest {
 		private MockMvc mockMvc;
 
 		@Test
-		void urlFilterAccessDeniedForwardsToErrorAndRenders403Page() throws Exception {
+		void urlFilterAccessDeniedForwardsToErrorWithStatus403AttributeAndRenders403Page() throws Exception {
 			mockMvc.perform(get("/products").with(user("staff1").roles("STAFF")))
 					.andExpect(status().isForbidden())
-					.andExpect(forwardedUrl("/error"));
+					.andExpect(forwardedUrl("/error"))
+					.andExpect(request().attribute(RequestDispatcher.ERROR_STATUS_CODE, 403));
 
 			mockMvc.perform(get("/error")
 							.accept(MediaType.TEXT_HTML)
-							.requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 403))
+							.with(user("staff1").roles("STAFF"))
+							.with(request -> {
+								request.setDispatcherType(DispatcherType.FORWARD);
+								return request;
+							})
+							.requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 403)
+							.requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/products"))
 					.andExpect(status().isForbidden())
 					.andExpect(content().string(allOf(
 							containsString("403"),
 							containsString("Bạn không có quyền truy cập"),
 							containsString("href=\"/\""),
 							containsString("/css/bootstrap.min.css"),
+							not(containsString("Đã xảy ra sự cố hệ thống")),
 							not(containsString("Exception")))));
 		}
 
