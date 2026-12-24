@@ -10,7 +10,7 @@ import java.util.List;
  * {@code payableTotal = Math.max(0L, subtotalAmount - totalDiscountAmount)}.
  *
  * @param subtotalAmount tạm tính gốc (số nguyên VND, không âm)
- * @param totalDiscountAmount tổng tiền giảm đã cộng dồn (số nguyên VND, không âm)
+ * @param totalDiscountAmount tổng số tiền của các dòng giảm giá (số nguyên VND, không âm)
  * @param payableTotal tổng tiền phải thanh toán (số nguyên VND, không âm)
  * @param discounts danh sách bất biến các khoản giảm giá đã áp dụng theo đúng thứ tự
  */
@@ -20,6 +20,13 @@ public record PriceBreakdown(
 		long payableTotal,
 		List<AppliedDiscount> discounts) {
 
+	/**
+	 * Kiểm tra số tiền phải trả và đối chiếu tổng giảm với từng khoản giảm (EX05-BR05).
+	 *
+	 * @throws IllegalArgumentException nếu số tiền âm hoặc các tổng tiền không khớp
+	 * @throws NullPointerException nếu danh sách chứa khoản giảm {@code null}
+	 * @throws ArithmeticException nếu tổng các khoản giảm vượt phạm vi {@code long}
+	 */
 	public PriceBreakdown {
 		if (subtotalAmount < 0L) {
 			throw new IllegalArgumentException("Tạm tính đơn hàng không được nhỏ hơn 0 VND.");
@@ -27,10 +34,17 @@ public record PriceBreakdown(
 		if (totalDiscountAmount < 0L) {
 			throw new IllegalArgumentException("Tổng tiền giảm giá không được nhỏ hơn 0 VND.");
 		}
-		if (payableTotal < 0L) {
-			throw new IllegalArgumentException("Số tiền phải thanh toán không được nhỏ hơn 0 VND.");
+		if (payableTotal != Math.max(0L, subtotalAmount - totalDiscountAmount)) {
+			throw new IllegalArgumentException("Số tiền phải thanh toán không khớp với tạm tính và tổng giảm giá.");
 		}
 		discounts = (discounts == null) ? List.of() : List.copyOf(discounts);
+		long discountSum = 0L;
+		for (AppliedDiscount discount : discounts) {
+			discountSum = Math.addExact(discountSum, discount.amount());
+		}
+		if (discountSum != totalDiscountAmount) {
+			throw new IllegalArgumentException("Tổng tiền giảm giá không khớp với các khoản giảm đã áp dụng.");
+		}
 	}
 
 	/**
