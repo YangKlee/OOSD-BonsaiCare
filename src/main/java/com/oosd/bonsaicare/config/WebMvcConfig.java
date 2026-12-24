@@ -2,11 +2,11 @@ package com.oosd.bonsaicare.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Cấu hình Spring Web MVC cho các route tĩnh, view cơ bản và interceptor ngữ cảnh layout.
+ * Cấu hình Spring Web MVC cho interceptor ngữ cảnh layout trên các route động.
+ * Các route {@code /} và {@code /login} được tiếp quản bởi {@code AuthController} (TASK-14).
  */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
@@ -15,12 +15,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
 	public WebMvcConfig(LayoutModelInterceptor layoutModelInterceptor) {
 		this.layoutModelInterceptor = layoutModelInterceptor;
-	}
-
-	@Override
-	public void addViewControllers(ViewControllerRegistry registry) {
-		registry.addViewController("/").setViewName("index");
-		registry.addViewController("/login").setViewName("auth/login");
 	}
 
 	@Override
