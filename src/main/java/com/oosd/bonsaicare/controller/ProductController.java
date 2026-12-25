@@ -30,6 +30,7 @@ import com.oosd.bonsaicare.exception.DuplicateProductCodeException;
 import com.oosd.bonsaicare.exception.InvalidExpiryDateException;
 import com.oosd.bonsaicare.exception.InvalidFilterCriteriaException;
 import com.oosd.bonsaicare.exception.InvalidProductException;
+import com.oosd.bonsaicare.exception.ProductAlreadyInactiveException;
 import com.oosd.bonsaicare.exception.ProductNotFoundException;
 import com.oosd.bonsaicare.model.CarePurpose;
 import com.oosd.bonsaicare.model.PlantType;
@@ -97,28 +98,41 @@ public class ProductController {
 		return VIEW_DETAIL;
 	}
 
+	/**
+	 * Ngừng kinh doanh sản phẩm (xóa mềm về {@code INACTIVE}), giữ nguyên tồn kho và lịch sử đơn hàng
+	 * (US-04, TASK-30, BR-PRD-04, BR-08).
+	 */
 	@PostMapping("/products/{id}/deactivate")
 	public String deactivate(@PathVariable("id") String rawId, Model model, HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
 		try {
-			productService.changeStatus(parseProductIdOr404(rawId), ProductStatus.INACTIVE);
-			redirectAttributes.addFlashAttribute("flashSuccess", "Đã ngừng bán sản phẩm.");
+			ProductDetailView discontinued = productService.discontinueProduct(parseProductIdOr404(rawId));
+			redirectAttributes.addFlashAttribute(
+					"flashSuccess",
+					"Đã ngừng bán sản phẩm " + discontinued.productCode() + " – " + discontinued.name()
+							+ ". Tồn kho và lịch sử giao dịch vẫn được giữ nguyên.");
 			return REDIRECT_PRODUCTS;
-		} catch (InvalidProductException ex) {
+		} catch (ProductAlreadyInactiveException ex) {
 			response.setStatus(HttpStatus.CONFLICT.value());
 			model.addAttribute("flashError", ex.getMessage());
 			return showProductDetail(rawId, model);
 		}
 	}
 
+	/**
+	 * Mở bán lại sản phẩm từ {@code INACTIVE} về {@code ACTIVE} nếu vẫn đáp ứng điều kiện hạn sử dụng
+	 * (US-04, TASK-30, BR-PRD-04, BR-PRD-06).
+	 */
 	@PostMapping("/products/{id}/activate")
 	public String activate(@PathVariable("id") String rawId, Model model, HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
 		try {
-			productService.changeStatus(parseProductIdOr404(rawId), ProductStatus.ACTIVE);
-			redirectAttributes.addFlashAttribute("flashSuccess", "Đã mở bán lại sản phẩm.");
+			ProductDetailView reactivated = productService.reactivateProduct(parseProductIdOr404(rawId));
+			redirectAttributes.addFlashAttribute(
+					"flashSuccess",
+					"Đã mở bán lại sản phẩm " + reactivated.productCode() + " – " + reactivated.name() + ".");
 			return REDIRECT_PRODUCTS;
-		} catch (InvalidProductException ex) {
+		} catch (InvalidExpiryDateException | InvalidProductException ex) {
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			model.addAttribute("flashError", ex.getMessage());
 			return showProductDetail(rawId, model);

@@ -32,6 +32,7 @@ import com.oosd.bonsaicare.dto.ProductUpdateRequest;
 import com.oosd.bonsaicare.exception.DuplicateProductCodeException;
 import com.oosd.bonsaicare.exception.InvalidExpiryDateException;
 import com.oosd.bonsaicare.exception.InvalidProductException;
+import com.oosd.bonsaicare.exception.ProductAlreadyInactiveException;
 import com.oosd.bonsaicare.exception.ProductNotFoundException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiProduct;
@@ -215,27 +216,97 @@ public class ProductService {
 		return ProductDetailView.from(savedProduct, currentStock, today, fieldsLocked);
 	}
 
-	/** Đổi trạng thái sau khi lấy cùng khóa với luồng nhập kho, không điều chỉnh số tồn. */
+	/**
+	 * Ngừng kinh doanh sản phẩm (xóa mềm về trạng thái {@code INACTIVE}) sau khi lấy khóa
+	 * {@code PESSIMISTIC_WRITE} đồng bộ với luồng nhập kho và bán hàng (BR-PRD-04, BR-02, BR-08).
+	 *
+	 * <p>Không xóa vật lý, không thay đổi tồn kho hiện có và giữ nguyên toàn bộ lịch sử đơn hàng cũ.
+	 *
+	 * @param id định danh sản phẩm cần ngừng kinh doanh
+	 * @return thông tin chi tiết sản phẩm sau khi chuyển sang {@code INACTIVE}
+	 * @throws ProductNotFoundException nếu không tìm thấy sản phẩm theo {@code id}
+	 * @throws ProductAlreadyInactiveException nếu sản phẩm đã ở trạng thái {@code INACTIVE}
+	 */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional
+	public ProductDetailView discontinueProduct(ProductIdentifier id) {
+		Objects.requireNonNull(id, "ID sản phẩm không được để trống");
+		Optional<UniqueInventoryItem> lockedItem = catalog.findInventoryItemForUpdate(id);
+		BonsaiProduct product = catalog.findById(id)
+				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm với ID: " + id));
+		if (product.getBusinessStatus() == ProductStatus.INACTIVE) {
+			throw new ProductAlreadyInactiveException(
+					"Sản phẩm " + product.getProductCode() + " – " + product.getName()
+							+ " đã ngừng kinh doanh trước đó.");
+		}
+
+		product.discontinue();
+		BonsaiProduct savedProduct = catalog.save(product);
+		return toDetailView(savedProduct, lockedItem);
+	}
+
+	/**
+	 * Mở bán lại sản phẩm từ trạng thái {@code INACTIVE} về {@code ACTIVE} sau khi kiểm tra đầy đủ
+	 * quy tắc hạn sử dụng hiện hành theo múi giờ {@code UTC+7} ({@code BR-PRD-04}, {@code BR-PRD-06}).
+	 *
+	 * @param id định danh sản phẩm cần mở bán lại
+	 * @return thông tin chi tiết sản phẩm sau khi chuyển về {@code ACTIVE}
+	 * @throws ProductNotFoundException nếu không tìm thấy sản phẩm theo {@code id}
+	 * @throws InvalidProductException nếu sản phẩm đang ở trạng thái {@code ACTIVE}
+	 * @throws InvalidExpiryDateException nếu sản phẩm phân bón thiếu hạn sử dụng hoặc đã quá hạn so với ngày hiện tại
+	 */
+	@PreAuthorize("hasRole('MANAGER')")
+	@Transactional
+	public ProductDetailView reactivateProduct(ProductIdentifier id) {
+		Objects.requireNonNull(id, "ID sản phẩm không được để trống");
+		Optional<UniqueInventoryItem> lockedItem = catalog.findInventoryItemForUpdate(id);
+		BonsaiProduct product = catalog.findById(id)
+				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm với ID: " + id));
+		if (product.getBusinessStatus() == ProductStatus.ACTIVE) {
+			throw new InvalidProductException(
+					"Sản phẩm " + product.getProductCode() + " – " + product.getName()
+							+ " đang ở trạng thái kinh doanh.");
+		}
+
+		LocalDate today = businessTime.getTime().toLocalDate();
+		LocalDate expiryDate = product.getExpiryDate();
+		if (product.getCategory().requiresExpiryDate() && expiryDate == null) {
+			throw new InvalidExpiryDateException(
+					"Sản phẩm phân bón bắt buộc có hạn sử dụng trước khi mở bán lại. Hãy tạo mã mới cho lô hàng mới.");
+		}
+		if (expiryDate != null && expiryDate.isBefore(today)) {
+			throw new InvalidExpiryDateException(
+					"Sản phẩm đã hết hạn sử dụng (" + expiryDate.format(DATE_FORMATTER)
+							+ "), không thể mở bán lại. Hãy tạo mã mới cho lô hàng mới.");
+		}
+
+		product.reactivate(today);
+		BonsaiProduct savedProduct = catalog.save(product);
+		return toDetailView(savedProduct, lockedItem);
+	}
+
+	/**
+	 * Đổi trạng thái kinh doanh thông qua {@link #discontinueProduct(ProductIdentifier)} hoặc
+	 * {@link #reactivateProduct(ProductIdentifier)} để giữ tương thích ngược và dùng chung một luồng kiểm soát.
+	 */
 	@PreAuthorize("hasRole('MANAGER')")
 	@Transactional
 	public void changeStatus(ProductIdentifier id, ProductStatus status) {
 		Objects.requireNonNull(status, "Thiếu trạng thái kinh doanh");
-		catalog.findInventoryItemForUpdate(id);
-		BonsaiProduct product = catalog.findById(id)
-				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm"));
-		if (product.getBusinessStatus() == status) {
-			throw new InvalidProductException(status == ProductStatus.ACTIVE
-					? "Sản phẩm đang được bán." : "Sản phẩm đã ngừng bán.");
-		}
 		if (status == ProductStatus.INACTIVE) {
-			product.discontinue();
+			discontinueProduct(id);
 		} else {
-			try {
-				product.reactivate(businessTime.getTime().toLocalDate());
-			} catch (IllegalStateException ex) {
-				throw new InvalidProductException("expiryDate", ex.getMessage() + ". Hãy tạo mã mới cho lô hàng mới.", ex);
-			}
+			reactivateProduct(id);
 		}
+	}
+
+	private ProductDetailView toDetailView(BonsaiProduct product, Optional<UniqueInventoryItem> lockedItem) {
+		int currentStock = lockedItem
+				.map(item -> item.getQuantity().getAmount().intValueExact())
+				.orElse(0);
+		boolean fieldsLocked = isFieldsLocked(product, currentStock);
+		LocalDate today = businessTime.getTime().toLocalDate();
+		return ProductDetailView.from(product, currentStock, today, fieldsLocked);
 	}
 
 	/**
