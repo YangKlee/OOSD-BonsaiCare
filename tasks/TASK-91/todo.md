@@ -39,7 +39,7 @@
 
 ## Phase 2 — Lọc trạng thái, Tìm kiếm `keyword` & Tham số biên
 
-- [ ] **T3: Bổ sung Unit Test lọc `status`, tìm kiếm `keyword` và xử lý an toàn `status = "INVALID"`** `[scope: S]` `[deps: T2]`
+- [x] **T3: Bổ sung Unit Test lọc `status`, tìm kiếm `keyword` và xử lý an toàn `status = "INVALID"`** `[scope: S]` `[deps: T2]`
   - Kiểm chứng `MANAGER` thuần & `MANAGER + STAFF` lọc `status = "COMPLETED"` / `"CANCELED"` (gồm trim và chữ thường `" canceled "`): gọi `findBy(OrderStatus)`, không gọi `findAll`.
   - Kiểm chứng `MANAGER` tìm `keyword` khớp cả `orderCode` lẫn `creatorUsernameSnapshot` (case-insensitive); khi chỉ có `keyword` không có `status`, gọi cả `findBy(COMPLETED)` và `findBy(CANCELED)` có khử trùng `OrderIdentifier`.
   - Kiểm chứng `STAFF` thuần lọc `status` và tìm `keyword`: luôn gọi `findBy(currentUser)`, chỉ khớp `orderCode`, **không** khớp `creatorUsernameSnapshot`.
@@ -52,7 +52,7 @@
   - **Files:** `src/test/java/com/oosd/bonsaicare/service/OrderQueryListUnitTest.java`
 
 ### Checkpoint 2 — Sau Phase 2
-- [ ] Pass 100% nhóm test lọc trạng thái, tìm kiếm `keyword` và tham số biên.
+- [x] Pass 100% nhóm test lọc trạng thái, tìm kiếm `keyword` và tham số biên.
 
 ---
 
