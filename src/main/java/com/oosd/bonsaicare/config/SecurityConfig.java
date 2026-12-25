@@ -170,10 +170,12 @@ public class SecurityConfig {
 					// Ghi đè handler mặc định do invalidSessionUrl() gắn lên CsrfFilter:
 					// chỉ chuyển hướng /login?expired khi session ID thực sự không hợp lệ;
 					// các trường hợp thiếu/sai CSRF khi còn phiên hợp lệ luôn trả 403 (/error).
-					csrf.addObjectPostProcessor(new ObjectPostProcessor<CsrfFilter>() {
+					csrf.addObjectPostProcessor(new ObjectPostProcessor<Filter>() {
 						@Override
-						public <O extends CsrfFilter> O postProcess(O filter) {
-							filter.setAccessDeniedHandler(csrfAccessDeniedHandler());
+						public <O extends Filter> O postProcess(O filter) {
+							if (filter instanceof CsrfFilter csrfFilter) {
+								csrfFilter.setAccessDeniedHandler(csrfAccessDeniedHandler());
+							}
 							return filter;
 						}
 					});

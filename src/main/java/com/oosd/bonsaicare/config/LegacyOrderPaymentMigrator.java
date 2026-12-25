@@ -16,7 +16,6 @@ import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -497,8 +496,7 @@ public class LegacyOrderPaymentMigrator implements SmartInitializingSingleton {
 		private String maskedSummary;
 		private LegacySerializedPaymentMethodType methodType;
 
-		@SuppressWarnings("unused")
-		private LegacySerializedPaymentMethod() {
+		LegacySerializedPaymentMethod() {
 			super("legacy");
 		}
 
