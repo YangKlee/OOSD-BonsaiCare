@@ -67,7 +67,7 @@
 
 ## Phase 3 — Tìm kiếm, lọc, biên lỗi, phân trang (`TC-ORD-08`) & Xác minh DoD + Commit
 
-- [ ] **T5: Cài đặt kịch bản `TC-ORD-08` và phân trang thực tế `> 20` đơn (`AC-2`, `AC-3`)** `[scope: M]` `[deps: T4]`
+- [x] **T5: Cài đặt kịch bản `TC-ORD-08` và phân trang thực tế `> 20` đơn (`AC-2`, `AC-3`)** `[scope: M]` `[deps: T4]`
   - Kiểm chứng lọc kết hợp `GET /orders?status=CANCELED&keyword=<GUID_prefix>` với `staff1`, `manager`, `owner`: trả đúng đơn `CANCELED` trong phạm vi vai trò, hiển thị rõ `Đã hủy`, `Thanh toán thất bại` (`PaymentStatus.FAILED`) và `cancelReason`; `staff1` dùng GUID prefix đơn `CANCELED` của `staff2` trả rỗng.
   - Kiểm chứng `MANAGER` (`manager` và `owner`) tìm theo `creatorUsernameSnapshot` (gồm cả case-insensitive như `STAFF2`).
   - Kiểm chứng tham số sai: `status=INVALID`, `page=-1`, `size=0`, `page=abc` đều trả `200 OK`, không gây `500`, chuẩn hóa `status` về `""`.
@@ -79,7 +79,7 @@
   - **Verification:** `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify "-Dit.test=OrderListIntegrationTest"`
   - **Files:** `src/test/java/com/oosd/bonsaicare/controller/OrderListIntegrationTest.java`
 
-- [ ] **T6: Xác minh DoD toàn diện, rà soát quy chuẩn và Commit đúng quy định** `[scope: S]` `[deps: T5]`
+- [x] **T6: Xác minh DoD toàn diện, rà soát quy chuẩn và Commit đúng quy định** `[scope: S]` `[deps: T5]`
   - Chạy biên dịch sạch JDK 25: `.\mvnw.cmd test-compile`.
   - Chạy Failsafe cho `OrderListIntegrationTest` và regression `OrderDetailIntegrationTest`.
   - Chạy toàn bộ Surefire suite theo DoD `TASK-71.doc`: `.\mvnw.cmd test`.
@@ -93,6 +93,6 @@
   - **Files:** `tasks/TASK-71/plan.md`, `tasks/TASK-71/todo.md`, `src/test/java/com/oosd/bonsaicare/controller/OrderListIntegrationTest.java`
 
 ### Checkpoint 3 — Definition of Done (`TASK-71`)
-- [ ] Code hoàn thiện, đã commit đúng quy định trên nhánh `feat/TASK-68-orders-search-filter-paging` (không tạo nhánh mới, không tự ý mở PR).
-- [ ] Pass 100% các kịch bản khi chạy Failsafe (`OrderListIntegrationTest`, `OrderDetailIntegrationTest`) và `.\mvnw.cmd test`.
-- [ ] Biên dịch sạch trên JDK 25 (`.\mvnw.cmd test-compile`), không phát sinh lỗi compiler/linter.
+- [x] Code hoàn thiện, đã commit đúng quy định trên nhánh `feat/TASK-68-orders-search-filter-paging` (không tạo nhánh mới, không tự ý mở PR).
+- [x] Pass 100% các kịch bản khi chạy Failsafe (`OrderListIntegrationTest`, `OrderDetailIntegrationTest`) và `.\mvnw.cmd test`.
+- [x] Biên dịch sạch trên JDK 25 (`.\mvnw.cmd test-compile`), không phát sinh lỗi compiler/linter.
