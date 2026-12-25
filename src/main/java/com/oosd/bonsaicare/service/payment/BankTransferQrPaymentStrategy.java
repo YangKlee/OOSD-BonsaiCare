@@ -44,19 +44,21 @@ public class BankTransferQrPaymentStrategy implements PaymentStrategy {
 		return PaymentMethodType.BANK_TRANSFER_QR;
 	}
 
-	/**
-	 * Sinh dữ liệu xem trước mã QR chuyển khoản tạm thời tại quầy theo múi giờ {@code Asia/Ho_Chi_Minh}.
-	 *
-	 * @param totalAmount tổng tiền đơn hàng (VND số nguyên)
-	 * @return DTO {@link QrPaymentPreview} chứa mã phiên QR, số tiền, nội dung chuyển khoản và hạn hiệu lực
-	 * @throws InvalidPaymentException nếu tổng tiền không hợp lệ hoặc âm
-	 */
 	public QrPaymentPreview generatePreview(MonetaryAmount totalAmount) {
+		return generatePreview(totalAmount, UUID.randomUUID().toString());
+	}
+
+	public QrPaymentPreview generatePreview(MonetaryAmount totalAmount, String qrTransferReference) {
 		long totalVnd = parseTotalVnd(totalAmount);
-		String qrSessionId = UUID.randomUUID().toString();
-		String transferContent = buildTransferContent(qrSessionId);
+		if (qrTransferReference == null || qrTransferReference.isBlank()) {
+			throw new InvalidPaymentException(
+					"qrTransferReference",
+					"Mã tham chiếu phiên chuyển khoản QR không được để trống.");
+		}
+		String normalizedRef = qrTransferReference.trim();
+		String transferContent = buildTransferContent(normalizedRef);
 		LocalDateTime expiresAt = LocalDateTime.now(clock).plusMinutes(DEFAULT_QR_TTL_MINUTES);
-		return new QrPaymentPreview(qrSessionId, totalVnd, transferContent, expiresAt);
+		return new QrPaymentPreview(normalizedRef, totalVnd, transferContent, expiresAt);
 	}
 
 	@Override
