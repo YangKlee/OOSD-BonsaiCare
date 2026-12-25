@@ -58,7 +58,7 @@
 
 ## Phase 3 — Sắp xếp, Phân trang `20` đơn/trang, Ánh xạ `OrderSummaryView` & DoD + Commit
 
-- [ ] **T4: Bổ sung Unit Test sắp xếp mới nhất trước, phân trang `20` đơn/trang và ánh xạ `OrderSummaryView`** `[scope: S]` `[deps: T3]`
+- [x] **T4: Bổ sung Unit Test sắp xếp mới nhất trước, phân trang `20` đơn/trang và ánh xạ `OrderSummaryView`** `[scope: S]` `[deps: T3]`
   - Kiểm chứng sắp xếp mới nhất trước theo `dateCreated DESC`, fallback `completedAt`, `nullsLast`, tie-breaker `orderCode DESC` → `id DESC`.
   - Dùng `ArgumentCaptor<Pageable>` kiểm chứng `pageable = null` / `Pageable.unpaged()` chuẩn hóa về `page=0, size=20, dateCreated DESC`, và `Sort.by(ASC, "createdAt")` quy đổi thành `dateCreated ASC`.
   - Kiểm chứng phân trang mặc định `20` đơn/trang với `25` đơn (trang 0: 20 đơn, trang 1: 5 đơn, `totalElements=25`, `totalPages=2`) và trang vượt biên (`offset >= total` trả content rỗng, giữ `totalElements`).
@@ -69,7 +69,7 @@
   - **Verification:** `.\mvnw.cmd test -Dtest=OrderQueryListUnitTest`
   - **Files:** `src/test/java/com/oosd/bonsaicare/service/OrderQueryListUnitTest.java`
 
-- [ ] **T5: Xác minh DoD toàn diện trên JDK 25, rà soát quy chuẩn & Commit theo quy định** `[scope: S]` `[deps: T4]`
+- [x] **T5: Xác minh DoD toàn diện trên JDK 25, rà soát quy chuẩn & Commit theo quy định** `[scope: S]` `[deps: T4]`
   - Chạy biên dịch sạch JDK 25: `.\mvnw.cmd test-compile`.
   - Chạy riêng `OrderQueryListUnitTest`: `.\mvnw.cmd test -Dtest=OrderQueryListUnitTest`.
   - Chạy toàn bộ Surefire suite để đảm bảo không regression: `.\mvnw.cmd test`.
@@ -83,6 +83,6 @@
   - **Files:** `tasks/TASK-91/plan.md`, `tasks/TASK-91/todo.md`, `src/test/java/com/oosd/bonsaicare/service/OrderQueryListUnitTest.java`
 
 ### Checkpoint 3 — Definition of Done (`TASK-91`)
-- [ ] Code kiểm thử đơn vị hoàn thiện, đã commit đúng quy định trên nhánh `feat/TASK-68-orders-search-filter-paging` (không tạo nhánh mới, không tự ý mở PR).
-- [ ] Pass 100% test trong `OrderQueryListUnitTest` (`.\mvnw.cmd test -Dtest=OrderQueryListUnitTest`) và `.\mvnw.cmd test`.
-- [ ] Biên dịch sạch trên JDK 25 (`.\mvnw.cmd test-compile`), không phát sinh lỗi compiler/linter.
+- [x] Code kiểm thử đơn vị hoàn thiện, đã commit đúng quy định trên nhánh `feat/TASK-68-orders-search-filter-paging` (không tạo nhánh mới, không tự ý mở PR).
+- [x] Pass 100% test trong `OrderQueryListUnitTest` (`.\mvnw.cmd test -Dtest=OrderQueryListUnitTest`) và `.\mvnw.cmd test`.
+- [x] Biên dịch sạch trên JDK 25 (`.\mvnw.cmd test-compile`), không phát sinh lỗi compiler/linter.

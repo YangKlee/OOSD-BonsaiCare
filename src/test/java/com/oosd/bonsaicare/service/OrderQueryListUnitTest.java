@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.salespointframework.order.Order.OrderIdentifier;
@@ -33,7 +35,9 @@ import org.salespointframework.useraccount.UserAccount.UserAccountIdentifier;
 import org.salespointframework.useraccount.UserAccountManagement;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.util.Streamable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -41,6 +45,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.oosd.bonsaicare.dto.OrderSummaryView;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
+import com.oosd.bonsaicare.model.LegacyPaymentMethod;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 import com.oosd.bonsaicare.model.PaymentStatus;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
@@ -281,8 +286,10 @@ class OrderQueryListUnitTest {
 	@Test
 	void pureStaffFiltersByStatusAndMatchesKeywordOnlyByOrderCodeNotCreatorUsername() {
 		UserAccount staff1 = mockUser("staff1", ROLE_STAFF);
-		BonsaiOrder completedMatch = sampleOrder(staff1, "ORD-BONSAI-01", OrderStatus.COMPLETED, BASE_TIME.plusMinutes(2));
-		BonsaiOrder canceledMatch = sampleOrder(staff1, "ORD-BONSAI-02", OrderStatus.CANCELED, BASE_TIME.plusMinutes(1));
+		BonsaiOrder completedMatch = sampleOrder(
+				staff1, "ORD-BONSAI-01", OrderStatus.COMPLETED, BASE_TIME.plusMinutes(2));
+		BonsaiOrder canceledMatch = sampleOrder(
+				staff1, "ORD-BONSAI-02", OrderStatus.CANCELED, BASE_TIME.plusMinutes(1));
 		BonsaiOrder completedOther = sampleOrder(staff1, "ORD-OTHER-03", OrderStatus.COMPLETED, BASE_TIME);
 
 		when(orderManagement.findBy(staff1))
@@ -352,7 +359,8 @@ class OrderQueryListUnitTest {
 		BonsaiOrder validCanceledOrder = sampleOrder(staff1, "ORD-CAN-VALID", OrderStatus.CANCELED, BASE_TIME);
 
 		when(orderManagement.findBy(staff1))
-				.thenReturn(null, Streamable.of(Arrays.asList(validStaffOrder, null)));
+				.thenReturn(null)
+				.thenReturn(Streamable.of(Arrays.asList(validStaffOrder, null)));
 		when(orderManagement.findBy(OrderStatus.COMPLETED)).thenReturn(null);
 		when(orderManagement.findBy(OrderStatus.CANCELED))
 				.thenReturn(Streamable.of(Arrays.asList(null, validCanceledOrder)));
@@ -375,6 +383,249 @@ class OrderQueryListUnitTest {
 				.extracting(OrderSummaryView::orderCode)
 				.containsExactly("ORD-CAN-VALID");
 
+		verifyNoInteractions(bonsaiCatalog, voucherRepository, userAccountManagement);
+	}
+
+	@Test
+	void ordersSortedNewestFirstWithCompletedAtFallbackNullsLastAndTieBreakers() {
+		UserAccount staff1 = mockUser("staff1", ROLE_STAFF);
+
+		BonsaiOrder newest = sampleOrder(staff1, "ORD-A", OrderStatus.COMPLETED, BASE_TIME.plusHours(3));
+		BonsaiOrder fallbackCompletedAt = sampleOrder(
+				staff1,
+				"ORD-B",
+				OrderStatus.COMPLETED,
+				PaymentMethodType.CASH,
+				PaymentStatus.PAID,
+				180_000L,
+				0L,
+				null,
+				BASE_TIME.plusHours(2),
+				null);
+		BonsaiOrder tieHigherCode = sampleOrder(staff1, "ORD-Z", OrderStatus.COMPLETED, BASE_TIME.plusHours(1));
+		BonsaiOrder tieLowerCodeHigherId = withOrderId(
+				sampleOrder(staff1, "ORD-M", OrderStatus.COMPLETED, BASE_TIME.plusHours(1)),
+				"ffffffff-ffff-ffff-ffff-ffffffffffff");
+		BonsaiOrder tieLowerCodeLowerId = withOrderId(
+				sampleOrder(staff1, "ORD-M", OrderStatus.COMPLETED, BASE_TIME.plusHours(1)),
+				"00000000-0000-0000-0000-000000000001");
+		BonsaiOrder bothTimestampsNull = sampleOrder(
+				staff1,
+				"ORD-N",
+				OrderStatus.COMPLETED,
+				PaymentMethodType.CASH,
+				PaymentStatus.PAID,
+				180_000L,
+				0L,
+				null,
+				null,
+				null);
+
+		when(orderManagement.findBy(staff1)).thenReturn(Streamable.of(
+				bothTimestampsNull,
+				tieLowerCodeLowerId,
+				fallbackCompletedAt,
+				tieLowerCodeHigherId,
+				newest,
+				tieHigherCode));
+
+		Page<OrderSummaryView> result = orderQueryService.findOrders(staff1, null, null, null);
+
+		assertThat(result.getContent())
+				.extracting(OrderSummaryView::orderId)
+				.containsExactly(
+						newest.getId().toString(),
+						fallbackCompletedAt.getId().toString(),
+						tieHigherCode.getId().toString(),
+						tieLowerCodeHigherId.getId().toString(),
+						tieLowerCodeLowerId.getId().toString(),
+						bothTimestampsNull.getId().toString());
+		verifyNoInteractions(bonsaiCatalog, voucherRepository, userAccountManagement);
+	}
+
+	@Test
+	void pageableNormalizationDefaultsToTwentyDateCreatedDescAndMapsCreatedAtSort() {
+		UserAccount manager = mockUser("manager", ROLE_MANAGER);
+		when(orderManagement.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+		orderQueryService.findOrders(manager, null, null, null);
+		orderQueryService.findOrders(manager, null, null, Pageable.unpaged());
+		orderQueryService.findOrders(manager, null, null, PageRequest.of(2, 10));
+		orderQueryService.findOrders(
+				manager, null, null, PageRequest.of(1, 15, Sort.by(Sort.Direction.ASC, "createdAt")));
+		orderQueryService.findOrders(
+				manager, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "orderCode")));
+
+		ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+		verify(orderManagement, times(5)).findAll(captor.capture());
+		List<Pageable> captured = captor.getAllValues();
+
+		assertThat(captured.get(0).getPageNumber()).isZero();
+		assertThat(captured.get(0).getPageSize()).isEqualTo(20);
+		assertThat(captured.get(0).getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "dateCreated"));
+
+		assertThat(captured.get(1).getPageNumber()).isZero();
+		assertThat(captured.get(1).getPageSize()).isEqualTo(20);
+		assertThat(captured.get(1).getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "dateCreated"));
+
+		assertThat(captured.get(2).getPageNumber()).isEqualTo(2);
+		assertThat(captured.get(2).getPageSize()).isEqualTo(10);
+		assertThat(captured.get(2).getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "dateCreated"));
+
+		assertThat(captured.get(3).getPageNumber()).isEqualTo(1);
+		assertThat(captured.get(3).getPageSize()).isEqualTo(15);
+		assertThat(captured.get(3).getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "dateCreated"));
+
+		assertThat(captured.get(4).getPageNumber()).isZero();
+		assertThat(captured.get(4).getPageSize()).isEqualTo(10);
+		assertThat(captured.get(4).getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "orderCode"));
+
+		verifyNoInteractions(bonsaiCatalog, voucherRepository, userAccountManagement);
+	}
+
+	@Test
+	void defaultPaginationReturnsTwentyNewestOrdersPerPageAndHandlesOutOfRangeOffset() {
+		UserAccount staff1 = mockUser("staff1", ROLE_STAFF);
+		UserAccount manager = mockUser("manager", ROLE_MANAGER);
+
+		List<BonsaiOrder> twentyFiveOrders = new ArrayList<>();
+		for (int i = 1; i <= 25; i++) {
+			String code = String.format("ORD-%02d", i);
+			twentyFiveOrders.add(sampleOrder(staff1, code, OrderStatus.COMPLETED, BASE_TIME.plusMinutes(i)));
+		}
+
+		when(orderManagement.findBy(staff1)).thenReturn(Streamable.of(twentyFiveOrders));
+		when(orderManagement.findBy(OrderStatus.COMPLETED)).thenReturn(Streamable.of(twentyFiveOrders));
+
+		Page<OrderSummaryView> firstPage = orderQueryService.findOrders(staff1, null, null, null);
+		assertThat(firstPage.getNumber()).isZero();
+		assertThat(firstPage.getSize()).isEqualTo(20);
+		assertThat(firstPage.getContent()).hasSize(20);
+		assertThat(firstPage.getTotalElements()).isEqualTo(25L);
+		assertThat(firstPage.getTotalPages()).isEqualTo(2);
+		assertThat(firstPage.getContent().getFirst().orderCode()).isEqualTo("ORD-25");
+		assertThat(firstPage.getContent().getLast().orderCode()).isEqualTo("ORD-06");
+
+		Page<OrderSummaryView> secondPage = orderQueryService.findOrders(staff1, null, null, PageRequest.of(1, 20));
+		assertThat(secondPage.getContent())
+				.extracting(OrderSummaryView::orderCode)
+				.containsExactly("ORD-05", "ORD-04", "ORD-03", "ORD-02", "ORD-01");
+		assertThat(secondPage.getTotalElements()).isEqualTo(25L);
+		assertThat(secondPage.getTotalPages()).isEqualTo(2);
+
+		Page<OrderSummaryView> outOfRangePage = orderQueryService.findOrders(staff1, null, null, PageRequest.of(5, 20));
+		assertThat(outOfRangePage.getContent()).isEmpty();
+		assertThat(outOfRangePage.getTotalElements()).isEqualTo(25L);
+		assertThat(outOfRangePage.getTotalPages()).isEqualTo(2);
+
+		Page<OrderSummaryView> managerFilteredFirstPage = orderQueryService.findOrders(
+				manager, "COMPLETED", null, null);
+		assertThat(managerFilteredFirstPage.getNumber()).isZero();
+		assertThat(managerFilteredFirstPage.getSize()).isEqualTo(20);
+		assertThat(managerFilteredFirstPage.getContent()).hasSize(20);
+		assertThat(managerFilteredFirstPage.getTotalElements()).isEqualTo(25L);
+		assertThat(managerFilteredFirstPage.getTotalPages()).isEqualTo(2);
+		assertThat(managerFilteredFirstPage.getContent().getFirst().orderCode()).isEqualTo("ORD-25");
+		assertThat(managerFilteredFirstPage.getContent().getLast().orderCode()).isEqualTo("ORD-06");
+
+		verifyNoInteractions(bonsaiCatalog, voucherRepository, userAccountManagement);
+	}
+
+	@Test
+	void summaryViewMapsAllTenScalarFieldsForCompletedCanceledAndLegacyOrdersWithoutExtraDependencies() {
+		UserAccount staff1 = mockUser("staff1", ROLE_STAFF);
+		UserAccount customer1 = mockUser("customer1", ROLE_CUSTOMER);
+		UserAccount manager = mockUser("manager", ROLE_MANAGER);
+
+		LocalDateTime completedTime = BASE_TIME.plusHours(3);
+		BonsaiOrder completedWithDiscount = sampleOrder(
+				staff1,
+				"ORD-CARD-001",
+				OrderStatus.COMPLETED,
+				PaymentMethodType.CREDIT_CARD,
+				PaymentStatus.PAID,
+				500_000L,
+				70_000L,
+				completedTime,
+				completedTime,
+				null);
+
+		LocalDateTime canceledCompletedAt = BASE_TIME.plusHours(2);
+		BonsaiOrder canceledQr = sampleOrder(
+				staff1,
+				"ORD-QR-002",
+				OrderStatus.CANCELED,
+				PaymentMethodType.BANK_TRANSFER_QR,
+				PaymentStatus.FAILED,
+				250_000L,
+				0L,
+				null,
+				canceledCompletedAt,
+				"Thanh toán QR mô phỏng thất bại");
+
+		LocalDateTime legacyTime = BASE_TIME.plusHours(1);
+		BonsaiOrder legacyCod = sampleLegacyOrder(
+				customer1,
+				"ORD-LEGACY-003",
+				"COD",
+				"PENDING_COD",
+				OrderStatus.COMPLETED,
+				300_000L,
+				legacyTime);
+
+		when(orderManagement.findAll(any(Pageable.class)))
+				.thenAnswer(inv -> new PageImpl<>(
+						List.of(completedWithDiscount, canceledQr, legacyCod), inv.getArgument(0), 3L));
+
+		Page<OrderSummaryView> page = orderQueryService.findOrders(manager, null, null, null);
+		assertThat(page.getContent()).hasSize(3);
+
+		OrderSummaryView completedView = page.getContent().get(0);
+		assertThat(completedView.orderId()).isEqualTo(completedWithDiscount.getId().toString());
+		assertThat(completedView.orderCode()).isEqualTo("ORD-CARD-001");
+		assertThat(completedView.createdAt()).isEqualTo(completedTime);
+		assertThat(completedView.creatorUsername()).isEqualTo("staff1");
+		assertThat(completedView.orderStatus()).isEqualTo(OrderStatus.COMPLETED);
+		assertThat(completedView.paymentMethodType()).isEqualTo(PaymentMethodType.CREDIT_CARD);
+		assertThat(completedView.paymentStatus()).isEqualTo(PaymentStatus.PAID);
+		assertThat(completedView.payableTotal()).isEqualTo(430_000L);
+		assertThat(completedView.totalDiscount()).isEqualTo(70_000L);
+		assertThat(completedView.cancelReason()).isNull();
+		assertThat(completedView.isCompleted()).isTrue();
+		assertThat(completedView.isCanceled()).isFalse();
+		assertThat(completedView.hasDiscount()).isTrue();
+
+		OrderSummaryView canceledView = page.getContent().get(1);
+		assertThat(canceledView.orderId()).isEqualTo(canceledQr.getId().toString());
+		assertThat(canceledView.orderCode()).isEqualTo("ORD-QR-002");
+		assertThat(canceledView.createdAt()).isEqualTo(canceledCompletedAt);
+		assertThat(canceledView.creatorUsername()).isEqualTo("staff1");
+		assertThat(canceledView.orderStatus()).isEqualTo(OrderStatus.CANCELED);
+		assertThat(canceledView.paymentMethodType()).isEqualTo(PaymentMethodType.BANK_TRANSFER_QR);
+		assertThat(canceledView.paymentStatus()).isEqualTo(PaymentStatus.FAILED);
+		assertThat(canceledView.payableTotal()).isEqualTo(250_000L);
+		assertThat(canceledView.totalDiscount()).isZero();
+		assertThat(canceledView.cancelReason()).isEqualTo("Thanh toán QR mô phỏng thất bại");
+		assertThat(canceledView.isCompleted()).isFalse();
+		assertThat(canceledView.isCanceled()).isTrue();
+		assertThat(canceledView.hasDiscount()).isFalse();
+
+		OrderSummaryView legacyView = page.getContent().get(2);
+		assertThat(legacyView.orderId()).isEqualTo(legacyCod.getId().toString());
+		assertThat(legacyView.orderCode()).isEqualTo("ORD-LEGACY-003");
+		assertThat(legacyView.createdAt()).isEqualTo(legacyTime);
+		assertThat(legacyView.creatorUsername()).isEqualTo("customer1");
+		assertThat(legacyView.orderStatus()).isEqualTo(OrderStatus.COMPLETED);
+		assertThat(legacyView.paymentMethodType()).isNull();
+		assertThat(legacyView.paymentStatus()).isNull();
+		assertThat(legacyView.payableTotal()).isEqualTo(300_000L);
+		assertThat(legacyView.totalDiscount()).isZero();
+		assertThat(legacyView.cancelReason()).isNull();
+		assertThat(legacyView.isCompleted()).isTrue();
+		assertThat(legacyView.isCanceled()).isFalse();
+		assertThat(legacyView.hasDiscount()).isFalse();
+
+		verify(orderManagement, never()).save(any());
 		verifyNoInteractions(bonsaiCatalog, voucherRepository, userAccountManagement);
 	}
 
@@ -441,6 +692,32 @@ class OrderQueryListUnitTest {
 		if (cancelReason != null) {
 			order.recordCancelReason(cancelReason);
 		}
+		return order;
+	}
+
+	private static BonsaiOrder sampleLegacyOrder(
+			UserAccount creator,
+			String orderCode,
+			String legacyMethodCode,
+			String legacyPaymentStatusCode,
+			OrderStatus orderStatus,
+			long subtotalAmount,
+			LocalDateTime dateCreated) {
+		BonsaiOrder order = sampleOrder(
+				creator,
+				orderCode,
+				orderStatus,
+				PaymentMethodType.CASH,
+				PaymentStatus.PAID,
+				subtotalAmount,
+				0L,
+				dateCreated,
+				null,
+				null);
+		order.setPaymentMethod(new LegacyPaymentMethod(
+				legacyMethodCode, "Thanh toán khi nhận hàng (COD)", "Tóm tắt an toàn"));
+		ReflectionTestUtils.setField(order, "paymentMethodTypeCode", legacyMethodCode);
+		ReflectionTestUtils.setField(order, "paymentStatusCode", legacyPaymentStatusCode);
 		return order;
 	}
 
