@@ -12,8 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -38,6 +41,8 @@ import com.oosd.bonsaicare.model.ProductCategory;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 
+import jakarta.persistence.EntityManager;
+
 /** US-05. Chạy MVC ngoài giao dịch tạo dữ liệu để kiểm tra open-in-view=false. */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -57,6 +62,32 @@ class CatalogWebTests {
 
 	@Autowired
 	private BusinessTime businessTime;
+
+	@Autowired
+	private EntityManager entityManager;
+
+	private final List<BonsaiProduct> createdProducts = new ArrayList<>();
+
+	@AfterEach
+	void tearDown() {
+		try {
+			transactions.executeWithoutResult(status -> {
+				for (BonsaiProduct product : createdProducts) {
+					catalog.findById(product.getId()).ifPresent(managed -> {
+						inventory.findByProductIdentifier(managed.getId()).ifPresent(item -> {
+							inventory.delete(item);
+							entityManager.flush();
+						});
+						catalog.delete(managed);
+						entityManager.flush();
+					});
+				}
+			});
+		} finally {
+			createdProducts.clear();
+			businessTime.reset();
+		}
+	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"/catalog", "/catalog/missing", "/products", "/products/missing"})
@@ -181,6 +212,7 @@ class CatalogWebTests {
 				product.discontinue();
 			}
 			BonsaiProduct saved = catalog.save(product);
+			createdProducts.add(saved);
 			inventory.save(new UniqueInventoryItem(saved, Quantity.of(stock)));
 			return saved;
 		});

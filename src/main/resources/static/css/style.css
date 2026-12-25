@@ -981,6 +981,156 @@ body {
 	}
 }
 
+/* Danh sách lịch sử đơn hàng phân trang (US-13 / TASK-70) */
+.bonsai-orders-table thead th {
+	background-color: #f7f8f7;
+	color: var(--bonsai-ink);
+	font-weight: 600;
+	font-size: 0.82rem;
+	white-space: nowrap;
+	padding: 0.75rem 0.55rem;
+	border-top: 0;
+	border-bottom: 1px solid var(--bonsai-border);
+}
+
+.bonsai-orders-table tbody td {
+	padding: 0.8rem 0.55rem;
+	border-bottom: 1px solid var(--bonsai-border);
+	color: var(--bonsai-text);
+}
+
+.bonsai-orders-table tbody tr:hover > td {
+	background-color: var(--bonsai-surface-hover);
+}
+
+.bonsai-order-code-link {
+	color: var(--bonsai-primary);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+	font-size: 0.75rem;
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.bonsai-order-code-link:hover,
+.bonsai-order-code-link:focus {
+	color: var(--bonsai-primary-hover);
+	text-decoration: underline;
+}
+
+.bonsai-order-date-cell {
+	font-size: 0.84rem;
+}
+
+.bonsai-order-payment-cell {
+	max-width: 10.25rem;
+}
+
+.bonsai-order-payment-method {
+	font-weight: 500;
+	color: var(--bonsai-ink);
+	font-size: 0.85rem;
+	line-height: 1.3;
+}
+
+.bonsai-order-payment-status {
+	display: inline-block;
+	font-size: 0.78rem;
+	line-height: 1.3;
+	margin-top: 0.15rem;
+}
+
+.bonsai-order-payment-paid {
+	color: var(--bonsai-muted);
+}
+
+.bonsai-order-payment-failed {
+	color: var(--bonsai-danger-text);
+	font-weight: 500;
+}
+
+.bonsai-order-payment-unknown {
+	color: var(--bonsai-muted);
+	font-style: italic;
+	font-weight: 400;
+}
+
+.bonsai-orders-table .bonsai-order-status-pill {
+	min-width: 4.85rem;
+	padding: 0.28rem 0.65rem;
+	font-size: 0.8125rem;
+}
+
+.bonsai-order-cancel-reason {
+	margin: 0.3rem auto 0;
+	font-size: 0.76rem;
+	color: var(--bonsai-danger-text);
+	max-width: 9.5rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bonsai-order-discount-sub {
+	font-size: 0.76rem;
+	color: var(--bonsai-primary);
+	font-weight: 500;
+	margin-top: 0.15rem;
+}
+
+.bonsai-orders-empty {
+	border: 1px solid var(--bonsai-border);
+	border-radius: 0.75rem;
+	padding: 3rem 1.5rem;
+	text-align: center;
+	background-color: #ffffff;
+}
+
+.bonsai-orders-footer {
+	border-top: 1px solid var(--bonsai-border);
+}
+
+.bonsai-pagination {
+	--bs-pagination-color: var(--bonsai-ink);
+	--bs-pagination-bg: #ffffff;
+	--bs-pagination-border-color: var(--bonsai-border);
+	--bs-pagination-hover-color: var(--bonsai-primary);
+	--bs-pagination-hover-bg: var(--bonsai-surface-hover);
+	--bs-pagination-hover-border-color: var(--bonsai-accent);
+	--bs-pagination-focus-color: var(--bonsai-primary);
+	--bs-pagination-focus-bg: var(--bonsai-surface-hover);
+	--bs-pagination-focus-box-shadow: 0 0 0 0.2rem rgba(100, 179, 124, 0.2);
+	--bs-pagination-active-color: #ffffff;
+	--bs-pagination-active-bg: var(--bonsai-primary);
+	--bs-pagination-active-border-color: var(--bonsai-primary);
+	--bs-pagination-disabled-color: #9aa69d;
+	--bs-pagination-disabled-bg: #ffffff;
+	--bs-pagination-disabled-border-color: var(--bonsai-border);
+}
+
+.bonsai-pagination .page-link {
+	min-width: 2rem;
+	text-align: center;
+	font-weight: 500;
+}
+
+@media (max-width: 991.98px) {
+	.bonsai-orders-table thead th,
+	.bonsai-orders-table tbody td {
+		padding: 0.6rem 0.45rem;
+	}
+
+	.bonsai-orders-table .bonsai-order-status-pill {
+		min-width: 4.5rem;
+		padding: 0.25rem 0.55rem;
+		font-size: 0.78rem;
+	}
+
+	.bonsai-order-cancel-reason {
+		max-width: 8.5rem;
+	}
+}
+
 /* Chân trang tối giản */
 .bonsai-footer {
 	flex-shrink: 0;
