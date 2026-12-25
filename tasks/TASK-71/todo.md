@@ -10,7 +10,7 @@
 
 ## Phase 1 — Chuẩn bị & Khung kiểm thử tích hợp
 
-- [ ] **T1: Xác minh nhánh Git, working tree và baseline build/test** `[scope: S]` `[deps: none]`
+- [x] **T1: Xác minh nhánh Git, working tree và baseline build/test** `[scope: S]` `[deps: none]`
   - Kiểm tra đang đứng đúng nhánh `feat/TASK-68-orders-search-filter-paging` và ghi nhận danh sách file bẩn ngoài phạm vi `TASK-71`.
   - Chạy `.\mvnw.cmd test-compile` xác nhận baseline sạch trên JDK 25.
   - **Acceptance Criteria:**
@@ -19,7 +19,7 @@
   - **Verification:** `git branch --show-current; git status --short; .\mvnw.cmd test-compile`
   - **Files:** None
 
-- [ ] **T2: Khởi tạo khung `OrderListIntegrationTest.java`, helpers và test xác thực (`AC-4`)** `[scope: S]` `[deps: T1]`
+- [x] **T2: Khởi tạo khung `OrderListIntegrationTest.java`, helpers và test xác thực (`AC-4`)** `[scope: S]` `[deps: T1]`
   - Tạo `src/test/java/com/oosd/bonsaicare/controller/OrderListIntegrationTest.java` với `@SpringBootTest` + `@AutoConfigureMockMvc`, cố ý không gắn `@Transactional` để kiểm chứng `spring.jpa.open-in-view=false`.
   - Không dùng `@MockitoBean`; sử dụng `OrderManagement<BonsaiOrder>`, `UserAccountManagement`, `BonsaiCatalog`, `UniqueInventory` thật với H2.
   - Viết helper `findSeededUser`, `createProductWithStock`, `createCompletedOrder`, `createCanceledOrder`, `extractOrdersPage`, `unescapedBody`, và `@AfterEach tearDown()` dọn sạch entity theo thứ tự khóa ngoại.
@@ -32,7 +32,7 @@
   - **Files:** `src/test/java/com/oosd/bonsaicare/controller/OrderListIntegrationTest.java`
 
 ### Checkpoint 1 — Sau Phase 1
-- [ ] Khung `OrderListIntegrationTest` biên dịch sạch và pass nhóm test xác thực/RBAC qua Failsafe.
+- [x] Khung `OrderListIntegrationTest` biên dịch sạch và pass nhóm test xác thực/RBAC qua Failsafe.
 
 ---
 
