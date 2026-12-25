@@ -1,33 +1,49 @@
 package com.oosd.bonsaicare.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -52,6 +68,11 @@ class GlobalExceptionHandlerTest {
 				.standaloneSetup(new FaultyController())
 				.setControllerAdvice(new GlobalExceptionHandler())
 				.build();
+	}
+
+	@AfterEach
+	void clearSecurityContext() {
+		SecurityContextHolder.clearContext();
 	}
 
 	@Test
@@ -138,6 +159,10 @@ class GlobalExceptionHandlerTest {
 
 	@Test
 	void handlesAccessDeniedAndAuthorizationDeniedWith403() throws Exception {
+		SecurityContextHolder.getContext().setAuthentication(
+				UsernamePasswordAuthenticationToken.authenticated(
+						"staff1", "N/A", List.of(new SimpleGrantedAuthority("ROLE_STAFF"))));
+
 		standaloneMockMvc.perform(get("/test/access-denied"))
 				.andExpect(status().isForbidden())
 				.andExpect(view().name("error/403"))
@@ -149,6 +174,42 @@ class GlobalExceptionHandlerTest {
 				.andExpect(view().name("error/403"))
 				.andExpect(model().attribute("statusCode", 403))
 				.andExpect(model().attribute("errorCode", "ACCESS_DENIED"));
+	}
+
+	@Test
+	void rethrowsAccessDeniedWhenUnauthenticatedOrAnonymous() {
+		GlobalExceptionHandler handler = new GlobalExceptionHandler();
+		AccessDeniedException ex = new AuthorizationDeniedException("Cần đăng nhập.");
+
+		SecurityContextHolder.clearContext();
+		assertThatThrownBy(() -> handler.handleAccessDenied(
+				ex, new MockHttpServletRequest(), new MockHttpServletResponse(), new ExtendedModelMap()))
+				.isSameAs(ex);
+
+		SecurityContextHolder.getContext().setAuthentication(
+				new AnonymousAuthenticationToken(
+						"key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
+		assertThatThrownBy(() -> handler.handleAccessDenied(
+				ex, new MockHttpServletRequest(), new MockHttpServletResponse(), new ExtendedModelMap()))
+				.isSameAs(ex);
+	}
+
+	@Test
+	void preservesHttp4xxStatusesForStandardSpringMvcExceptions() throws Exception {
+		// HttpRequestMethodNotSupportedException -> 405 (không bị biến thành 500)
+		standaloneMockMvc.perform(post("/test/typed").param("count", "1"))
+				.andExpect(status().isMethodNotAllowed())
+				.andExpect(view().name("error/business"))
+				.andExpect(model().attribute("statusCode", 405))
+				.andExpect(model().attribute("errorCode", "REQUEST_ERROR"))
+				.andExpect(model().attribute("errorMessage", "Phương thức yêu cầu không được hỗ trợ."));
+
+		// MissingServletRequestParameterException -> 400 (không bị biến thành 500)
+		standaloneMockMvc.perform(get("/test/typed"))
+				.andExpect(status().isBadRequest())
+				.andExpect(view().name("error/business"))
+				.andExpect(model().attribute("statusCode", 400))
+				.andExpect(model().attribute("errorCode", "REQUEST_ERROR"));
 	}
 
 	@Test
@@ -261,14 +322,50 @@ class GlobalExceptionHandlerTest {
 
 	}
 
+	@TestConfiguration
+	static class MethodSecurityTestConfig {
+
+		@Controller
+		static class PreAuthorizedProbeController {
+
+			// Dùng prefix /images/** (được permitAll trong SecurityConfig) để request ẩn danh vượt qua URL filter
+			// và chạm đúng tầng @PreAuthorize, kiểm chứng thực tế nhánh rethrow của GlobalExceptionHandler.
+			@GetMapping("/images/probe-protected-method")
+			@PreAuthorize("hasRole('MANAGER')")
+			String protectedMethod() {
+				return "index";
+			}
+
+		}
+
+	}
+
 	@Nested
 	@SpringBootTest
 	@AutoConfigureMockMvc
 	@ActiveProfiles("test")
+	@Import(MethodSecurityTestConfig.PreAuthorizedProbeController.class)
 	class ErrorPagesIntegrationTests {
 
 		@Autowired
 		private MockMvc mockMvc;
+
+		@Test
+		void preAuthorizeAccessDeniedForAnonymousRedirectsToLogin() throws Exception {
+			mockMvc.perform(get("/images/probe-protected-method"))
+					.andExpect(status().is3xxRedirection())
+					.andExpect(redirectedUrl("/login"));
+		}
+
+		@Test
+		void preAuthorizeAccessDeniedForAuthenticatedUserReturns403() throws Exception {
+			mockMvc.perform(get("/images/probe-protected-method").with(user("staff1").roles("STAFF")))
+					.andExpect(status().isForbidden())
+					.andExpect(view().name("error/403"))
+					.andExpect(content().string(allOf(
+							containsString("403"),
+							containsString("Bạn không có quyền truy cập"))));
+		}
 
 		@Test
 		void urlFilterAccessDeniedForwardsToErrorWithStatus403AttributeAndRenders403Page() throws Exception {
