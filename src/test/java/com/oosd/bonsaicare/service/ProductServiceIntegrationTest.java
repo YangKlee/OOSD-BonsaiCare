@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,10 +21,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.order.Cart;
+import org.salespointframework.order.Order.OrderIdentifier;
 import org.salespointframework.order.OrderManagement;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
@@ -101,6 +104,60 @@ class ProductServiceIntegrationTest {
 
 	@Autowired
 	private EntityManager entityManager;
+
+	private final List<OrderIdentifier> createdOrderIds = new ArrayList<>();
+	private final List<String> createdUsernames = new ArrayList<>();
+	private final Set<String> createdProductCodePrefixes = new LinkedHashSet<>();
+
+	@AfterEach
+	void tearDown() {
+		try {
+			transactionTemplate.executeWithoutResult(status -> {
+				for (OrderIdentifier orderId : createdOrderIds) {
+					orderManagement.get(orderId).ifPresent(orderManagement::delete);
+				}
+				entityManager.flush();
+
+				for (String username : createdUsernames) {
+					userAccountManagement.findByUsername(username).ifPresent(userAccountManagement::delete);
+				}
+				entityManager.flush();
+
+				if (!createdProductCodePrefixes.isEmpty()) {
+					List<BonsaiProduct> toDelete = catalog.findAll().stream()
+							.filter(product -> createdProductCodePrefixes.stream()
+									.anyMatch(prefix -> product.getProductCode().startsWith(prefix)))
+							.toList();
+					for (BonsaiProduct product : toDelete) {
+						deleteProductWithDependencies(product);
+					}
+				}
+			});
+		} finally {
+			createdOrderIds.clear();
+			createdUsernames.clear();
+			createdProductCodePrefixes.clear();
+			businessTime.reset();
+		}
+	}
+
+	private void deleteProductWithDependencies(BonsaiProduct product) {
+		List<StockReceipt> receipts = stockReceiptRepository
+				.findByProductCodeContainingIgnoreCaseOrderByReceivedAtDesc(product.getProductCode())
+				.stream()
+				.filter(receipt -> product.getId().equals(receipt.getProduct().getId()))
+				.toList();
+		if (!receipts.isEmpty()) {
+			stockReceiptRepository.deleteAll(receipts);
+			entityManager.flush();
+		}
+		inventory.findByProductIdentifier(product.getId()).ifPresent(item -> {
+			inventory.delete(item);
+			entityManager.flush();
+		});
+		catalog.delete(product);
+		entityManager.flush();
+	}
 
 	@Test
 	@WithMockUser(roles = { "MANAGER", "STAFF" })
@@ -275,6 +332,7 @@ class ProductServiceIntegrationTest {
 		LocalDate today = businessTime.getTime().toLocalDate();
 		String code = uniqueCode("PBORD");
 		String username = "staff_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
+		createdUsernames.add(username);
 
 		ProductDetailView created = productService.createProduct(fertilizerRequest(code, today.plusMonths(8)));
 
@@ -318,6 +376,7 @@ class ProductServiceIntegrationTest {
 			order.addChargeLine(com.oosd.bonsaicare.model.BonsaiCurrencies.vnd(-20_000L), "Voucher TEST20K (-20.000 VND)");
 			order.addItemSnapshot(OrderItemSnapshot.fromProduct(product, 5));
 			order = orderManagement.save(order);
+			createdOrderIds.add(order.getId());
 			orderManagement.payOrder(order);
 			orderManagement.completeOrder(order);
 			return order;
@@ -573,8 +632,10 @@ class ProductServiceIntegrationTest {
 		}
 	}
 
-	private static String uniqueCode(String prefix) {
-		return prefix + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+	private String uniqueCode(String prefix) {
+		String code = prefix + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+		createdProductCodePrefixes.add(code);
+		return code;
 	}
 
 	private static ProductCreateRequest fertilizerRequest(String code, LocalDate expiryDate) {

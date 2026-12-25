@@ -17,13 +17,18 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.order.Cart;
+import org.salespointframework.order.Order.OrderIdentifier;
 import org.salespointframework.order.OrderManagement;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
@@ -56,6 +61,8 @@ import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
+
+import jakarta.persistence.EntityManager;
 
 /**
  * Kiểm thử MockMvc cho US-03 (thêm mới và cập nhật sản phẩm qua {@link ProductController}
@@ -91,6 +98,57 @@ class ProductFormWebTests {
 
 	@Autowired
 	private TransactionTemplate transactionTemplate;
+
+	@Autowired
+	private EntityManager entityManager;
+
+	private final List<OrderIdentifier> createdOrderIds = new ArrayList<>();
+	private final List<String> createdUsernames = new ArrayList<>();
+	private final Set<String> createdProductCodes = new LinkedHashSet<>();
+
+	@AfterEach
+	void tearDown() {
+		try {
+			transactionTemplate.executeWithoutResult(status -> {
+				for (OrderIdentifier orderId : createdOrderIds) {
+					orderManagement.get(orderId).ifPresent(orderManagement::delete);
+				}
+				entityManager.flush();
+
+				for (String username : createdUsernames) {
+					userAccountManagement.findByUsername(username).ifPresent(userAccountManagement::delete);
+				}
+				entityManager.flush();
+
+				for (String code : createdProductCodes) {
+					catalog.findByProductCode(code).ifPresent(this::deleteProductWithDependencies);
+				}
+			});
+		} finally {
+			createdOrderIds.clear();
+			createdUsernames.clear();
+			createdProductCodes.clear();
+			businessTime.reset();
+		}
+	}
+
+	private void deleteProductWithDependencies(BonsaiProduct product) {
+		List<StockReceipt> receipts = stockReceiptRepository
+				.findByProductCodeContainingIgnoreCaseOrderByReceivedAtDesc(product.getProductCode())
+				.stream()
+				.filter(receipt -> product.getId().equals(receipt.getProduct().getId()))
+				.toList();
+		if (!receipts.isEmpty()) {
+			stockReceiptRepository.deleteAll(receipts);
+			entityManager.flush();
+		}
+		inventory.findByProductIdentifier(product.getId()).ifPresent(item -> {
+			inventory.delete(item);
+			entityManager.flush();
+		});
+		catalog.delete(product);
+		entityManager.flush();
+	}
 
 	// ---- AC-1: GET /products/new & POST /products hợp lệ ----
 
@@ -447,6 +505,7 @@ class ProductFormWebTests {
 				ProductCategory.FERTILIZER, SaleUnit.BAG, "Túi 1 kg", expiry, 5, false);
 
 		String username = "staff_" + UUID.randomUUID().toString().substring(0, 6).toLowerCase();
+		createdUsernames.add(username);
 		BonsaiOrder order = transactionTemplate.execute(status -> {
 			BonsaiProduct p = catalog.findById(product.getId()).orElseThrow();
 			UserAccount account = userAccountManagement.create(
@@ -478,6 +537,7 @@ class ProductFormWebTests {
 			o.addChargeLine(BonsaiCurrencies.vnd(-20_000L), "Voucher TEST20K (-20.000 VND)");
 			o.addItemSnapshot(OrderItemSnapshot.fromProduct(p, 2));
 			o = orderManagement.save(o);
+			createdOrderIds.add(o.getId());
 			orderManagement.payOrder(o);
 			orderManagement.completeOrder(o);
 			return o;
@@ -793,6 +853,7 @@ class ProductFormWebTests {
 				p.discontinue();
 			}
 			BonsaiProduct saved = catalog.save(p);
+			createdProductCodes.add(saved.getProductCode());
 			inventory.save(new UniqueInventoryItem(saved, Quantity.of(initialStock)));
 			return saved;
 		});
@@ -802,8 +863,10 @@ class ProductFormWebTests {
 		return HtmlUtils.htmlUnescape(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
 	}
 
-	private static String uniqueCode(String prefix) {
-		return prefix + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+	private String uniqueCode(String prefix) {
+		String code = prefix + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+		createdProductCodes.add(code);
+		return code;
 	}
 
 }
