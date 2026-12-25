@@ -104,24 +104,24 @@ Task 5: Commit theo quy định Conventional Commits lên nhánh feat/TASK-68-or
 ## Task List
 
 ### Phase 1: Immutable Read DTO
-- [ ] Task 1: Tạo `com.oosd.bonsaicare.dto.OrderSummaryView` (`record`) với đầy đủ 10 trường theo đặc tả, compact constructor kiểm tra preconditions và Javadoc tiếng Việt
+- [x] Task 1: Tạo `com.oosd.bonsaicare.dto.OrderSummaryView` (`record`) với đầy đủ 10 trường theo đặc tả, compact constructor kiểm tra preconditions và Javadoc tiếng Việt
 
 ### Phase 2: Service Query & Role-Based Isolation (`A-07`, `GAP-03`)
-- [ ] Task 2: Bổ sung các private helper chuẩn hóa `status`, `keyword`, `Pageable` (`size = 20`, `dateCreated DESC`), bộ lọc và hàm ánh xạ `toSummaryView(BonsaiOrder)` vào `OrderQueryService`
-- [ ] Task 3: Cài đặt phương thức công khai `Page<OrderSummaryView> findOrders(UserAccount currentUser, String status, String keyword, Pageable pageable)` trong `OrderQueryService` phân nhánh chuẩn `MANAGER` vs `STAFF` thuần
+- [x] Task 2: Bổ sung các private helper chuẩn hóa `status`, `keyword`, `Pageable` (`size = 20`, `dateCreated DESC`), bộ lọc và hàm ánh xạ `toSummaryView(BonsaiOrder)` vào `OrderQueryService`
+- [x] Task 3: Cài đặt phương thức công khai `Page<OrderSummaryView> findOrders(UserAccount currentUser, String status, String keyword, Pageable pageable)` trong `OrderQueryService` phân nhánh chuẩn `MANAGER` vs `STAFF` thuần
 
 ### Checkpoint: Implementation Complete
-- [ ] `.\mvnw.cmd test-compile` biên dịch sạch trên JDK 25
-- [ ] Không truy cập lazy collection trong `toSummaryView` (`open-in-view: false` safe)
+- [x] `.\mvnw.cmd test-compile` biên dịch sạch trên JDK 25
+- [x] Không truy cập lazy collection trong `toSummaryView` (`open-in-view: false` safe)
 
 ### Phase 3: Verification & Git Compliance
-- [ ] Task 4: Rà soát Coding Convention (`AGENTS.md §3–§4`), chạy kiểm thử hồi quy `OrderQueryDetailUnitTest` và xác minh toàn bộ tiêu chí DoD
-- [ ] Task 5: Kiểm tra `git status` / `git diff` và thực hiện commit đúng quy định Conventional Commits lên nhánh `feat/TASK-68-orders-search-filter-paging`
+- [x] Task 4: Rà soát Coding Convention (`AGENTS.md §3–§4`), chạy kiểm thử hồi quy `OrderQueryDetailUnitTest` và xác minh toàn bộ tiêu chí DoD
+- [x] Task 5: Kiểm tra `git status` / `git diff` và thực hiện commit đúng quy định Conventional Commits lên nhánh `feat/TASK-68-orders-search-filter-paging`
 
 ### Checkpoint: Complete (DoD)
-- [ ] Tất cả tiêu chí nghiệm thu của `TASK-69` đạt
-- [ ] `.\mvnw.cmd test-compile` và `.\mvnw.cmd test -Dtest=OrderQueryDetailUnitTest` xanh trên JDK 25
-- [ ] Mọi commit tuân thủ Conventional Commits trên nhánh `feat/TASK-68-orders-search-filter-paging`
+- [x] Tất cả tiêu chí nghiệm thu của `TASK-69` đạt
+- [x] `.\mvnw.cmd test-compile` và `.\mvnw.cmd test -Dtest=OrderQueryDetailUnitTest` xanh trên JDK 25
+- [x] Mọi commit tuân thủ Conventional Commits trên nhánh `feat/TASK-68-orders-search-filter-paging`
 
 ## Risks and Mitigations
 
