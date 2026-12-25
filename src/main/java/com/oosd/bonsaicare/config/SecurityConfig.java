@@ -138,10 +138,11 @@ public class SecurityConfig {
 					auth.requestMatchers("/", "/login", "/error", "/css/**", "/js/**", "/images/**", "/webjars/**")
 							.permitAll();
 
+					// Chỉ mở /h2-console/** khi spring.h2.console.enabled=true (profile h2/dev).
+					// Khi tắt, để rơi xuống .anyRequest().authenticated() theo SDD §5.1 và T03 §4.1:
+					// chưa đăng nhập -> 302 /login; đã đăng nhập -> 404 (servlet H2 không đăng ký).
 					if (h2ConsoleEnabled) {
 						auth.requestMatchers("/h2-console/**").permitAll();
-					} else {
-						auth.requestMatchers("/h2-console/**").denyAll();
 					}
 
 					// Ma trận phân quyền BR-09 (D18):
