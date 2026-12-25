@@ -10,7 +10,7 @@
 
 ## Phase 1 — Chuẩn bị & Khung Unit Test + Phân quyền `A-07`
 
-- [ ] **T1: Xác minh nhánh Git, working tree và baseline biên dịch** `[scope: S]` `[deps: none]`
+- [x] **T1: Xác minh nhánh Git, working tree và baseline biên dịch** `[scope: S]` `[deps: none]`
   - Kiểm tra đang đứng đúng nhánh `feat/TASK-68-orders-search-filter-paging` và ghi nhận danh sách file bẩn ngoài phạm vi `TASK-91`.
   - Chạy `.\mvnw.cmd test-compile` xác nhận baseline sạch trên JDK 25.
   - **Acceptance Criteria:**
@@ -19,7 +19,7 @@
   - **Verification:** `git branch --show-current; git status --short; .\mvnw.cmd test-compile`
   - **Files:** None
 
-- [ ] **T2: Khởi tạo `OrderQueryListUnitTest.java`, helper fixtures và test phân quyền vai trò (`A-07`)** `[scope: S]` `[deps: T1]`
+- [x] **T2: Khởi tạo `OrderQueryListUnitTest.java`, helper fixtures và test phân quyền vai trò (`A-07`)** `[scope: S]` `[deps: T1]`
   - Tạo `src/test/java/com/oosd/bonsaicare/service/OrderQueryListUnitTest.java` dùng `@ExtendWith(MockitoExtension.class)` (Unit Test thuần, không khởi chạy Spring Context).
   - Mock đủ 4 dependency của `OrderQueryService`: `OrderManagement<BonsaiOrder>`, `BonsaiCatalog`, `VoucherRepository`, `UserAccountManagement`.
   - Cài đặt helper `mockUser(...)` và `sampleOrder(...)` đồng bộ phong cách với `OrderQueryDetailUnitTest.java`.
@@ -33,7 +33,7 @@
   - **Files:** `src/test/java/com/oosd/bonsaicare/service/OrderQueryListUnitTest.java`
 
 ### Checkpoint 1 — Sau Phase 1
-- [ ] `OrderQueryListUnitTest` biên dịch sạch và pass nhóm test phân quyền vai trò `A-07`.
+- [x] `OrderQueryListUnitTest` biên dịch sạch và pass nhóm test phân quyền vai trò `A-07`.
 
 ---
 
