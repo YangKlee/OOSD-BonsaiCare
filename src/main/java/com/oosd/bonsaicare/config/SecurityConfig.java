@@ -42,7 +42,9 @@ import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.session.InvalidSessionStrategy;
 import org.springframework.security.web.session.SimpleRedirectInvalidSessionStrategy;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -135,6 +137,9 @@ public class SecurityConfig {
 					}
 				})
 				.authorizeHttpRequests(auth -> {
+					// Cho phép dispatch nội bộ ERROR/FORWARD để BasicErrorController render đúng trang lỗi 403/404/500
+					auth.dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll();
+
 					auth.requestMatchers("/", "/login", "/error", "/css/**", "/js/**", "/images/**", "/webjars/**")
 							.permitAll();
 
@@ -289,12 +294,23 @@ public class SecurityConfig {
 
 	/**
 	 * Chuyển tiếp lỗi từ chối truy cập (HTTP 403) về trang {@code /error}.
+	 *
+	 * <p>Thiết lập tường minh {@link RequestDispatcher#ERROR_STATUS_CODE} = {@code 403} vì
+	 * {@link AccessDeniedHandlerImpl} mặc định chỉ gọi {@code response.setStatus(403)} mà không gắn
+	 * thuộc tính này, khiến {@code BasicErrorController} trên server thật mặc định hiểu nhầm là HTTP 500
+	 * và render {@code error/500.html}.
 	 */
 	@Bean
 	AccessDeniedHandler accessDeniedHandler() {
-		AccessDeniedHandlerImpl handler = new AccessDeniedHandlerImpl();
-		handler.setErrorPage("/error");
-		return handler;
+		AccessDeniedHandlerImpl delegate = new AccessDeniedHandlerImpl();
+		delegate.setErrorPage("/error");
+		return (request, response, accessDeniedException) -> {
+			if (!response.isCommitted()) {
+				request.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, HttpServletResponse.SC_FORBIDDEN);
+				request.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, request.getRequestURI());
+			}
+			delegate.handle(request, response, accessDeniedException);
+		};
 	}
 
 	/**

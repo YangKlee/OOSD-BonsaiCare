@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>500 – Đã xảy ra sự cố hệ thống</title>
+</head>
+<body>
+<section layout:fragment="content" class="text-center py-5">
+	<p class="display-3 fw-bold text-primary mb-2">500</p>
+	<h1 class="h3 mb-3">Đã xảy ra sự cố hệ thống</h1>
+	<p class="text-body-secondary mb-4">
+		Hệ thống đang gặp sự cố. Vui lòng thử lại sau hoặc liên hệ quản lý để được hỗ trợ.
+	</p>
+	<a class="btn btn-primary px-4" th:href="@{/}">Về trang chủ</a>
+</section>
+</body>
+</html>
