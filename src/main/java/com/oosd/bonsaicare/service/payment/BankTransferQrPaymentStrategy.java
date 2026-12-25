@@ -1,0 +1,138 @@
+package com.oosd.bonsaicare.service.payment;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.UUID;
+
+import javax.money.MonetaryAmount;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import com.oosd.bonsaicare.exception.InvalidPaymentException;
+import com.oosd.bonsaicare.model.BonsaiCurrencies;
+import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
+import com.oosd.bonsaicare.model.PaymentMethodType;
+
+/**
+ * Chiến lược thanh toán chuyển khoản ngân hàng qua mã QR tại quầy
+ * (TASK-57, PAY-BR02, PAY-BR04..06, TC-PAY-03, TC-PAY-04, D18).
+ */
+@Component
+public class BankTransferQrPaymentStrategy implements PaymentStrategy {
+
+	private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+	private static final long DEFAULT_QR_TTL_MINUTES = 15L;
+	private static final String FAILURE_MESSAGE = "Chưa xác nhận được giao dịch chuyển khoản QR mô phỏng.";
+
+	private final Clock clock;
+
+	@Autowired
+	public BankTransferQrPaymentStrategy() {
+		this(Clock.system(VN_ZONE));
+	}
+
+	BankTransferQrPaymentStrategy(Clock clock) {
+		this.clock = Objects.requireNonNull(clock, "Clock không được để trống");
+	}
+
+	@Override
+	public PaymentMethodType getSupportedMethod() {
+		return PaymentMethodType.BANK_TRANSFER_QR;
+	}
+
+	/**
+	 * Sinh dữ liệu xem trước mã QR chuyển khoản tạm thời tại quầy theo múi giờ {@code Asia/Ho_Chi_Minh}.
+	 *
+	 * @param totalAmount tổng tiền đơn hàng (VND số nguyên)
+	 * @return DTO {@link QrPaymentPreview} chứa mã phiên QR, số tiền, nội dung chuyển khoản và hạn hiệu lực
+	 * @throws InvalidPaymentException nếu tổng tiền không hợp lệ hoặc âm
+	 */
+	public QrPaymentPreview generatePreview(MonetaryAmount totalAmount) {
+		long totalVnd = parseTotalVnd(totalAmount);
+		String qrSessionId = UUID.randomUUID().toString();
+		String transferContent = buildTransferContent(qrSessionId);
+		LocalDateTime expiresAt = LocalDateTime.now(clock).plusMinutes(DEFAULT_QR_TTL_MINUTES);
+		return new QrPaymentPreview(qrSessionId, totalVnd, transferContent, expiresAt);
+	}
+
+	@Override
+	public void validate(PaymentRequest request) {
+		if (request == null) {
+			throw new InvalidPaymentException("Dữ liệu thanh toán chuyển khoản QR không được để trống.");
+		}
+		parseTotalVnd(request.totalAmount());
+		if (!request.qrConfirmed()) {
+			throw new InvalidPaymentException(
+					"qrConfirmed",
+					"Vui lòng xác nhận khách hàng đã chuyển khoản qua mã QR trước khi hoàn tất.");
+		}
+		if (request.transferReference() == null || request.transferReference().isBlank()) {
+			throw new InvalidPaymentException(
+					"transferReference",
+					"Vui lòng nhập mã tham chiếu giao dịch chuyển khoản QR.");
+		}
+		String expectedSession = request.qrSessionId();
+		if (expectedSession != null && !expectedSession.isBlank()
+				&& !expectedSession.trim().equals(request.transferReference().trim())) {
+			throw new InvalidPaymentException(
+					"transferReference",
+					"Mã tham chiếu không khớp với phiên thanh toán QR hiện tại.");
+		}
+	}
+
+	@Override
+	public PaymentExecutionResult process(PaymentRequest request) {
+		validate(request);
+		String normalizedRef = request.transferReference().trim();
+		String transferContent = buildTransferContent(normalizedRef);
+		String paymentReference = UUID.randomUUID().toString();
+
+		BonsaiPaymentMethod paymentMethod = new BonsaiPaymentMethod(
+				PaymentMethodType.BANK_TRANSFER_QR,
+				PaymentMethodType.BANK_TRANSFER_QR.getDisplayName(),
+				"Mã GD: " + normalizedRef);
+		// Định dạng key=value tương thích trực tiếp với OrderPaymentSnapshotFormatter.appendQrRows
+		String snapshot = "txCode=" + normalizedRef + "; transferContent=" + transferContent;
+
+		if (!request.simulateSuccess()) {
+			return PaymentExecutionResult.failed(
+					paymentMethod,
+					paymentReference,
+					snapshot,
+					null,
+					null,
+					FAILURE_MESSAGE);
+		}
+		return PaymentExecutionResult.paid(
+				paymentMethod,
+				paymentReference,
+				snapshot,
+				null,
+				null);
+	}
+
+	private static String buildTransferContent(String reference) {
+		String shortCode = reference.replaceAll("[^A-Za-z0-9]", "");
+		if (shortCode.length() > 8) {
+			shortCode = shortCode.substring(0, 8);
+		}
+		return "BONSAICARE " + shortCode.toUpperCase(Locale.ROOT);
+	}
+
+	private static long parseTotalVnd(MonetaryAmount totalAmount) {
+		try {
+			long totalVnd = BonsaiCurrencies.toVndLong(totalAmount);
+			if (totalVnd < 0L) {
+				throw new InvalidPaymentException("Tổng tiền cần thanh toán không được âm.");
+			}
+			return totalVnd;
+		} catch (NullPointerException | IllegalArgumentException ex) {
+			throw new InvalidPaymentException("Tổng tiền thanh toán phải là số nguyên VND hợp lệ.");
+		}
+	}
+
+}
