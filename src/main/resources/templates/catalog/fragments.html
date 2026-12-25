@@ -169,7 +169,8 @@
 	<button th:if="${active}" type="button" class="btn btn-outline-secondary-bonsai catalog-toggle"
 	        data-bs-toggle="modal" data-bs-target="#confirmStop" th:data-product="${item.name()}">Ngừng bán</button>
 	<button th:unless="${active}" type="submit" class="btn btn-outline-primary-bonsai catalog-toggle"
-	        th:disabled="${item.expiryStatus().name() == 'EXPIRED'}">Mở bán lại</button>
+	        th:disabled="${item.expiryStatus().name() == 'EXPIRED'}"
+	        th:title="${item.expiryStatus().name() == 'EXPIRED'} ? 'Sản phẩm đã hết hạn sử dụng, không thể mở bán lại' : null">Mở bán lại</button>
 </form>
 
 <div th:fragment="confirmStop" class="modal fade" id="confirmStop" tabindex="-1" aria-labelledby="stopTitle" aria-hidden="true">
