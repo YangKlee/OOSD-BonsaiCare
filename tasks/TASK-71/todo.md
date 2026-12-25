@@ -38,7 +38,7 @@
 
 ## Phase 2 — Kịch bản phân quyền & cô lập `A-07` (`TC-ORD-01`, `TC-ORD-02`)
 
-- [ ] **T3: Cài đặt kịch bản `TC-ORD-01` (`MANAGER` và `MANAGER+STAFF` xem đủ toàn bộ đơn)** `[scope: S]` `[deps: T2]`
+- [x] **T3: Cài đặt kịch bản `TC-ORD-01` (`MANAGER` và `MANAGER+STAFF` xem đủ toàn bộ đơn)** `[scope: S]` `[deps: T2]`
   - Tạo đơn thực trong DB cho `staff1`, `staff2` và `owner` (đủ `COMPLETED` và `CANCELED`, đa dạng phương thức thanh toán).
   - Kiểm chứng `manager` (`MANAGER`) gọi `GET /orders`: HTTP `200`, view `order/list`, `isManagerView == true`, thấy đủ đơn của `staff1`, `staff2`, `owner`, có cột `Người lập` và sắp xếp mới nhất trước.
   - Kiểm chứng `owner` (`MANAGER + STAFF`) gọi `GET /orders`: HTTP `200`, `isManagerView == true`, cũng thấy đầy đủ đơn của `staff1`, `staff2`, `owner` ở chế độ chỉ đọc.
@@ -48,7 +48,7 @@
   - **Verification:** `.\mvnw.cmd test-compile failsafe:integration-test failsafe:verify "-Dit.test=OrderListIntegrationTest"`
   - **Files:** `src/test/java/com/oosd/bonsaicare/controller/OrderListIntegrationTest.java`
 
-- [ ] **T4: Cài đặt kịch bản `TC-ORD-02` (`STAFF` thuần cô lập dữ liệu `A-07`)** `[scope: S]` `[deps: T3]`
+- [x] **T4: Cài đặt kịch bản `TC-ORD-02` (`STAFF` thuần cô lập dữ liệu `A-07`)** `[scope: S]` `[deps: T3]`
   - Tạo đơn cho `staff1`, `staff2` (có trùng tên/SĐT khách vãng lai để chứng minh phạm vi xem dựa trên `userAccountIdentifier`) và `owner`.
   - Kiểm chứng `staff1` (`STAFF` thuần) mở `GET /orders`: `isManagerView == false`, không render cột `Người lập`, chỉ thấy đơn của `staff1`, `totalElements` chỉ đếm đơn của `staff1`.
   - Kiểm chứng `staff1` tìm bằng `keyword=<orderCode hoặc GUID prefix của staff2>`: trả rỗng (`totalElements == 0`), không rò rỉ bản ghi hay tổng số đếm, giữ nguyên `keyword`.
@@ -61,7 +61,7 @@
   - **Files:** `src/test/java/com/oosd/bonsaicare/controller/OrderListIntegrationTest.java`
 
 ### Checkpoint 2 — Sau Phase 2
-- [ ] Pass 100% kịch bản `TC-ORD-01` và `TC-ORD-02` qua Failsafe.
+- [x] Pass 100% kịch bản `TC-ORD-01` và `TC-ORD-02` qua Failsafe.
 
 ---
 

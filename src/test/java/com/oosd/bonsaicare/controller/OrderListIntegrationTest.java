@@ -1,9 +1,12 @@
 package com.oosd.bonsaicare.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -19,6 +22,7 @@ import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
 import org.salespointframework.order.Cart;
 import org.salespointframework.order.OrderManagement;
+import org.salespointframework.order.OrderStatus;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.useraccount.UserAccount;
 import org.salespointframework.useraccount.UserAccountManagement;
@@ -27,6 +31,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.Page;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.UserRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.servlet.ModelAndView;
@@ -153,6 +158,374 @@ class OrderListIntegrationTest {
 
 		mockMvc.perform(get("/orders").with(user("staff1").roles("CUSTOMER")))
 				.andExpect(status().isForbidden());
+	}
+
+	/**
+	 * TC-ORD-01 / FR-12.1 / BR-09 / D18: {@code MANAGER} thuần và {@code MANAGER + STAFF} đều xem được đầy đủ
+	 * đơn hàng do {@code staff1}, {@code staff2} và {@code owner} lập ở chế độ chỉ đọc, có cột {@code Người lập}
+	 * và sắp xếp mới nhất trước.
+	 */
+	@Test
+	void tcOrd01ManagerAndDualRoleOwnerViewAllStoreOrdersReadOnlyNewestFirst() throws Exception {
+		BonsaiProduct product = createProductWithStock("Đất Akadama TC-ORD-01", 250_000L, 20);
+		UserAccount staff1 = findSeededUser("staff1");
+		UserAccount staff2 = findSeededUser("staff2");
+		UserAccount owner = findSeededUser("owner");
+
+		BonsaiOrder staff1CashOrder = createCompletedOrder(
+				staff1,
+				product,
+				2,
+				PaymentMethodType.CASH,
+				"cashReceived=500000;changeAmount=50000",
+				"Khách vãng lai Ẩn",
+				"0901111111",
+				null,
+				50_000L,
+				"BONSAI10",
+				"BONSAI10|PERCENTAGE|10|50000|200000",
+				"Voucher BONSAI10: -50.000 đ",
+				BASE_TIME.minusMinutes(3));
+		BonsaiOrder staff2CardOrder = createCompletedOrder(
+				staff2,
+				product,
+				1,
+				PaymentMethodType.CREDIT_CARD,
+				"method=CREDIT_CARD;card=**** **** **** 4242;holder=NGUYEN AN;exp=08/29",
+				null,
+				null,
+				null,
+				0L,
+				null,
+				null,
+				null,
+				BASE_TIME.minusMinutes(2));
+		BonsaiOrder ownerCanceledQrOrder = createCanceledOrder(
+				owner,
+				product,
+				1,
+				PaymentMethodType.BANK_TRANSFER_QR,
+				"txCode=TX-T71-QR01;transferContent=BONSAI-TX-T71-QR01",
+				null,
+				null,
+				null,
+				"Thanh toán QR mô phỏng thất bại tại quầy",
+				BASE_TIME.minusMinutes(1));
+		BonsaiOrder ownerCompletedCashOrder = createCompletedOrder(
+				owner,
+				product,
+				1,
+				PaymentMethodType.CASH,
+				"cashReceived=250000;changeAmount=0",
+				null,
+				null,
+				null,
+				0L,
+				null,
+				null,
+				null,
+				BASE_TIME);
+
+		List<UserRequestPostProcessor> managerActors = List.of(
+				user("manager").roles("MANAGER"),
+				user("owner").roles("MANAGER", "STAFF"));
+
+		for (UserRequestPostProcessor actor : managerActors) {
+			MvcResult result = mockMvc.perform(get("/orders").with(actor))
+					.andExpect(status().isOk())
+					.andExpect(view().name("order/list"))
+					.andExpect(model().attribute("isManagerView", true))
+					.andExpect(model().attribute("status", ""))
+					.andExpect(model().attribute("keyword", ""))
+					.andExpect(model().attribute("size", 20))
+					.andReturn();
+
+			Page<OrderSummaryView> page = extractOrdersPage(result);
+			assertThat(page.getTotalElements()).isEqualTo(4L);
+			assertThat(page.getContent())
+					.extracting(OrderSummaryView::orderId)
+					.containsExactly(
+							ownerCompletedCashOrder.getId().toString(),
+							ownerCanceledQrOrder.getId().toString(),
+							staff2CardOrder.getId().toString(),
+							staff1CashOrder.getId().toString());
+			assertThat(page.getContent())
+					.extracting(OrderSummaryView::creatorUsername)
+					.containsExactly("owner", "owner", "staff2", "staff1");
+
+			OrderSummaryView discountedSummary = page.getContent().get(3);
+			assertThat(discountedSummary.orderStatus()).isEqualTo(OrderStatus.COMPLETED);
+			assertThat(discountedSummary.paymentMethodType()).isEqualTo(PaymentMethodType.CASH);
+			assertThat(discountedSummary.paymentStatus()).isEqualTo(PaymentStatus.PAID);
+			assertThat(discountedSummary.payableTotal()).isEqualTo(450_000L);
+			assertThat(discountedSummary.totalDiscount()).isEqualTo(50_000L);
+
+			OrderSummaryView canceledSummary = page.getContent().get(1);
+			assertThat(canceledSummary.orderStatus()).isEqualTo(OrderStatus.CANCELED);
+			assertThat(canceledSummary.paymentMethodType()).isEqualTo(PaymentMethodType.BANK_TRANSFER_QR);
+			assertThat(canceledSummary.paymentStatus()).isEqualTo(PaymentStatus.FAILED);
+			assertThat(canceledSummary.cancelReason()).isEqualTo("Thanh toán QR mô phỏng thất bại tại quầy");
+
+			String html = unescapedBody(result);
+			assertThat(html).contains(
+					"Đơn hàng toàn cửa hàng",
+					"Xem toàn bộ giao dịch trong cửa hàng ở chế độ chỉ đọc.",
+					"Người lập",
+					"Tìm theo mã đơn hoặc tên đăng nhập người lập...",
+					staff1CashOrder.getOrderCode(),
+					staff2CardOrder.getOrderCode(),
+					ownerCanceledQrOrder.getOrderCode(),
+					ownerCompletedCashOrder.getOrderCode(),
+					"href=\"/orders/" + staff1CashOrder.getId() + "\"",
+					"href=\"/orders/" + staff2CardOrder.getId() + "\"",
+					"href=\"/orders/" + ownerCanceledQrOrder.getId() + "\"",
+					"href=\"/orders/" + ownerCompletedCashOrder.getId() + "\"",
+					"staff1",
+					"staff2",
+					"owner",
+					"Tiền mặt tại quầy",
+					"Thẻ tín dụng / ghi nợ",
+					"Chuyển khoản ngân hàng (QR)",
+					"Đã thanh toán",
+					"Thanh toán thất bại",
+					"Hoàn tất",
+					"Đã hủy",
+					"Thanh toán QR mô phỏng thất bại tại quầy",
+					"450.000 đ",
+					"Giảm 50.000 đ",
+					"Xem chi tiết");
+			// Danh sách chỉ đọc: không lộ PII khách vãng lai và không có form sửa/xóa đơn trong nội dung.
+			assertThat(html).doesNotContain(
+					"Khách vãng lai Ẩn",
+					"0901111111",
+					"action=\"/orders/");
+		}
+	}
+
+	/**
+	 * TC-ORD-02 / A-07 / BR-09 / D18: {@code STAFF} thuần chỉ xem được đơn do chính mình lập (theo
+	 * {@code userAccountIdentifier}, không theo tên/SĐT khách vãng lai); lọc, tìm kiếm và phân trang không bao giờ
+	 * làm rò rỉ bản ghi hay {@code totalElements} của người khác.
+	 */
+	@Test
+	void tcOrd02PureStaffSeesOnlyOwnOrdersAndCannotLeakOthersViaFilterSearchOrPaging() throws Exception {
+		BonsaiProduct product = createProductWithStock("Kéo tỉa TC-ORD-02", 180_000L, 20);
+		UserAccount staff1 = findSeededUser("staff1");
+		UserAccount staff2 = findSeededUser("staff2");
+		UserAccount owner = findSeededUser("owner");
+
+		BonsaiOrder staff1CompletedOld = createCompletedOrder(
+				staff1,
+				product,
+				1,
+				PaymentMethodType.CASH,
+				"cashReceived=200000;changeAmount=20000",
+				"Nguyễn Văn Chung",
+				"0912345678",
+				null,
+				0L,
+				null,
+				null,
+				null,
+				BASE_TIME.minusMinutes(5));
+		BonsaiOrder staff2CompletedSameGuest = createCompletedOrder(
+				staff2,
+				product,
+				1,
+				PaymentMethodType.CASH,
+				"cashReceived=200000;changeAmount=20000",
+				"Nguyễn Văn Chung",
+				"0912345678",
+				null,
+				0L,
+				null,
+				null,
+				null,
+				BASE_TIME.minusMinutes(4));
+		BonsaiOrder staff1Canceled = createCanceledOrder(
+				staff1,
+				product,
+				1,
+				PaymentMethodType.BANK_TRANSFER_QR,
+				"txCode=TX-T71-S1C;transferContent=BONSAI-TX-T71-S1C",
+				null,
+				null,
+				null,
+				"Hủy đơn staff1",
+				BASE_TIME.minusMinutes(3));
+		BonsaiOrder staff2Canceled = createCanceledOrder(
+				staff2,
+				product,
+				1,
+				PaymentMethodType.CASH,
+				"cashReceived=180000;changeAmount=0",
+				null,
+				null,
+				null,
+				"Hủy đơn staff2 bí mật",
+				BASE_TIME.minusMinutes(2));
+		BonsaiOrder staff1CompletedNew = createCompletedOrder(
+				staff1,
+				product,
+				1,
+				PaymentMethodType.CREDIT_CARD,
+				"method=CREDIT_CARD;card=**** **** **** 1111;holder=STAFF ONE;exp=09/29",
+				null,
+				null,
+				null,
+				0L,
+				null,
+				null,
+				null,
+				BASE_TIME.minusMinutes(1));
+		BonsaiOrder ownerCompleted = createCompletedOrder(
+				owner,
+				product,
+				1,
+				PaymentMethodType.CASH,
+				"cashReceived=180000;changeAmount=0",
+				null,
+				null,
+				null,
+				0L,
+				null,
+				null,
+				null,
+				BASE_TIME);
+
+		UserRequestPostProcessor staff1Actor = user("staff1").roles("STAFF");
+
+		// 1. Danh sách mặc định: chỉ chứa 3 đơn của staff1 và ẩn cột Người lập.
+		MvcResult defaultResult = mockMvc.perform(get("/orders").with(staff1Actor))
+				.andExpect(status().isOk())
+				.andExpect(view().name("order/list"))
+				.andExpect(model().attribute("isManagerView", false))
+				.andReturn();
+
+		Page<OrderSummaryView> defaultPage = extractOrdersPage(defaultResult);
+		assertThat(defaultPage.getTotalElements()).isEqualTo(3L);
+		assertThat(defaultPage.getContent())
+				.extracting(OrderSummaryView::orderCode)
+				.containsExactly(
+						staff1CompletedNew.getOrderCode(),
+						staff1Canceled.getOrderCode(),
+						staff1CompletedOld.getOrderCode());
+		assertThat(defaultPage.getContent())
+				.extracting(OrderSummaryView::creatorUsername)
+				.containsOnly("staff1");
+
+		String defaultHtml = unescapedBody(defaultResult);
+		assertThat(defaultHtml).contains(
+				"Đơn hàng của tôi",
+				"Chỉ hiển thị các đơn hàng do bạn lập.",
+				"Tìm theo mã đơn hàng...",
+				staff1CompletedNew.getOrderCode(),
+				staff1Canceled.getOrderCode(),
+				staff1CompletedOld.getOrderCode());
+		assertThat(defaultHtml).doesNotContain(
+				"Người lập",
+				"tên đăng nhập người lập",
+				staff2CompletedSameGuest.getOrderCode(),
+				staff2Canceled.getOrderCode(),
+				ownerCompleted.getOrderCode(),
+				"Hủy đơn staff2 bí mật",
+				"Nguyễn Văn Chung",
+				"0912345678");
+
+		// 2. Tìm trực tiếp bằng full orderCode hoặc GUID prefix của đơn staff2 -> rỗng, không lộ totalElements.
+		String staff2GuidPrefix = staff2CompletedSameGuest.getOrderCode().substring(0, 13);
+		for (String targetKeyword : List.of(staff2CompletedSameGuest.getOrderCode(), staff2GuidPrefix)) {
+			MvcResult searchResult = mockMvc.perform(get("/orders")
+					.with(staff1Actor)
+					.param("keyword", targetKeyword))
+					.andExpect(status().isOk())
+					.andExpect(view().name("order/list"))
+					.andReturn();
+
+			Page<OrderSummaryView> searchPage = extractOrdersPage(searchResult);
+			assertThat(searchPage.isEmpty()).isTrue();
+			assertThat(searchPage.getTotalElements()).isZero();
+
+			String searchHtml = unescapedBody(searchResult);
+			assertThat(searchHtml).contains(
+					"Không tìm thấy đơn hàng nào phù hợp với bộ lọc hiện tại.",
+					"value=\"" + targetKeyword + "\"");
+		}
+
+		// 3. Tìm bằng username của người lập khác -> không trả về đơn của staff2.
+		MvcResult usernameSearchResult = mockMvc.perform(get("/orders")
+				.with(staff1Actor)
+				.param("keyword", "staff2"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("order/list"))
+				.andReturn();
+		Page<OrderSummaryView> usernameSearchPage = extractOrdersPage(usernameSearchResult);
+		assertThat(usernameSearchPage.isEmpty()).isTrue();
+		assertThat(usernameSearchPage.getTotalElements()).isZero();
+
+		// 4. Lọc theo status COMPLETED / CANCELED -> totalElements và kết quả cô lập tuyệt đối cho staff1.
+		MvcResult completedResult = mockMvc.perform(get("/orders")
+				.with(staff1Actor)
+				.param("status", "COMPLETED"))
+				.andExpect(status().isOk())
+				.andReturn();
+		Page<OrderSummaryView> completedPage = extractOrdersPage(completedResult);
+		assertThat(completedPage.getTotalElements()).isEqualTo(2L);
+		assertThat(completedPage.getContent())
+				.extracting(OrderSummaryView::orderCode)
+				.containsExactly(staff1CompletedNew.getOrderCode(), staff1CompletedOld.getOrderCode());
+
+		MvcResult canceledResult = mockMvc.perform(get("/orders")
+				.with(staff1Actor)
+				.param("status", "CANCELED"))
+				.andExpect(status().isOk())
+				.andReturn();
+		Page<OrderSummaryView> canceledPage = extractOrdersPage(canceledResult);
+		assertThat(canceledPage.getTotalElements()).isEqualTo(1L);
+		assertThat(canceledPage.getContent())
+				.extracting(OrderSummaryView::orderCode)
+				.containsExactly(staff1Canceled.getOrderCode());
+
+		// 5. Phân trang với size=2 -> chỉ phân trang trong 3 đơn của staff1.
+		MvcResult firstPageResult = mockMvc.perform(get("/orders")
+				.with(staff1Actor)
+				.param("page", "0")
+				.param("size", "2"))
+				.andExpect(status().isOk())
+				.andExpect(model().attribute("displayFrom", 1L))
+				.andExpect(model().attribute("displayTo", 2L))
+				.andReturn();
+		Page<OrderSummaryView> firstPage = extractOrdersPage(firstPageResult);
+		assertThat(firstPage.getTotalElements()).isEqualTo(3L);
+		assertThat(firstPage.getTotalPages()).isEqualTo(2);
+		assertThat(firstPage.getNumber()).isZero();
+		assertThat(firstPage.getContent())
+				.extracting(OrderSummaryView::orderCode)
+				.containsExactly(staff1CompletedNew.getOrderCode(), staff1Canceled.getOrderCode());
+
+		MvcResult secondPageResult = mockMvc.perform(get("/orders")
+				.with(staff1Actor)
+				.param("page", "1")
+				.param("size", "2"))
+				.andExpect(status().isOk())
+				.andExpect(model().attribute("displayFrom", 3L))
+				.andExpect(model().attribute("displayTo", 3L))
+				.andReturn();
+		Page<OrderSummaryView> secondPage = extractOrdersPage(secondPageResult);
+		assertThat(secondPage.getTotalElements()).isEqualTo(3L);
+		assertThat(secondPage.getTotalPages()).isEqualTo(2);
+		assertThat(secondPage.getNumber()).isEqualTo(1);
+		assertThat(secondPage.getContent())
+				.extracting(OrderSummaryView::orderCode)
+				.containsExactly(staff1CompletedOld.getOrderCode());
+
+		List<String> combinedIds = new ArrayList<>();
+		firstPage.getContent().forEach(order -> combinedIds.add(order.orderId()));
+		secondPage.getContent().forEach(order -> combinedIds.add(order.orderId()));
+		assertThat(combinedIds).doesNotContain(
+				staff2CompletedSameGuest.getId().toString(),
+				staff2Canceled.getId().toString(),
+				ownerCompleted.getId().toString());
 	}
 
 	private UserAccount findSeededUser(String username) {
