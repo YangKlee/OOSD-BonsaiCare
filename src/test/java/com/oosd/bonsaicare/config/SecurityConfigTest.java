@@ -29,6 +29,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -197,16 +198,15 @@ class SecurityConfigTest {
 				.andExpect(header().string("X-Frame-Options", "DENY"));
 		mockMvc.perform(get("/login")).andExpect(status().isOk());
 
-		// H2 console tắt trong profile test -> denyAll(): ẩn danh về /login, đã đăng nhập nhận 403
+		// H2 console tắt trong profile test -> rơi xuống .anyRequest().authenticated():
+		// ẩn danh -> 302 /login; đã đăng nhập -> 404 Not Found (servlet H2 không đăng ký) theo SDD §5.1 & T03 §4.1
 		mockMvc.perform(get("/h2-console"))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/login"));
 		mockMvc.perform(get("/h2-console").with(user("manager").roles("MANAGER")))
-				.andExpect(status().isForbidden())
-				.andExpect(forwardedUrl("/error"));
+				.andExpect(status().isNotFound());
 		mockMvc.perform(get("/h2-console/login.do").with(user("staff1").roles("STAFF")))
-				.andExpect(status().isForbidden())
-				.andExpect(forwardedUrl("/error"));
+				.andExpect(status().isNotFound());
 
 		// Route bảo vệ chưa đăng nhập -> 302 /login (deny-by-default)
 		mockMvc.perform(get("/catalog"))
@@ -259,6 +259,66 @@ class SecurityConfigTest {
 
 		// POST thiếu CSRF bị chặn 403 (forward /error)
 		mockMvc.perform(post("/products").with(user("manager").roles("MANAGER")))
+				.andExpect(status().isForbidden())
+				.andExpect(forwardedUrl("/error"));
+	}
+
+	@Test
+	void ordersRoute_allowsAllInternalRoles_andRedirectsAnonymous() throws Exception {
+		// Ẩn danh truy cập /orders -> 302 /login
+		mockMvc.perform(get("/orders"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login"));
+
+		// Cả 3 tài khoản nội bộ (staff1, manager, owner) đều vượt qua URL rule /orders/** (không bị 302/403).
+		// Lưu ý: trên nhánh feat/task-11-security-config, OrderController mới đăng ký GET /orders/{orderId}
+		// (chưa có handler GET /orders của story danh sách đơn), nên trạng thái thực tế là 404 thay vì 200.
+		for (RequestPostProcessor account : new RequestPostProcessor[] {
+				user("staff1").roles("STAFF"),
+				user("manager").roles("MANAGER"),
+				user("owner").roles("MANAGER", "STAFF")
+		}) {
+			int statusCode = mockMvc.perform(get("/orders").with(account))
+					.andReturn().getResponse().getStatus();
+			assertThat(statusCode).isNotIn(302, 403);
+		}
+	}
+
+	@Test
+	void csrfAccessDeniedHandler_redirectsToExpiredOnlyWhenSessionInvalid() throws Exception {
+		// 1. Session hết hạn + POST /products thiếu CSRF -> 302 /login?expired
+		mockMvc.perform(post("/products")
+						.with(user("manager").roles("MANAGER"))
+						.with(request -> {
+							request.setRequestedSessionId("expired-csrf-session");
+							request.setRequestedSessionIdValid(false);
+							return request;
+						}))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login?expired"));
+
+		// 2. Session hết hạn + POST /login thiếu CSRF -> 302 /login?expired
+		mockMvc.perform(post("/login")
+						.param("username", "manager")
+						.param("password", "manager-dev-only")
+						.with(request -> {
+							request.setRequestedSessionId("expired-login-session");
+							request.setRequestedSessionIdValid(false);
+							return request;
+						}))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/login?expired"));
+
+		// 3. Session còn hợp lệ nhưng thiếu CSRF -> 403 Forbidden (forward /error)
+		MockHttpSession validSession = new MockHttpSession();
+		mockMvc.perform(post("/products")
+						.session(validSession)
+						.with(user("manager").roles("MANAGER"))
+						.with(request -> {
+							request.setRequestedSessionId(validSession.getId());
+							request.setRequestedSessionIdValid(true);
+							return request;
+						}))
 				.andExpect(status().isForbidden())
 				.andExpect(forwardedUrl("/error"));
 	}
