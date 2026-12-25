@@ -10,7 +10,7 @@
 
 ## Phase 1 — Chuẩn bị & Backend MVC (`OrderController`)
 
-- [ ] **T1: Xác minh nhánh Git, working tree và baseline compile** `[scope: S]` `[deps: none]`
+- [x] **T1: Xác minh nhánh Git, working tree và baseline compile** `[scope: S]` `[deps: none]`
   - Kiểm tra đang đứng đúng nhánh `feat/TASK-68-orders-search-filter-paging` và ghi nhận các file bẩn ngoài phạm vi.
   - **Acceptance Criteria:**
     - `git branch --show-current` trả về `feat/TASK-68-orders-search-filter-paging`.
@@ -18,7 +18,7 @@
   - **Verification:** `git branch --show-current; git status --short; .\mvnw.cmd test-compile`
   - **Files:** None
 
-- [ ] **T2: Bổ sung route `GET /orders` và dọn `orderListAvailable` trong `OrderController`** `[scope: S]` `[deps: T1]`
+- [x] **T2: Bổ sung route `GET /orders` và dọn `orderListAvailable` trong `OrderController`** `[scope: S]` `[deps: T1]`
   - Mở rộng `OrderController` với `@GetMapping("/orders")` nhận `status`, `keyword`, `page` (default `0`), `size` (default `20`), `@LoggedIn Optional<UserAccount> currentUser`.
   - Guard clause chuẩn hóa `safePage = Math.max(page, 0)`, `safeSize = size > 0 ? Math.min(size, 100) : 20`, chuẩn hóa `status` (`COMPLETED`/`CANCELED`/`""`) và `keyword.trim()`.
   - Gọi `orderQueryService.findOrders(actor, status, keyword, PageRequest.of(safePage, safeSize))`, tính `isManagerView = actor.hasRole(Role.of("MANAGER"))`, truyền đủ model attributes (`orders`, `isManagerView`, `status`, `keyword`, `size`, `currentPath`, `orderListAvailable`).
@@ -32,13 +32,13 @@
   - **Files:** `src/main/java/com/oosd/bonsaicare/controller/OrderController.java`
 
 ### Checkpoint 1 — Sau Phase 1
-- [ ] `OrderController` biên dịch sạch và không gây regression trên `orderDetail`.
+- [x] `OrderController` biên dịch sạch và không gây regression trên `orderDetail`.
 
 ---
 
 ## Phase 2 — Giao diện `order/list.html` & Responsive Styling
 
-- [ ] **T3: Xây dựng giao diện `src/main/resources/templates/order/list.html`** `[scope: M]` `[deps: T2]`
+- [x] **T3: Xây dựng giao diện `src/main/resources/templates/order/list.html`** `[scope: M]` `[deps: T2]`
   - Kế thừa `fragments/layout` (`layout:decorate="~{fragments/layout}"`), bám sát thiết kế `docs/design/12-don-hang-nhan-vien/` và `docs/design/26-don-hang-toan-cua-hang/`.
   - Header và mô tả thích ứng theo `isManagerView` (`Đơn hàng toàn cửa hàng` vs `Đơn hàng của tôi`).
   - Form tìm kiếm & lọc (`GET /orders`): input `keyword` (placeholder thích ứng vai trò), select `status` (`Tất cả`, `COMPLETED`, `CANCELED`), giữ `size`, nút tìm kiếm & nút xóa bộ lọc.
@@ -52,7 +52,7 @@
   - **Verification:** Render qua MockMvc trong T5 và kiểm tra trực quan trong T6.
   - **Files:** `src/main/resources/templates/order/list.html`
 
-- [ ] **T4: Tinh chỉnh CSS cho danh sách đơn hàng & Responsive (`768px`, `1280px`)** `[scope: S]` `[deps: T3]`
+- [x] **T4: Tinh chỉnh CSS cho danh sách đơn hàng & Responsive (`768px`, `1280px`)** `[scope: S]` `[deps: T3]`
   - Tái sử dụng `.bonsai-order-*`, `.bonsai-input-icon-left`, `.btn-outline-secondary-bonsai` từ `style.css`.
   - Bổ sung style tối thiểu cho bảng đơn hàng, mã đơn monospace, badge thanh toán, `cancelReason` gọn gàng, pagination khớp palette BonsaiCare và quy tắc responsive ở `768px` / `1280px`.
   - **Acceptance Criteria:**
@@ -62,13 +62,13 @@
   - **Files:** `src/main/resources/static/css/style.css`
 
 ### Checkpoint 2 — Sau Phase 2
-- [ ] `order/list.html` và CSS hoàn thiện đầy đủ thành phần UI theo SDD §5.2 và thiết kế.
+- [x] `order/list.html` và CSS hoàn thiện đầy đủ thành phần UI theo SDD §5.2 và thiết kế.
 
 ---
 
 ## Phase 3 — Kiểm thử MockMvc, Xác minh DoD & Commit
 
-- [ ] **T5: Viết MockMvc web tests trong `OrderListWebTests.java`** `[scope: M]` `[deps: T2, T3, T4]`
+- [x] **T5: Viết MockMvc web tests trong `OrderListWebTests.java`** `[scope: M]` `[deps: T2, T3, T4]`
   - Kiểm chứng `MANAGER` gọi `GET /orders`: HTTP 200, view `order/list`, `isManagerView == true`, render cột `Người tạo` và placeholder tìm theo username.
   - Kiểm chứng `STAFF` gọi `GET /orders`: HTTP 200, view `order/list`, `isManagerView == false`, ẩn cột `Người tạo`.
   - Kiểm chứng phân trang (`page`, `size`), bảo toàn `status`/`keyword`/`size` trong link pagination.
@@ -80,7 +80,7 @@
   - **Verification:** `.\mvnw.cmd test -Dtest=OrderListWebTests`
   - **Files:** `src/test/java/com/oosd/bonsaicare/controller/OrderListWebTests.java`
 
-- [ ] **T6: Xác minh DoD toàn diện, kiểm tra Responsive và Commit theo quy định** `[scope: S]` `[deps: T5]`
+- [x] **T6: Xác minh DoD toàn diện, kiểm tra Responsive và Commit theo quy định** `[scope: S]` `[deps: T5]`
   - Chạy biên dịch sạch JDK 25 và toàn bộ unit/web tests + regression `OrderDetailIntegrationTest`.
   - Kiểm tra responsive màn hình `/orders` ở `768px` và `1280px` cho cả `MANAGER` và `STAFF`.
   - Stage đích danh các file thuộc `TASK-70` (loại trừ `.gitattributes`, `README.md`, `docs/index/*`) và commit theo Conventional Commits trên nhánh `feat/TASK-68-orders-search-filter-paging`.
@@ -93,7 +93,7 @@
   - **Files:** `tasks/TASK-70/plan.md`, `tasks/TASK-70/todo.md`, `OrderController.java`, `order/list.html`, `style.css`, `OrderListWebTests.java`
 
 ### Checkpoint 3 — Definition of Done (`TASK-70`)
-- [ ] Code hoàn chỉnh theo SDD §5.1.6 / §5.2 và thiết kế UI, đã commit đúng quy định trên `feat/TASK-68-orders-search-filter-paging`.
-- [ ] Pass MockMvc test render `GET /orders` cho cả 2 role (`MANAGER`, `STAFF`) và phân trang.
-- [ ] Đã kiểm tra responsive ở `768px` và `1280px`.
-- [ ] Biên dịch sạch trên JDK 25 (`.\mvnw.cmd test-compile`), không có lỗi compiler/linter.
+- [x] Code hoàn chỉnh theo SDD §5.1.6 / §5.2 và thiết kế UI, đã commit đúng quy định trên `feat/TASK-68-orders-search-filter-paging`.
+- [x] Pass MockMvc test render `GET /orders` cho cả 2 role (`MANAGER`, `STAFF`) và phân trang.
+- [x] Đã kiểm tra responsive ở `768px` và `1280px`.
+- [x] Biên dịch sạch trên JDK 25 (`.\mvnw.cmd test-compile`), không có lỗi compiler/linter.
