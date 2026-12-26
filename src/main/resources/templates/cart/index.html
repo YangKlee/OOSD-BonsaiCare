@@ -31,6 +31,33 @@
 		<span th:text="${cartError}">Không thể cập nhật giỏ hàng.</span>
 	</div>
 
+	<div th:if="${failedOrderId != null and !#strings.isEmpty(failedOrderId)}"
+	     class="alert bonsai-alert-danger d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"
+	     role="alert">
+		<div class="d-flex align-items-start gap-2">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-1" aria-hidden="true">
+				<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+				<line x1="12" y1="9" x2="12" y2="13"/>
+				<line x1="12" y1="17" x2="12.01" y2="17"/>
+			</svg>
+			<div>
+				<div class="fw-semibold"
+				     th:text="${paymentFailureMessage != null and !#strings.isEmpty(paymentFailureMessage) ? paymentFailureMessage : 'Thanh toán mô phỏng thất bại.'}">
+					Thanh toán mô phỏng thất bại.
+				</div>
+				<div class="small mt-1">
+					Đơn hàng đã được ghi nhận ở trạng thái <strong>Đã hủy (CANCELED)</strong>
+					— mã đơn: <code th:text="${failedOrderCode}">00000000-0000-0000-0000-000000000000</code>.
+					Tồn kho không thay đổi và giỏ hàng vẫn được giữ nguyên để bạn thử lại.
+				</div>
+			</div>
+		</div>
+		<a class="btn btn-sm btn-outline-danger text-nowrap"
+		   th:href="@{/orders/{orderId}(orderId=${failedOrderId})}">
+			Xem đơn đã hủy
+		</a>
+	</div>
+
 	<div th:if="${cartView.empty}">
 		<div th:replace="~{cart/fragments :: emptyState}"></div>
 	</div>
