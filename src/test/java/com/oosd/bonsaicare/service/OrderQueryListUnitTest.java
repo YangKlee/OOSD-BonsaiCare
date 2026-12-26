@@ -687,7 +687,7 @@ class OrderQueryListUnitTest {
 		ReflectionTestUtils.setField(order, "orderStatus", orderStatus);
 		ReflectionTestUtils.setField(order, "dateCreated", dateCreated);
 		if (completedAt != null) {
-			order.markCompletedAt(completedAt);
+			ReflectionTestUtils.setField(order, "completedAt", completedAt);
 		}
 		if (cancelReason != null) {
 			order.recordCancelReason(cancelReason);

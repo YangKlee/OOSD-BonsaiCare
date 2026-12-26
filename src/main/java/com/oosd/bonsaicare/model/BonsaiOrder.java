@@ -19,6 +19,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PreUpdate;
 
 /**
  * Thực thể đơn hàng kế thừa {@link Order} của Salespoint (chiến lược SINGLE_TABLE trên bảng {@code ORDERS}).
@@ -148,11 +149,30 @@ public class BonsaiOrder extends Order {
 	}
 
 	public void markCompletedAt(LocalDateTime completedAt) {
+		if (isCanceled()) {
+			throw new IllegalStateException("Đơn hàng đã hủy không thể đánh dấu hoàn tất.");
+		}
 		this.completedAt = Objects.requireNonNull(completedAt, "Thời điểm hoàn tất không được để trống");
 	}
 
 	public void recordCancelReason(String cancelReason) {
+		if (isCompleted()) {
+			throw new IllegalStateException("Đơn hàng đã hoàn tất không thể ghi lý do hủy.");
+		}
 		this.cancelReason = normalizeOptional(cancelReason, "Lý do hủy đơn", 255);
+	}
+
+	/**
+	 * Cưỡng chế bất biến vòng đời đơn hàng theo {@code BR-10}: đơn đã hoàn tất
+	 * ({@code completedAt != null}) là chứng từ bất biến, không được phép chuyển sang {@code CANCELED}.
+	 *
+	 * @throws IllegalStateException nếu cố gắng hủy đơn hàng đã hoàn tất
+	 */
+	@PreUpdate
+	void verifyStateTransitionInvariants() {
+		if (completedAt != null && isCanceled()) {
+			throw new IllegalStateException("Đơn hàng đã hoàn tất là bất biến, không được phép hủy.");
+		}
 	}
 
 	public void updatePaymentStatus(PaymentStatus paymentStatus) {
