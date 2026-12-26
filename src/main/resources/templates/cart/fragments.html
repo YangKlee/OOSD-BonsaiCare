@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="emptyState" class="bonsai-cart-card text-center py-5 px-4">
+	<div class="bonsai-cart-empty-icon mx-auto mb-3" aria-hidden="true">
+		<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+			<circle cx="9" cy="20" r="1.5"/>
+			<circle cx="18" cy="20" r="1.5"/>
+			<path d="M2.5 3.5h3l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 7.5H6.3"/>
+		</svg>
+	</div>
+	<h2 class="h5 fw-bold text-dark mb-2">Giỏ hàng đang trống</h2>
+	<p class="text-muted mb-4">Chưa có sản phẩm nào trong phiên bán hàng này. Vui lòng chọn sản phẩm tại quầy để bắt đầu lập đơn.</p>
+	<a class="btn btn-primary px-4" th:href="@{/catalog}">Mở danh mục bán hàng</a>
+</div>
+
+<div th:fragment="itemsTable(cartView)" class="bonsai-cart-card">
+	<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+		<h2 class="bonsai-cart-section-title mb-0">Danh sách sản phẩm</h2>
+		<form method="post" th:action="@{/cart/clear}" class="m-0">
+			<button type="submit" class="btn btn-sm btn-outline-secondary-bonsai">
+				Làm trống giỏ hàng
+			</button>
+		</form>
+	</div>
+
+	<div class="table-responsive">
+		<table class="table bonsai-cart-table align-middle mb-0">
+			<thead>
+				<tr>
+					<th scope="col">Sản phẩm</th>
+					<th scope="col" class="text-end text-nowrap">Đơn giá</th>
+					<th scope="col" class="text-center text-nowrap">Số lượng</th>
+					<th scope="col" class="text-end text-nowrap">Thành tiền</th>
+					<th scope="col" class="text-end text-nowrap"></th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="line : ${cartView.lines}">
+					<td>
+						<div class="fw-semibold text-dark" th:text="${line.productName}">Phân bón NPK</div>
+						<div class="small text-muted" th:text="${line.productCode + ' · ' + line.packagingSpec}">PB-01 · Túi 500g</div>
+						<div class="small text-muted mt-1"
+						     th:text="${'Tồn kho: ' + line.currentStock + ' ' + #strings.toLowerCase(line.saleUnit.displayName)}">
+							Tồn kho: 10 túi
+						</div>
+						<div th:if="${line.priceChanged}" class="bonsai-cart-inline-warn mt-1">
+							Giá đã thay đổi:
+							<span th:text="${#numbers.formatInteger(line.unitPriceAtAdd, 1, 'POINT') + ' ₫'}">100.000 ₫</span>
+							→
+							<strong th:text="${#numbers.formatInteger(line.currentUnitPrice, 1, 'POINT') + ' ₫'}">120.000 ₫</strong>
+						</div>
+						<div th:if="${line.hasError()}" class="bonsai-cart-inline-error mt-1" th:text="${line.lineError}">
+							Sản phẩm không đủ tồn kho.
+						</div>
+					</td>
+					<td class="text-end text-nowrap fw-medium"
+					    th:text="${#numbers.formatInteger(line.currentUnitPrice, 1, 'POINT') + ' ₫'}">100.000 ₫</td>
+					<td class="text-center">
+						<form method="post"
+						      th:action="@{/cart/items/{id}(id=${line.cartItemId})}"
+						      class="d-inline-flex flex-column align-items-center gap-1 m-0">
+							<div class="input-group input-group-sm bonsai-cart-qty-group">
+								<button type="button"
+								        class="btn btn-outline-secondary-bonsai"
+								        aria-label="Giảm số lượng"
+								        data-cart-step="-1">−</button>
+								<input type="number"
+								       name="quantity"
+								       class="form-control text-center"
+								       min="1"
+								       step="1"
+								       th:value="${line.quantity}"
+								       aria-label="Số lượng sản phẩm"
+								       required>
+								<button type="button"
+								        class="btn btn-outline-secondary-bonsai"
+								        aria-label="Tăng số lượng"
+								        data-cart-step="1">+</button>
+							</div>
+							<button type="submit" class="btn btn-sm btn-link text-decoration-none p-0 bonsai-cart-update-link">
+								Cập nhật
+							</button>
+						</form>
+					</td>
+					<td class="text-end text-nowrap fw-semibold text-dark"
+					    th:text="${#numbers.formatInteger(line.lineTotal, 1, 'POINT') + ' ₫'}">200.000 ₫</td>
+					<td class="text-end">
+						<form method="post" th:action="@{/cart/items/{id}/remove(id=${line.cartItemId})}" class="m-0">
+							<button type="submit" class="btn btn-sm btn-outline-secondary-bonsai" title="Xóa dòng hàng">
+								Xóa
+							</button>
+						</form>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+</div>
+
+<div th:fragment="voucherBox(cartView, voucherInput, voucherInputError)" class="bonsai-cart-card">
+	<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+		<h2 class="bonsai-cart-section-title mb-0">Mã giảm giá (Voucher)</h2>
+		<span class="small text-muted">Tối đa 01 mã mỗi đơn</span>
+	</div>
+
+	<div th:if="${cartView.hasAppliedVoucher()}"
+	     class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 px-3 rounded-2 mb-3"
+	     th:classappend="${cartView.hasVoucherError()} ? 'bonsai-alert-danger' : 'bonsai-cart-voucher-active'">
+		<div>
+			<span class="small d-block" th:text="${cartView.hasVoucherError()} ? 'Mã đang gắn (không còn hợp lệ)' : 'Đang áp dụng mã'">Đang áp dụng mã</span>
+			<strong class="text-uppercase" th:text="${cartView.appliedVoucherCode}">BONSAI10</strong>
+		</div>
+		<form method="post" th:action="@{/cart/voucher/remove}" class="m-0">
+			<button type="submit" class="btn btn-sm btn-outline-secondary-bonsai">Gỡ mã</button>
+		</form>
+	</div>
+
+	<form method="post" th:action="@{/cart/voucher}" class="d-flex flex-column flex-sm-row gap-2">
+		<label for="voucherCode" class="visually-hidden">Mã voucher</label>
+		<input type="text"
+		       id="voucherCode"
+		       name="voucherCode"
+		       class="form-control text-uppercase"
+		       placeholder="Nhập mã voucher (ví dụ: BONSAI10)"
+		       th:value="${voucherInput}"
+		       maxlength="60"
+		       autocomplete="off">
+		<button type="submit" class="btn btn-outline-primary-bonsai px-4 text-nowrap">Áp dụng</button>
+	</form>
+
+	<div th:if="${voucherInputError != null and !#strings.isEmpty(voucherInputError)}"
+	     class="alert bonsai-alert-danger mt-3 mb-0 py-2 px-3 small"
+	     role="alert"
+	     th:text="${voucherInputError}">
+		Mã voucher không hợp lệ.
+	</div>
+
+	<div th:if="${cartView.hasVoucherError()}"
+	     class="alert bonsai-alert-danger mt-3 mb-0 py-2 px-3 small"
+	     role="alert"
+	     th:text="${cartView.voucherError}">
+		Đơn hàng chưa đạt giá trị tối thiểu để áp dụng mã voucher.
+	</div>
+</div>
+
+<div th:fragment="priceSummary(cartView)" class="bonsai-cart-card">
+	<h2 class="bonsai-cart-section-title mb-3">Tóm tắt thanh toán</h2>
+
+	<div class="bonsai-cart-summary-row">
+		<span class="text-muted">Tạm tính</span>
+		<span class="fw-medium text-nowrap"
+		      th:text="${#numbers.formatInteger(cartView.priceBreakdown.subtotalAmount, 1, 'POINT') + ' ₫'}">0 ₫</span>
+	</div>
+
+	<div th:each="discount : ${cartView.priceBreakdown.discounts}" class="bonsai-cart-summary-row">
+		<span class="bonsai-cart-discount-label">
+			<span th:text="${discount.label}">Giảm giá</span>
+			<span th:if="${discount.code != null}" class="badge bonsai-badge-success ms-1" th:text="${discount.code}">BONSAI10</span>
+		</span>
+		<span class="fw-medium text-success text-nowrap"
+		      th:text="${'−' + #numbers.formatInteger(discount.amount, 1, 'POINT') + ' ₫'}">−20.000 ₫</span>
+	</div>
+
+	<div th:if="${cartView.priceBreakdown.totalDiscountAmount > 0}" class="bonsai-cart-summary-row">
+		<span class="text-muted">Tổng giảm</span>
+		<span class="fw-semibold text-success text-nowrap"
+		      th:text="${'−' + #numbers.formatInteger(cartView.priceBreakdown.totalDiscountAmount, 1, 'POINT') + ' ₫'}">−20.000 ₫</span>
+	</div>
+
+	<hr class="my-3">
+
+	<div class="d-flex justify-content-between align-items-baseline gap-2">
+		<span class="fw-bold text-dark">Tổng thanh toán</span>
+		<span class="bonsai-cart-grand-total"
+		      id="payableTotalDisplay"
+		      th:data-payable-total="${cartView.priceBreakdown.payableTotal}"
+		      th:text="${#numbers.formatInteger(cartView.priceBreakdown.payableTotal, 1, 'POINT') + ' ₫'}">0 ₫</span>
+	</div>
+</div>
+
+<div th:fragment="checkoutPanel(cartView, paymentMethods, qrPreview, paymentRequest, checkoutAllowed)" class="bonsai-cart-card">
+	<h2 class="bonsai-cart-section-title mb-3">Thanh toán tại quầy</h2>
+
+	<form method="post"
+	      th:action="@{/sales/checkout}"
+	      th:object="${paymentRequest}"
+	      id="checkoutForm">
+
+		<fieldset class="mb-4">
+			<legend class="bonsai-cart-fieldset-title">Khách vãng lai (tùy chọn)</legend>
+			<div class="mb-2">
+				<label for="customerName" class="form-label small mb-1">Tên khách hàng</label>
+				<input type="text"
+				       id="customerName"
+				       th:field="*{customerName}"
+				       class="form-control form-control-sm"
+				       maxlength="100"
+				       placeholder="Không bắt buộc">
+			</div>
+			<div>
+				<label for="customerPhone" class="form-label small mb-1">Số điện thoại</label>
+				<input type="tel"
+				       id="customerPhone"
+				       th:field="*{customerPhone}"
+				       class="form-control form-control-sm"
+				       pattern="0[0-9]{9,10}"
+				       maxlength="11"
+				       placeholder="Ví dụ: 0912345678 (không bắt buộc)">
+			</div>
+		</fieldset>
+
+		<fieldset class="mb-3">
+			<legend class="bonsai-cart-fieldset-title">Phương thức thanh toán</legend>
+			<div class="d-flex flex-column gap-2">
+				<label th:each="method : ${paymentMethods}"
+				       class="bonsai-cart-method-option d-flex align-items-center gap-2">
+					<input type="radio"
+					       class="form-check-input mt-0"
+					       th:field="*{methodType}"
+					       th:value="${method}"
+					       th:attr="data-payment-tab=${method.name()}">
+					<span class="fw-medium" th:text="${method.displayName}">Tiền mặt tại quầy</span>
+				</label>
+			</div>
+		</fieldset>
+
+		<div class="bonsai-cart-payment-pane mb-3" data-payment-pane="CASH">
+			<label for="cashReceived" class="form-label small fw-medium mb-1">Tiền khách đưa (VND)</label>
+			<input type="number"
+			       id="cashReceived"
+			       th:field="*{cashReceived}"
+			       class="form-control"
+			       min="0"
+			       step="1"
+			       required>
+			<div class="d-flex justify-content-between align-items-center small mt-2">
+				<span class="text-muted">Tiền thối dự kiến</span>
+				<strong id="cashChangePreview" class="text-dark">0 ₫</strong>
+			</div>
+		</div>
+
+		<div class="bonsai-cart-payment-pane d-none mb-3" data-payment-pane="CREDIT_CARD">
+			<div class="mb-2">
+				<label for="cardNumber" class="form-label small fw-medium mb-1">Số thẻ (16 chữ số)</label>
+				<input type="text"
+				       id="cardNumber"
+				       name="cardNumber"
+				       class="form-control"
+				       inputmode="numeric"
+				       placeholder="XXXX XXXX XXXX XXXX"
+				       autocomplete="off"
+				       required>
+			</div>
+			<div class="mb-2">
+				<label for="cardHolderName" class="form-label small fw-medium mb-1">Tên chủ thẻ</label>
+				<input type="text"
+				       id="cardHolderName"
+				       th:field="*{cardHolderName}"
+				       class="form-control text-uppercase"
+				       maxlength="100"
+				       placeholder="NGUYEN VAN A"
+				       autocomplete="off"
+				       required>
+			</div>
+			<div class="row g-2">
+				<div class="col-6">
+					<label for="cardExpiry" class="form-label small fw-medium mb-1">Hạn thẻ (MM/YY)</label>
+					<input type="text"
+					       id="cardExpiry"
+					       th:field="*{cardExpiry}"
+					       class="form-control"
+					       placeholder="MM/YY"
+					       maxlength="5"
+					       autocomplete="off"
+					       required>
+				</div>
+				<div class="col-6">
+					<label for="cardCvv" class="form-label small fw-medium mb-1">Mã CVV</label>
+					<input type="password"
+					       id="cardCvv"
+					       name="cardCvv"
+					       class="form-control"
+					       inputmode="numeric"
+					       maxlength="4"
+					       placeholder="3–4 số"
+					       autocomplete="off"
+					       required>
+				</div>
+			</div>
+			<div class="small text-muted mt-2">
+				Hệ thống chỉ lưu 4 số cuối để đối chiếu, không lưu số thẻ đầy đủ hay mã CVV.
+			</div>
+		</div>
+
+		<div class="bonsai-cart-payment-pane d-none mb-3" data-payment-pane="BANK_TRANSFER_QR" th:if="${qrPreview != null}">
+			<div class="d-flex flex-column align-items-center text-center p-3 rounded-2 bg-white border mb-3">
+				<svg id="qrCodeSvg"
+				     width="160"
+				     height="160"
+				     viewBox="0 0 21 21"
+				     role="img"
+				     aria-label="Mã QR chuyển khoản mô phỏng tại quầy"
+				     class="bonsai-cart-qr-svg mb-2"
+				     th:attr="data-qr-payload=${qrPreview.qrSessionId + '|' + qrPreview.amountVnd + '|' + qrPreview.transferContent}"></svg>
+				<div class="small fw-semibold text-dark">BONSAICARE STORE (Mock Bank)</div>
+				<div class="small text-muted" th:text="${'STK: 0011 2233 4455 · Số tiền: ' + #numbers.formatInteger(qrPreview.amountVnd, 1, 'POINT') + ' ₫'}">
+					STK: 0011 2233 4455
+				</div>
+				<div class="small text-dark mt-1">
+					Nội dung: <strong th:text="${qrPreview.transferContent}">BONSAICARE 11111111</strong>
+				</div>
+				<div class="small text-muted text-break mt-1" th:text="${'Mã tham chiếu: ' + qrPreview.qrSessionId}">
+					Mã tham chiếu
+				</div>
+			</div>
+			<input type="hidden" name="qrTransferReference" th:value="${qrPreview.qrSessionId}">
+			<div class="form-check">
+				<input type="checkbox"
+				       id="qrTransferConfirmed"
+				       th:field="*{qrTransferConfirmed}"
+				       class="form-check-input">
+				<label for="qrTransferConfirmed" class="form-check-label small">
+					Tôi xác nhận khách hàng đã chuyển khoản thành công đúng số tiền và nội dung trên.
+				</label>
+			</div>
+		</div>
+
+		<div class="form-check form-switch mb-3 pt-2 border-top">
+			<input type="checkbox"
+			       id="simulateSuccess"
+			       th:field="*{simulateSuccess}"
+			       class="form-check-input"
+			       role="switch">
+			<label for="simulateSuccess" class="form-check-label small">
+				Giả lập thanh toán thành công
+			</label>
+		</div>
+
+		<button type="submit"
+		        class="btn btn-primary w-100 py-2"
+		        th:disabled="${!checkoutAllowed}">
+			Xác nhận thanh toán
+		</button>
+
+		<div th:if="${!checkoutAllowed}" class="small text-danger mt-2 text-center">
+			Vui lòng xử lý cảnh báo giỏ hàng hoặc gỡ/thay mã voucher không hợp lệ trước khi thanh toán.
+		</div>
+	</form>
+</div>
+
+</body>
+</html>

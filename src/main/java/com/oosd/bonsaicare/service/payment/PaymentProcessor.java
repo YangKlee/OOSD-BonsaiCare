@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import javax.money.MonetaryAmount;
+
 import org.springframework.stereotype.Service;
 
 import com.oosd.bonsaicare.exception.InvalidPaymentException;
@@ -18,6 +20,7 @@ import com.oosd.bonsaicare.model.PaymentMethodType;
 public class PaymentProcessor {
 
 	private final Map<PaymentMethodType, PaymentStrategy> strategies;
+	private final List<PaymentMethodType> supportedMethods;
 
 	/**
 	 * Khởi tạo bộ điều phối với danh sách các chiến lược thanh toán được đăng ký trong hệ thống.
@@ -39,7 +42,22 @@ public class PaymentProcessor {
 				throw new IllegalStateException("Trùng lặp PaymentStrategy cho phương thức thanh toán: " + method);
 			}
 		}
+		this.supportedMethods = List.copyOf(map.keySet());
 		this.strategies = Map.copyOf(map);
+	}
+
+	public List<PaymentMethodType> getSupportedMethods() {
+		return supportedMethods;
+	}
+
+	public QrPaymentPreview generateQrPreview(MonetaryAmount totalAmount, String qrTransferReference) {
+		PaymentStrategy strategy = resolve(PaymentMethodType.BANK_TRANSFER_QR);
+		if (!(strategy instanceof BankTransferQrPaymentStrategy qrStrategy)) {
+			throw new InvalidPaymentException(
+					"methodType",
+					"Chiến lược chuyển khoản QR không hỗ trợ tạo mã xem trước.");
+		}
+		return qrStrategy.generatePreview(totalAmount, qrTransferReference);
 	}
 
 	/**

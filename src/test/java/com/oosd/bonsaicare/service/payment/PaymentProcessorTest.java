@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -235,6 +236,48 @@ class PaymentProcessorTest {
 		PaymentExecutionResult result = processor.process(request);
 		assertThat(result.success()).isTrue();
 		assertThat(result.paymentMethod().getMaskedSummary()).contains("XXXX-XXXX-XXXX-1111").doesNotContain("1234");
+	}
+
+	@Test
+	void getSupportedMethods_returnsImmutableOrderedCounterMethods() {
+		List<PaymentMethodType> methods = processor.getSupportedMethods();
+
+		assertThat(methods).containsExactly(
+				PaymentMethodType.CASH,
+				PaymentMethodType.CREDIT_CARD,
+				PaymentMethodType.BANK_TRANSFER_QR);
+		assertThatThrownBy(() -> methods.add(PaymentMethodType.CASH))
+				.isInstanceOf(UnsupportedOperationException.class);
+	}
+
+	@Test
+	void generateQrPreview_withSessionReference_usesExactReferenceAndExpectedExpiry() {
+		String sessionRef = "11111111-2222-3333-4444-555555555555";
+
+		QrPaymentPreview preview = processor.generateQrPreview(BonsaiCurrencies.vnd(420_000L), sessionRef);
+
+		assertThat(preview.qrSessionId()).isEqualTo(sessionRef);
+		assertThat(preview.amountVnd()).isEqualTo(420_000L);
+		assertThat(preview.transferContent()).startsWith("BONSAICARE 11111111");
+		assertThat(preview.expiresAt()).isEqualTo(LocalDateTime.of(2026, 12, 24, 12, 15));
+	}
+
+	@Test
+	void generateQrPreview_rejectsBlankReferenceOrNegativeAmountOrMissingQrStrategy() {
+		assertThatThrownBy(() -> processor.generateQrPreview(BonsaiCurrencies.vnd(100_000L), null))
+				.isInstanceOf(InvalidPaymentException.class);
+		assertThatThrownBy(() -> processor.generateQrPreview(BonsaiCurrencies.vnd(100_000L), "   "))
+				.isInstanceOf(InvalidPaymentException.class);
+		assertThatThrownBy(() -> processor.generateQrPreview(
+				BonsaiCurrencies.vnd(-1_000L),
+				"11111111-2222-3333-4444-555555555555"))
+				.isInstanceOf(InvalidPaymentException.class);
+
+		PaymentProcessor cashOnlyProcessor = new PaymentProcessor(List.of(cashStrategy));
+		assertThatThrownBy(() -> cashOnlyProcessor.generateQrPreview(
+				BonsaiCurrencies.vnd(100_000L),
+				"11111111-2222-3333-4444-555555555555"))
+				.isInstanceOf(InvalidPaymentException.class);
 	}
 
 }
