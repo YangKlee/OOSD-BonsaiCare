@@ -24,10 +24,7 @@ import com.oosd.bonsaicare.dto.CartLineView;
 import com.oosd.bonsaicare.dto.CartView;
 import com.oosd.bonsaicare.exception.InsufficientStockException;
 import com.oosd.bonsaicare.exception.InvalidCartOperationException;
-import com.oosd.bonsaicare.exception.InvalidExpiryDateException;
 import com.oosd.bonsaicare.exception.InvalidVoucherException;
-import com.oosd.bonsaicare.exception.ProductNotFoundException;
-import com.oosd.bonsaicare.exception.ProductNotSellableException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiProduct;
 import com.oosd.bonsaicare.model.Voucher;
@@ -121,7 +118,8 @@ public class CartService {
 	public String applyVoucher(Cart cart, String currentAppliedCode, String rawNewCode) {
 		Objects.requireNonNull(cart, "Giỏ hàng không được để trống.");
 		if (cart.isEmpty()) {
-			throw new InvalidVoucherException("Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi áp dụng mã voucher.");
+			throw new InvalidVoucherException(
+					"Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi áp dụng mã voucher.");
 		}
 		String existingCode = normalizeOptionalText(currentAppliedCode);
 		if (existingCode != null) {
