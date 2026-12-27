@@ -304,7 +304,7 @@
 				     aria-label="Mã QR chuyển khoản mô phỏng tại quầy"
 				     class="bonsai-cart-qr-svg mb-2"
 				     th:attr="data-qr-payload=${qrPreview.qrSessionId + '|' + qrPreview.amountVnd + '|' + qrPreview.transferContent}"></svg>
-				<div class="small fw-semibold text-dark">BONSAICARE STORE (Mock Bank)</div>
+				<div class="small fw-semibold text-dark">BONSAICARE STORE (Ngân hàng mô phỏng)</div>
 				<div class="small text-muted" th:text="${'STK: 0011 2233 4455 · Số tiền: ' + #numbers.formatInteger(qrPreview.amountVnd, 1, 'POINT') + ' ₫'}">
 					STK: 0011 2233 4455
 				</div>
