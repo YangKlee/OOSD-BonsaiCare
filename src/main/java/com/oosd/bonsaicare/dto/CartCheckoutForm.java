@@ -1,6 +1,7 @@
 package com.oosd.bonsaicare.dto;
 
 import com.oosd.bonsaicare.model.PaymentMethodType;
+import com.oosd.bonsaicare.service.payment.PaymentRequest;
 
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -38,6 +39,33 @@ public class CartCheckoutForm {
 	public void clearSensitiveCardFields() {
 		this.cardNumber = null;
 		this.cardCvv = null;
+	}
+
+	/**
+	 * Chuyển dữ liệu biểu mẫu sang {@link PaymentRequest} để truyền vào {@code SalesService.checkout}
+	 * ({@code BR-04}, {@code D18}, {@code TC-SAL-08}).
+	 *
+	 * <p>Trường {@code totalAmount} luôn để {@code null} vì tổng thanh toán bắt buộc do máy chủ tính lại
+	 * từ giá niêm yết trong CSDL.
+	 *
+	 * @param expectedQrSessionId mã tham chiếu phiên QR do máy chủ lưu trong phiên làm việc
+	 * @return bản ghi {@link PaymentRequest} mang dữ liệu đầu vào từ biểu mẫu
+	 */
+	public PaymentRequest toPaymentRequest(String expectedQrSessionId) {
+		return new PaymentRequest(
+				methodType,
+				null,
+				cashReceived,
+				cardNumber,
+				cardHolderName,
+				cardExpiry,
+				cardCvv,
+				qrTransferReference,
+				expectedQrSessionId,
+				qrTransferConfirmed,
+				simulateSuccess,
+				customerName,
+				customerPhone);
 	}
 
 	public PaymentMethodType getMethodType() {

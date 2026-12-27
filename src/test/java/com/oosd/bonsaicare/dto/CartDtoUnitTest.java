@@ -230,4 +230,41 @@ class CartDtoUnitTest {
 		assertThat(annotation.value()).isEqualTo(HttpStatus.BAD_REQUEST);
 	}
 
+	@Test
+	void toPaymentRequest_mapsAllFieldsLeavesTotalNullSetsServerQrSessionAndRedactsSensitiveData() {
+		String expectedSessionQr = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+		CartCheckoutForm form = CartCheckoutForm.defaultForm("  client-qr-ref  ");
+		form.setMethodType(PaymentMethodType.CREDIT_CARD);
+		form.setSimulateSuccess(false);
+		form.setCustomerName("  Nguyễn Văn Khách  ");
+		form.setCustomerPhone("  0912345678  ");
+		form.setCashReceived(300_000L);
+		form.setCardNumber("4111111111111111");
+		form.setCardHolderName("  NGUYEN VAN A  ");
+		form.setCardExpiry("  12/28  ");
+		form.setCardCvv("789");
+		form.setQrTransferConfirmed(true);
+
+		var request = form.toPaymentRequest(expectedSessionQr);
+
+		assertThat(request.methodType()).isEqualTo(PaymentMethodType.CREDIT_CARD);
+		assertThat(request.totalAmount()).isNull();
+		assertThat(request.cashTendered()).isEqualTo(300_000L);
+		assertThat(request.cardNumber()).isEqualTo("4111111111111111");
+		assertThat(request.cardHolder()).isEqualTo("NGUYEN VAN A");
+		assertThat(request.expiry()).isEqualTo("12/28");
+		assertThat(request.cvv()).isEqualTo("789");
+		assertThat(request.transferReference()).isEqualTo("client-qr-ref");
+		assertThat(request.qrSessionId()).isEqualTo(expectedSessionQr);
+		assertThat(request.qrConfirmed()).isTrue();
+		assertThat(request.simulateSuccess()).isFalse();
+		assertThat(request.customerName()).isEqualTo("Nguyễn Văn Khách");
+		assertThat(request.customerPhone()).isEqualTo("0912345678");
+
+		assertThat(request.toString())
+				.contains("cardNumber=***REDACTED***", "cvv=***REDACTED***",
+						"hasCustomerName=true", "hasCustomerPhone=true")
+				.doesNotContain("4111111111111111", "789", "Nguyễn Văn Khách", "0912345678");
+	}
+
 }

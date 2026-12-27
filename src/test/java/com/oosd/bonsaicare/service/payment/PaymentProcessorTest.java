@@ -280,4 +280,54 @@ class PaymentProcessorTest {
 				.isInstanceOf(InvalidPaymentException.class);
 	}
 
+	@Test
+	void paymentRequest_supportsBackwardCompatibleConstructorWithCustomerAndServerContextAndRedactsPii() {
+		String guestName = "Nguyễn Văn Khách";
+		String guestPhone = "0912345678";
+		String expectedQr = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+		PaymentRequest legacy = new PaymentRequest(
+				PaymentMethodType.CREDIT_CARD,
+				BonsaiCurrencies.vnd(100_000L),
+				null,
+				VALID_VISA_PAN,
+				"NGUYEN VAN A",
+				"12/28",
+				VALID_CVV,
+				"client-ref",
+				"client-session",
+				false,
+				true);
+		assertThat(legacy.customerName()).isNull();
+		assertThat(legacy.customerPhone()).isNull();
+
+		PaymentRequest withCustomer = legacy.withCustomer(guestName, guestPhone);
+		assertThat(withCustomer.customerName()).isEqualTo(guestName);
+		assertThat(withCustomer.customerPhone()).isEqualTo(guestPhone);
+		assertThat(withCustomer.totalAmountVnd()).isEqualTo(100_000L);
+		assertThat(withCustomer.cardNumber()).isEqualTo(VALID_VISA_PAN);
+
+		PaymentRequest serverScoped = withCustomer.withServerContext(
+				BonsaiCurrencies.vnd(250_000L),
+				expectedQr,
+				"Khách đã chuẩn hóa",
+				"0987654321");
+		assertThat(serverScoped.totalAmountVnd()).isEqualTo(250_000L);
+		assertThat(serverScoped.qrSessionId()).isEqualTo(expectedQr);
+		assertThat(serverScoped.transferReference()).isEqualTo("client-ref");
+		assertThat(serverScoped.customerName()).isEqualTo("Khách đã chuẩn hóa");
+		assertThat(serverScoped.customerPhone()).isEqualTo("0987654321");
+		assertThat(serverScoped.cardNumber()).isEqualTo(VALID_VISA_PAN);
+		assertThat(serverScoped.cvv()).isEqualTo(VALID_CVV);
+
+		assertThat(serverScoped.toString())
+				.contains("cardNumber=***REDACTED***", "cvv=***REDACTED***",
+						"hasCustomerName=true", "hasCustomerPhone=true")
+				.doesNotContain(VALID_VISA_PAN, VALID_CVV, "Khách đã chuẩn hóa", "0987654321");
+		assertThat(legacy.toString())
+				.contains("hasCustomerName=false", "hasCustomerPhone=false");
+		assertThat(legacy.withCustomer("   ", "").toString())
+				.contains("hasCustomerName=false", "hasCustomerPhone=false");
+	}
+
 }
