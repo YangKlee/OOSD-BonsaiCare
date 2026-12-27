@@ -41,6 +41,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -297,9 +300,9 @@ class SecurityMatrixIntegrationTest {
 				.andExpect(content().string(not(containsString("Nguyễn Thị Khách Riêng"))))
 				.andExpect(content().string(not(containsString("0912345678"))));
 
-		// Tầng Service: OrderQueryService cưỡng chế cùng quy tắc A-07
-		assertThatThrownBy(() -> orderQueryService.getOrderDetail(orderId, staff1))
-				.isInstanceOf(AccessDeniedException.class);
+		// Tầng Service: OrderQueryService cưỡng chế đồng thời lớp 2 (@PreAuthorize) và lớp 3 (quy tắc sở hữu A-07)
+		runAs("staff1", "ROLE_STAFF", () -> assertThatThrownBy(() -> orderQueryService.getOrderDetail(orderId, staff1))
+				.isInstanceOf(AccessDeniedException.class));
 
 		// Chủ đơn (staff2), manager và owner đều xem được chi tiết đơn (200)
 		mockMvc.perform(get("/orders/{orderId}", orderId).with(user("staff2").roles("STAFF")))
@@ -312,12 +315,30 @@ class SecurityMatrixIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(containsString(staff2Order.getOrderCode())));
 
-		assertThat(orderQueryService.getOrderDetail(orderId, staff2).orderCode())
-				.isEqualTo(staff2Order.getOrderCode());
-		assertThat(orderQueryService.getOrderDetail(orderId, manager).orderCode())
-				.isEqualTo(staff2Order.getOrderCode());
-		assertThat(orderQueryService.getOrderDetail(orderId, owner).orderCode())
-				.isEqualTo(staff2Order.getOrderCode());
+		runAs("staff2", "ROLE_STAFF", () -> assertThat(orderQueryService.getOrderDetail(orderId, staff2).orderCode())
+				.isEqualTo(staff2Order.getOrderCode()));
+		runAs("manager", "ROLE_MANAGER", () -> assertThat(orderQueryService.getOrderDetail(orderId, manager).orderCode())
+				.isEqualTo(staff2Order.getOrderCode()));
+		runAs("owner", new String[]{"ROLE_MANAGER", "ROLE_STAFF"},
+				() -> assertThat(orderQueryService.getOrderDetail(orderId, owner).orderCode())
+						.isEqualTo(staff2Order.getOrderCode()));
+	}
+
+	private static void runAs(String username, String role, Runnable action) {
+		runAs(username, new String[]{role}, action);
+	}
+
+	private static void runAs(String username, String[] roles, Runnable action) {
+		SecurityContextHolder.getContext().setAuthentication(
+				new UsernamePasswordAuthenticationToken(
+						username,
+						"N/A",
+						AuthorityUtils.createAuthorityList(roles)));
+		try {
+			action.run();
+		} finally {
+			SecurityContextHolder.clearContext();
+		}
 	}
 
 	private BonsaiOrder createCompletedOrder(

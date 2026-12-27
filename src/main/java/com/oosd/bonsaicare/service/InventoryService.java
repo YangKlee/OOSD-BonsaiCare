@@ -94,6 +94,7 @@ public class InventoryService {
 						trimmedKeyword);
 	}
 
+	@PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 	@Transactional
 	public UniqueInventoryItem acquirePessimisticLock(ProductIdentifier productId) {
 		if (productId == null) {
