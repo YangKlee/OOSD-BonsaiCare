@@ -34,8 +34,6 @@ import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
 
-import jakarta.persistence.EntityManager;
-
 @ExtendWith(MockitoExtension.class)
 class InventoryQueryUnitTest {
 
@@ -54,9 +52,6 @@ class InventoryQueryUnitTest {
 	@Mock
 	private BusinessTime businessTime;
 
-	@Mock
-	private EntityManager entityManager;
-
 	private InventoryService inventoryService;
 
 	private BonsaiProduct soilProduct;
@@ -65,7 +60,7 @@ class InventoryQueryUnitTest {
 
 	@BeforeEach
 	void setUp() {
-		inventoryService = new InventoryService(catalog, inventory, stockReceiptRepository, businessTime, entityManager);
+		inventoryService = new InventoryService(catalog, inventory, stockReceiptRepository, businessTime);
 
 		soilProduct = new BonsaiProduct(
 				"DT-01",

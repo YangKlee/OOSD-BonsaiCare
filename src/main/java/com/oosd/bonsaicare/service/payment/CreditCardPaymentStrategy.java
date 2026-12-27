@@ -1,13 +1,12 @@
 package com.oosd.bonsaicare.service.payment;
 
-import java.time.Clock;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.salespointframework.time.BusinessTime;
 import org.springframework.stereotype.Component;
 
 import com.oosd.bonsaicare.exception.InvalidPaymentException;
@@ -15,30 +14,27 @@ import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 
 /**
- * Chiến lược thanh toán bằng thẻ tín dụng / ghi nợ mô phỏng tại quầy (TASK-57, PAY-BR02..06, TC-PAY-01, TC-PAY-02).
+ * Chiến lược thanh toán bằng thẻ tín dụng / ghi nợ mô phỏng tại quầy (TASK-57,
+ * PAY-BR02..06, TC-PAY-01, TC-PAY-02).
  *
- * <p>Tuân thủ nghiêm ngặt chuẩn an toàn PCI ({@code PAY-BR03}, {@code NFR-02}):
- * chỉ lưu 4 số cuối dạng {@code XXXX-XXXX-XXXX-1234}; tuyệt đối không lưu, không ghi log hay đưa
+ * <p>
+ * Tuân thủ nghiêm ngặt chuẩn an toàn PCI ({@code PAY-BR03}, {@code NFR-02}):
+ * chỉ lưu 4 số cuối dạng {@code XXXX-XXXX-XXXX-1234}; tuyệt đối không lưu,
+ * không ghi log hay đưa
  * số thẻ đầy đủ và {@code CVV} vào kết quả thực thi hoặc thông điệp ngoại lệ.
  */
 @Component
 public class CreditCardPaymentStrategy implements PaymentStrategy {
 
-	private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	private static final Pattern CARD_DIGITS_PATTERN = Pattern.compile("^\\d{13,19}$");
 	private static final Pattern EXPIRY_PATTERN = Pattern.compile("^(0[1-9]|1[0-2])/(\\d{2})$");
 	private static final Pattern CVV_PATTERN = Pattern.compile("^\\d{3,4}$");
 	private static final String FAILURE_MESSAGE = "Ngân hàng phát hành từ chối giao dịch thẻ mô phỏng.";
 
-	private final Clock clock;
+	private final BusinessTime businessTime;
 
-	@Autowired
-	public CreditCardPaymentStrategy() {
-		this(Clock.system(VN_ZONE));
-	}
-
-	CreditCardPaymentStrategy(Clock clock) {
-		this.clock = Objects.requireNonNull(clock, "Clock không được để trống");
+	public CreditCardPaymentStrategy(BusinessTime businessTime) {
+		this.businessTime = Objects.requireNonNull(businessTime, "BusinessTime không được để trống");
 	}
 
 	@Override
@@ -106,7 +102,10 @@ public class CreditCardPaymentStrategy implements PaymentStrategy {
 		int month = Integer.parseInt(matcher.group(1));
 		int year = 2000 + Integer.parseInt(matcher.group(2));
 		YearMonth cardExpiry = YearMonth.of(year, month);
-		YearMonth currentMonth = YearMonth.now(clock);
+		LocalDateTime now = Objects.requireNonNull(
+				businessTime.getTime(),
+				"Thời gian nghiệp vụ không được để trống.");
+		YearMonth currentMonth = YearMonth.from(now);
 		if (cardExpiry.isBefore(currentMonth)) {
 			throw new InvalidPaymentException("expiry", "Thẻ thanh toán đã hết hạn sử dụng.");
 		}

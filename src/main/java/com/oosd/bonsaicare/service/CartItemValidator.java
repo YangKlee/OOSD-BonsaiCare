@@ -183,6 +183,28 @@ class CartItemValidator {
 		return "[" + product.getProductCode() + " – " + product.getName() + "]";
 	}
 
+	/**
+	 * Xác minh sản phẩm đủ điều kiện thanh toán tại thời điểm chốt đơn (trạng thái {@code ACTIVE}
+	 * và còn hạn sử dụng theo ngày nghiệp vụ {@code UTC+7}). Dùng chung nguồn quy tắc với giỏ hàng (DRY).
+	 */
+	static void requireSellableForCheckout(BonsaiProduct product, LocalDate today) {
+		Objects.requireNonNull(product, "Sản phẩm không được để trống.");
+		Objects.requireNonNull(today, "Ngày kiểm tra không được để trống.");
+		if (product.getBusinessStatus() != ProductStatus.ACTIVE) {
+			throw new ProductNotSellableException(
+					"Sản phẩm " + formatLabel(product) + " đã ngừng kinh doanh, không thể thanh toán.");
+		}
+		if (product.getCategory().requiresExpiryDate() && product.getExpiryDate() == null) {
+			throw new ProductNotSellableException(
+					"Sản phẩm " + formatLabel(product) + " thiếu hạn sử dụng hợp lệ.");
+		}
+		if (product.isExpiredOn(today)) {
+			throw new ProductNotSellableException(
+					"Sản phẩm " + formatLabel(product) + " đã hết hạn sử dụng ("
+							+ product.getExpiryDate().format(DATE_FORMATTER) + "), không thể thanh toán.");
+		}
+	}
+
 	private static void validateExpiryDate(BonsaiProduct product, LocalDate today) {
 		if (product.getCategory().requiresExpiryDate() && product.getExpiryDate() == null) {
 			throw new InvalidExpiryDateException(

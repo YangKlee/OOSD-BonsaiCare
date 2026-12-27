@@ -33,9 +33,6 @@ import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
-
 @Service
 public class InventoryService {
 
@@ -47,20 +44,17 @@ public class InventoryService {
 	private final UniqueInventory<UniqueInventoryItem> inventory;
 	private final StockReceiptRepository stockReceiptRepository;
 	private final BusinessTime businessTime;
-	private final EntityManager entityManager;
 
 	public InventoryService(
 			BonsaiCatalog catalog,
 			UniqueInventory<UniqueInventoryItem> inventory,
 			StockReceiptRepository stockReceiptRepository,
-			BusinessTime businessTime,
-			EntityManager entityManager) {
+			BusinessTime businessTime) {
 		this.catalog = Objects.requireNonNull(catalog, "BonsaiCatalog không được để trống");
 		this.inventory = Objects.requireNonNull(inventory, "UniqueInventory không được để trống");
 		this.stockReceiptRepository = Objects.requireNonNull(stockReceiptRepository,
 				"StockReceiptRepository không được để trống");
 		this.businessTime = Objects.requireNonNull(businessTime, "BusinessTime không được để trống");
-		this.entityManager = Objects.requireNonNull(entityManager, "EntityManager không được để trống");
 	}
 
 	@PreAuthorize("hasRole('MANAGER')")
@@ -105,18 +99,8 @@ public class InventoryService {
 		if (productId == null) {
 			throw new ResourceNotFoundException("Không tìm thấy bản ghi tồn kho cho sản phẩm.");
 		}
-		List<UniqueInventoryItem> lockedItems = entityManager.createQuery(
-				"SELECT i FROM UniqueInventoryItem i WHERE i.product.id = :productId",
-				UniqueInventoryItem.class)
-				.setParameter("productId", productId)
-				.setLockMode(LockModeType.PESSIMISTIC_WRITE)
-				.getResultList();
-		if (lockedItems.isEmpty()) {
-			throw new ResourceNotFoundException("Không tìm thấy bản ghi tồn kho cho sản phẩm đã chọn.");
-		}
-		UniqueInventoryItem lockedItem = lockedItems.get(0);
-		entityManager.refresh(lockedItem, LockModeType.PESSIMISTIC_WRITE);
-		return lockedItem;
+		return catalog.findInventoryItemForUpdate(productId)
+				.orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bản ghi tồn kho cho sản phẩm đã chọn."));
 	}
 
 	@PreAuthorize("hasRole('MANAGER')")
@@ -170,7 +154,7 @@ public class InventoryService {
 		// sản phẩm để đồng bộ thứ tự khóa với ProductService (D4, D12) và tránh đọc dữ liệu cũ.
 		UniqueInventoryItem lockedItem = acquirePessimisticLock(productId);
 		BonsaiProduct product = findProductOrThrow(productId);
-		entityManager.refresh(product);
+		catalog.refreshProduct(product);
 
 		LocalDateTime now = businessTime.getTime();
 		validateProductRestockable(product, now.toLocalDate());
