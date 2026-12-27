@@ -2,11 +2,11 @@
   "generatedBy": "docs/index/docs-index.mjs",
   "totals": {
     "docCount": 19,
-    "docBytes": 929343,
-    "docLines": 8306,
-    "docTokens": 290428,
+    "docBytes": 939710,
+    "docLines": 8330,
+    "docTokens": 293669,
     "pumlCount": 14,
-    "pumlBytes": 49169,
+    "pumlBytes": 50644,
     "umlInlineCount": 15,
     "designDirCount": 25,
     "designPngCount": 75
@@ -16,9 +16,9 @@
       "rel": "docs/SDD_BonsaiCare.md",
       "role": "SDD",
       "priority": 1,
-      "bytes": 122173,
+      "bytes": 123072,
       "lineCount": 899,
-      "tokens": 38180
+      "tokens": 38460
     },
     {
       "rel": "docs/SRS_BonsaiCare.md",
@@ -32,137 +32,137 @@
       "rel": "database.sql",
       "role": "DDL",
       "priority": 3,
-      "bytes": 16311,
+      "bytes": 16640,
       "lineCount": 329,
-      "tokens": 5098
+      "tokens": 5200
     },
     {
       "rel": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
       "role": "T08",
       "priority": 4,
-      "bytes": 55336,
+      "bytes": 55639,
       "lineCount": 303,
-      "tokens": 17293
+      "tokens": 17388
     },
     {
       "rel": "README.md",
       "role": "README",
       "priority": 5,
-      "bytes": 23119,
-      "lineCount": 223,
-      "tokens": 7225
+      "bytes": 26024,
+      "lineCount": 247,
+      "tokens": 8133
     },
     {
       "rel": "docs/requirements/T00_boi_canh_va_pham_vi.md",
       "role": "T00",
       "priority": 8,
-      "bytes": 28948,
+      "bytes": 29167,
       "lineCount": 219,
-      "tokens": 9047
+      "tokens": 9115
     },
     {
       "rel": "docs/requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md",
       "role": "T01",
       "priority": 6,
-      "bytes": 67184,
+      "bytes": 67597,
       "lineCount": 413,
-      "tokens": 20995
+      "tokens": 21125
     },
     {
       "rel": "docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md",
       "role": "T02",
       "priority": 6,
-      "bytes": 119783,
+      "bytes": 120440,
       "lineCount": 657,
-      "tokens": 37433
+      "tokens": 37638
     },
     {
       "rel": "docs/requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md",
       "role": "T03",
       "priority": 6,
-      "bytes": 86371,
+      "bytes": 86846,
       "lineCount": 475,
-      "tokens": 26991
+      "tokens": 27140
     },
     {
       "rel": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
       "role": "T04",
       "priority": 7,
-      "bytes": 58098,
+      "bytes": 58917,
       "lineCount": 819,
-      "tokens": 18156
+      "tokens": 18412
     },
     {
       "rel": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
       "role": "T05",
       "priority": 7,
-      "bytes": 50773,
+      "bytes": 51471,
       "lineCount": 698,
-      "tokens": 15867
+      "tokens": 16085
     },
     {
       "rel": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
       "role": "T06",
       "priority": 7,
-      "bytes": 40531,
+      "bytes": 41086,
       "lineCount": 555,
-      "tokens": 12666
+      "tokens": 12840
     },
     {
       "rel": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
       "role": "T07",
       "priority": 7,
-      "bytes": 56901,
+      "bytes": 57999,
       "lineCount": 1098,
-      "tokens": 17782
+      "tokens": 18125
     },
     {
       "rel": "docs/project/do_an_quan_ly_ban_hang_salespoint.md",
       "role": "SPEC",
       "priority": 9,
-      "bytes": 35685,
+      "bytes": 36132,
       "lineCount": 447,
-      "tokens": 11152
+      "tokens": 11292
     },
     {
       "rel": "docs/project/ke_hoach_giai_doan_dau.md",
       "role": "PLAN",
       "priority": 9,
-      "bytes": 33822,
+      "bytes": 34120,
       "lineCount": 298,
-      "tokens": 10570
+      "tokens": 10663
     },
     {
       "rel": "docs/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7643,
+      "bytes": 7722,
       "lineCount": 79,
-      "tokens": 2389
+      "tokens": 2414
     },
     {
       "rel": "docs/uml/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7227,
+      "bytes": 7285,
       "lineCount": 58,
-      "tokens": 2259
+      "tokens": 2277
     },
     {
       "rel": "docs/uml/architecture/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7263,
+      "bytes": 7341,
       "lineCount": 78,
-      "tokens": 2270
+      "tokens": 2295
     },
     {
       "rel": "docs/design/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 4486,
+      "bytes": 4523,
       "lineCount": 38,
-      "tokens": 1402
+      "tokens": 1414
     }
   ],
   "sections": [
@@ -1945,8 +1945,8 @@
       "title": "OOSD-BonsaiCare — Hệ thống Quản lý Cửa hàng Sản phẩm Chăm sóc Cây cảnh",
       "anchor": "",
       "startLine": 1,
-      "endLine": 223,
-      "tokens": 7225
+      "endLine": 247,
+      "tokens": 8056
     },
     {
       "file": "README.md",
@@ -2066,8 +2066,8 @@
       "title": "7. Hướng dẫn cài đặt và chạy dự án",
       "anchor": "",
       "startLine": 168,
-      "endLine": 211,
-      "tokens": 680
+      "endLine": 235,
+      "tokens": 1511
     },
     {
       "file": "README.md",
@@ -2096,21 +2096,32 @@
       "role": "README",
       "priority": 5,
       "level": 3,
-      "title": "7.3. Chạy ứng dụng với MySQL",
+      "title": "7.3. Chạy ứng dụng với MySQL 8+",
       "anchor": "",
       "startLine": 189,
-      "endLine": 194,
-      "tokens": 106
+      "endLine": 206,
+      "tokens": 460
     },
     {
       "file": "README.md",
       "role": "README",
       "priority": 5,
       "level": 3,
-      "title": "7.4. Chạy kiểm thử",
+      "title": "7.4. Tài khoản mẫu khởi tạo & Biến môi trường (A-09, NFR-02, NFR-06)",
       "anchor": "",
-      "startLine": 195,
-      "endLine": 211,
+      "startLine": 207,
+      "endLine": 218,
+      "tokens": 478
+    },
+    {
+      "file": "README.md",
+      "role": "README",
+      "priority": 5,
+      "level": 3,
+      "title": "7.5. Chạy kiểm thử",
+      "anchor": "",
+      "startLine": 219,
+      "endLine": 235,
       "tokens": 260
     },
     {
@@ -2120,8 +2131,8 @@
       "level": 2,
       "title": "8. Tài liệu OOSD trong dự án",
       "anchor": "",
-      "startLine": 212,
-      "endLine": 223,
+      "startLine": 236,
+      "endLine": 247,
       "tokens": 520
     },
     {
@@ -10075,54 +10086,54 @@
         "name": "class",
         "group": "architecture",
         "title": "BonsaiCare  /  Design class diagram",
-        "bytes": 14157,
+        "bytes": 14554,
         "lineCount": 397,
-        "tokens": 4425
+        "tokens": 4549
       },
       {
         "rel": "docs/uml/architecture/context.puml",
         "name": "context",
         "group": "architecture",
         "title": "BonsaiCare  /  System context",
-        "bytes": 1260,
+        "bytes": 1297,
         "lineCount": 37,
-        "tokens": 394
+        "tokens": 406
       },
       {
         "rel": "docs/uml/architecture/deployment.puml",
         "name": "deployment",
         "group": "architecture",
         "title": "BonsaiCare  /  Deployment",
-        "bytes": 1553,
+        "bytes": 1598,
         "lineCount": 45,
-        "tokens": 486
+        "tokens": 500
       },
       {
         "rel": "docs/uml/architecture/erd.puml",
         "name": "erd",
         "group": "architecture",
         "title": "BonsaiCare  /  Logical entity-relationship diagram",
-        "bytes": 4655,
+        "bytes": 4833,
         "lineCount": 178,
-        "tokens": 1455
+        "tokens": 1511
       },
       {
         "rel": "docs/uml/architecture/subsystem.puml",
         "name": "subsystem",
         "group": "architecture",
         "title": "BonsaiCare  /  Subsystem dependencies",
-        "bytes": 2319,
+        "bytes": 2368,
         "lineCount": 49,
-        "tokens": 725
+        "tokens": 740
       },
       {
         "rel": "docs/uml/entity_class_diagram.puml",
         "name": "entity_class_diagram",
         "group": "entity",
         "title": "Entity Class Diagram - OOSD-BonsaiCare (Salespoint 11.0.0 & JPA Domain Model)",
-        "bytes": 8947,
+        "bytes": 9263,
         "lineCount": 316,
-        "tokens": 2796
+        "tokens": 2895
       },
       {
         "rel": "docs/uml/srs/checkout.puml",
@@ -10138,54 +10149,54 @@
         "name": "design",
         "group": "srs",
         "title": "",
-        "bytes": 3167,
+        "bytes": 3265,
         "lineCount": 99,
-        "tokens": 990
+        "tokens": 1021
       },
       {
         "rel": "docs/uml/srs/domain.puml",
         "name": "domain",
         "group": "srs",
         "title": "",
-        "bytes": 1768,
+        "bytes": 1859,
         "lineCount": 92,
-        "tokens": 553
+        "tokens": 581
       },
       {
         "rel": "docs/uml/srs/order-state.puml",
         "name": "order-state",
         "group": "srs",
         "title": "",
-        "bytes": 918,
+        "bytes": 949,
         "lineCount": 32,
-        "tokens": 287
+        "tokens": 297
       },
       {
         "rel": "docs/uml/srs/pricing.puml",
         "name": "pricing",
         "group": "srs",
         "title": "",
-        "bytes": 2146,
+        "bytes": 2203,
         "lineCount": 58,
-        "tokens": 671
+        "tokens": 689
       },
       {
         "rel": "docs/uml/srs/requirements-class.puml",
         "name": "requirements-class",
         "group": "srs",
         "title": "Requirements-Level Domain Class Diagram - BonsaiCare",
-        "bytes": 2167,
+        "bytes": 2291,
         "lineCount": 124,
-        "tokens": 678
+        "tokens": 716
       },
       {
         "rel": "docs/uml/srs/restock.puml",
         "name": "restock",
         "group": "srs",
         "title": "",
-        "bytes": 1529,
+        "bytes": 1581,
         "lineCount": 53,
-        "tokens": 478
+        "tokens": 495
       },
       {
         "rel": "docs/uml/srs/use-case.puml",

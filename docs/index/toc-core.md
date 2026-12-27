@@ -3,7 +3,7 @@
 
 Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` có trong `index.json` cho `lookup`). Định dạng: `Lstart-Lend (~tok) Tiêu đề [#anchor]`. Quay lại [INDEX.md](INDEX.md).
 
-## `docs/SDD_BonsaiCare.md` (899L · 119.3 KB · ~38.2k tok)
+## `docs/SDD_BonsaiCare.md` (899L · 120.2 KB · ~38.5k tok)
 
 - L20-97 (~3.9k) 1. Giới thiệu (Introduction) [#1-introduction]
   - L22-33 (~508) 1.1. Mục đích (Purpose)
@@ -75,7 +75,7 @@ Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` 
   - L603-612 (~710) 8.6. Tổng hợp sử dụng Salespoint Framework (M…
 - L613-620 (~394) 9. Tài liệu đối chiếu
 
-## `database.sql` (329L · 15.9 KB · ~5.1k tok)
+## `database.sql` (329L · 16.3 KB · ~5.2k tok)
 
 - L39-53 (~199) 1. USER_ACCOUNT (Salespoint UserAccount)
 - L56-66 (~166) 2. ACCOUNT_ROLE (Salespoint @ElementCollectio…
@@ -91,7 +91,7 @@ Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` 
 - L277-302 (~433) 12. VOUCHER
 - L305-318 (~262) 13. ORDER_THRESHOLD_POLICY (Singleton Row - D…
 
-## `docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md` (303L · 54.0 KB · ~17.3k tok)
+## `docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md` (303L · 54.3 KB · ~17.4k tok)
 
 - L3-31 (~1.4k) 1. Thông tin tài liệu, Phạm vi & Phân công rà…
   - L5-19 (~804) 1.1. Thông tin chung
@@ -111,7 +111,7 @@ Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` 
   - L287-296 (~211) 6.3. Xác nhận đồng thuận nội bộ trước khi cài…
 - L297-303 (~415) 7. Bảng kiểm tra Tiêu chí chấp nhận (T08)
 
-## `README.md` (223L · 22.6 KB · ~7.2k tok)
+## `README.md` (247L · 25.4 KB · ~8.1k tok)
 
 - L9-20 (~633) 1. Bối cảnh bài toán
 - L21-31 (~261) 2. Thông tin đề tài đặc thù (Đề tài 25)
@@ -123,9 +123,10 @@ Gồm `SDD`, `SRS`, `database.sql`, `T08`, `README.md` (`H2`–`H3`; mọi `H4` 
   - L72-93 (~213) 4.2. Tương tác giữa các tầng
 - L94-105 (~294) 5. Công nghệ sử dụng
 - L106-167 (~1.6k) 6. Cấu trúc thư mục (Chuẩn Spring Boot MVC)
-- L168-211 (~680) 7. Hướng dẫn cài đặt và chạy dự án
+- L168-235 (~1.5k) 7. Hướng dẫn cài đặt và chạy dự án
   - L170-174 (~110) 7.1. Yêu cầu môi trường
   - L175-188 (~188) 7.2. Chạy ứng dụng (Mặc định dùng H2 lưu file…
-  - L189-194 (~106) 7.3. Chạy ứng dụng với MySQL
-  - L195-211 (~260) 7.4. Chạy kiểm thử
-- L212-223 (~520) 8. Tài liệu OOSD trong dự án
+  - L189-206 (~460) 7.3. Chạy ứng dụng với MySQL 8+
+  - L207-218 (~478) 7.4. Tài khoản mẫu khởi tạo & Biến môi trường…
+  - L219-235 (~260) 7.5. Chạy kiểm thử
+- L236-247 (~520) 8. Tài liệu OOSD trong dự án
