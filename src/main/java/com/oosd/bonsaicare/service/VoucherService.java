@@ -160,12 +160,12 @@ public class VoucherService {
 		return thresholdPolicyRepository.save(policy);
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, noRollbackFor = InvalidVoucherException.class)
 	public Voucher validateAndGet(String rawCode, long subtotal) {
 		return validateAndGet(rawCode, subtotal, businessTime.getTime());
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, noRollbackFor = InvalidVoucherException.class)
 	public Voucher validateAndGet(String rawCode, long subtotal, LocalDateTime now) {
 		Objects.requireNonNull(now, "Thời điểm kiểm tra voucher không được để trống");
 		if (rawCode == null || rawCode.isBlank()) {
