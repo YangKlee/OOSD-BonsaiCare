@@ -37,6 +37,7 @@ class MasterLayoutWebTests {
 
 	@Test
 	void anonymousUserSeesPublicNavbarAndOfflineBootstrapAssets() throws Exception {
+		// TC-NFR-01: Giao diện công khai dùng nội dung tiếng Việt và tài nguyên offline.
 		mockMvc.perform(get("/"))
 				.andExpect(status().isOk())
 				.andExpect(view().name("index"))

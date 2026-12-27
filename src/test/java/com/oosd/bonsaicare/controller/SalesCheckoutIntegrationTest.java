@@ -1011,6 +1011,7 @@ class SalesCheckoutIntegrationTest {
 
 	@Test
 	void tcPay01_02_creditCardValidAndInvalidEndToEndWithDbAndLogPciAudit(CapturedOutput output) throws Exception {
+		// TC-NFR-02: Kiểm tra lưu trữ và log không chứa PAN đầy đủ hoặc CVV.
 		LocalDate today = businessTime.getTime().toLocalDate();
 		BonsaiProduct product = createFertilizer(180_000L, today.plusMonths(6), 5);
 		MockHttpSession session = new MockHttpSession();
