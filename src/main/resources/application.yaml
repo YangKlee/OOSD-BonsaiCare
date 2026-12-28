@@ -2,10 +2,10 @@ spring:
   application:
     name: bonsaicare
 
-  # Mặc định kết nối MySQL local (BonsaiCare) qua profile "mysql".
-  # Để chuyển sang H2 lưu file cục bộ, kích hoạt profile "h2": --spring.profiles.active=h2
+  # Mặc định lưu trữ bền vững bằng H2 file cục bộ (./data/bonsaicare.mv.db) qua profile "h2" (NFR-04, NFR-06).
+  # Để chuyển sang MySQL 8+, kích hoạt profile "mysql": --spring.profiles.active=mysql
   profiles:
-    default: mysql
+    default: h2
 
   jpa:
     hibernate:

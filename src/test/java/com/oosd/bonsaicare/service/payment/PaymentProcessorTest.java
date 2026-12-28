@@ -2,17 +2,17 @@ package com.oosd.bonsaicare.service.payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.salespointframework.time.BusinessTime;
 
 import com.oosd.bonsaicare.exception.InvalidPaymentException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
@@ -25,17 +25,15 @@ import com.oosd.bonsaicare.model.PaymentStatus;
  */
 class PaymentProcessorTest {
 
-	private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-	// Thời điểm cố định: 24/12/2026 12:00 UTC+7
-	private static final Clock FIXED_CLOCK = Clock.fixed(
-			Instant.parse("2026-12-24T05:00:00Z"),
-			VN_ZONE);
+	// Thời điểm cố định: 24/12/2026 12:00 UTC+7 theo Salespoint BusinessTime
+	private static final LocalDateTime FIXED_NOW = LocalDateTime.of(2026, 12, 24, 12, 0);
 
 	private static final String VALID_VISA_PAN = "4111111111111111";
 	private static final String VALID_VISA_FORMATTED = "4111 1111-1111 1111";
 	private static final String INVALID_LUHN_PAN = "4111111111111112";
 	private static final String VALID_CVV = "789";
 
+	private BusinessTime businessTime;
 	private CashPaymentStrategy cashStrategy;
 	private CreditCardPaymentStrategy cardStrategy;
 	private BankTransferQrPaymentStrategy qrStrategy;
@@ -43,9 +41,11 @@ class PaymentProcessorTest {
 
 	@BeforeEach
 	void setUp() {
+		businessTime = mock(BusinessTime.class);
+		when(businessTime.getTime()).thenReturn(FIXED_NOW);
 		cashStrategy = new CashPaymentStrategy();
-		cardStrategy = new CreditCardPaymentStrategy(FIXED_CLOCK);
-		qrStrategy = new BankTransferQrPaymentStrategy(FIXED_CLOCK);
+		cardStrategy = new CreditCardPaymentStrategy(businessTime);
+		qrStrategy = new BankTransferQrPaymentStrategy(businessTime);
 		processor = new PaymentProcessor(List.of(cashStrategy, cardStrategy, qrStrategy));
 	}
 

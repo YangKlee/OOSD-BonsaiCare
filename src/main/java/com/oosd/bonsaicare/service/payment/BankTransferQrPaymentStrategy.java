@@ -1,15 +1,13 @@
 package com.oosd.bonsaicare.service.payment;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
 import javax.money.MonetaryAmount;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.salespointframework.time.BusinessTime;
 import org.springframework.stereotype.Component;
 
 import com.oosd.bonsaicare.exception.InvalidPaymentException;
@@ -24,19 +22,19 @@ import com.oosd.bonsaicare.model.PaymentMethodType;
 @Component
 public class BankTransferQrPaymentStrategy implements PaymentStrategy {
 
-	private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	private static final long DEFAULT_QR_TTL_MINUTES = 15L;
 	private static final String FAILURE_MESSAGE = "Chưa xác nhận được giao dịch chuyển khoản QR mô phỏng.";
 
-	private final Clock clock;
+	private final BusinessTime businessTime;
 
-	@Autowired
-	public BankTransferQrPaymentStrategy() {
-		this(Clock.system(VN_ZONE));
-	}
-
-	BankTransferQrPaymentStrategy(Clock clock) {
-		this.clock = Objects.requireNonNull(clock, "Clock không được để trống");
+	/**
+	 * Khởi tạo chiến lược thanh toán chuyển khoản QR gắn nguồn thời gian {@link BusinessTime} của Salespoint
+	 * (múi giờ {@code Asia/Ho_Chi_Minh}, {@code D13}).
+	 *
+	 * @param businessTime nguồn thời gian nghiệp vụ chuẩn của Salespoint
+	 */
+	public BankTransferQrPaymentStrategy(BusinessTime businessTime) {
+		this.businessTime = Objects.requireNonNull(businessTime, "BusinessTime không được để trống");
 	}
 
 	@Override
@@ -57,7 +55,10 @@ public class BankTransferQrPaymentStrategy implements PaymentStrategy {
 		}
 		String normalizedRef = qrTransferReference.trim();
 		String transferContent = buildTransferContent(normalizedRef);
-		LocalDateTime expiresAt = LocalDateTime.now(clock).plusMinutes(DEFAULT_QR_TTL_MINUTES);
+		LocalDateTime now = Objects.requireNonNull(
+				businessTime.getTime(),
+				"Thời gian nghiệp vụ không được để trống.");
+		LocalDateTime expiresAt = now.plusMinutes(DEFAULT_QR_TTL_MINUTES);
 		return new QrPaymentPreview(normalizedRef, totalVnd, transferContent, expiresAt);
 	}
 

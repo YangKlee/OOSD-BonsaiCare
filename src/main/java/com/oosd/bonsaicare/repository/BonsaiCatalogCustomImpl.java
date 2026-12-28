@@ -8,6 +8,8 @@ import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.inventory.UniqueInventoryItem;
 import org.springframework.stereotype.Repository;
 
+import com.oosd.bonsaicare.model.BonsaiProduct;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 
@@ -43,6 +45,12 @@ public class BonsaiCatalogCustomImpl implements BonsaiCatalogCustom {
 		UniqueInventoryItem lockedItem = items.getFirst();
 		entityManager.refresh(lockedItem, LockModeType.PESSIMISTIC_WRITE);
 		return Optional.of(lockedItem);
+	}
+
+	@Override
+	public void refreshProduct(BonsaiProduct product) {
+		Objects.requireNonNull(product, "Sản phẩm không được để trống");
+		entityManager.refresh(product);
 	}
 
 }

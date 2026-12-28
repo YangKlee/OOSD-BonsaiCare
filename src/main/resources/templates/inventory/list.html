@@ -27,7 +27,7 @@
 			</div>
 		</div>
 
-		<div class="col-md-4 col-lg-3">
+		<div class="col-md-3 col-lg-3">
 			<label for="inventoryFilter" class="form-label small fw-medium text-secondary mb-1">Tình trạng tồn kho</label>
 			<select id="inventoryFilter" name="filter" class="form-select">
 				<option value="all" th:selected="${filter == 'all'}">Tất cả</option>
@@ -36,15 +36,15 @@
 			</select>
 		</div>
 
-		<div class="col-md-3 col-lg-4 d-flex gap-2">
-			<button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 px-4">
+		<div class="col-md-4 col-lg-4 d-flex gap-2">
+			<button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 text-nowrap">
 				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<circle cx="11" cy="11" r="8"/>
 					<line x1="21" y1="21" x2="16.65" y2="16.65"/>
 				</svg>
 				<span>Tìm kiếm</span>
 			</button>
-			<a class="btn btn-outline-secondary-bonsai px-3" th:href="@{/inventory}">Đặt lại</a>
+			<a class="btn btn-outline-secondary-bonsai px-3 text-nowrap" th:href="@{/inventory}">Đặt lại</a>
 		</div>
 	</form>
 

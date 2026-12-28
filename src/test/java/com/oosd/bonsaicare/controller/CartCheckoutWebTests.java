@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -74,6 +75,7 @@ import com.oosd.bonsaicare.service.SalesService;
 import com.oosd.bonsaicare.service.payment.PaymentRequest;
 import com.oosd.bonsaicare.service.payment.QrPaymentPreview;
 import com.oosd.bonsaicare.service.pricing.PriceBreakdown;
+import com.oosd.bonsaicare.support.SecretRedactionTestAssertions;
 
 /**
  * Kiểm thử lớp Web MockMvc cho endpoint {@code POST /sales/checkout} trong {@link CartController}
@@ -302,10 +304,12 @@ class CartCheckoutWebTests {
 						containsString("CANCELED"),
 						containsString(orderCode),
 						containsString("/orders/" + orderId),
-						containsString("Xem đơn đã hủy"),
-						not(containsString(VALID_PAN)),
-						not(containsString(VALID_CVV)))))
+						containsString("Xem đơn đã hủy"))))
 				.andReturn();
+		SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+				result.getResponse().getContentAsString(StandardCharsets.UTF_8),
+				VALID_CVV,
+				VALID_PAN);
 
 		CartCheckoutForm returnedForm = (CartCheckoutForm) result.getModelAndView().getModel().get("paymentRequest");
 		assertThat(returnedForm.getCardNumber()).isNull();
@@ -360,11 +364,12 @@ class CartCheckoutWebTests {
 							.param("customerPhone", "0901234567"))
 					.andExpect(status().isBadRequest())
 					.andExpect(view().name("cart/index"))
-					.andExpect(content().string(allOf(
-							containsString(error.getMessage()),
-							not(containsString(VALID_PAN)),
-							not(containsString(VALID_CVV)))))
+					.andExpect(content().string(containsString(error.getMessage())))
 					.andReturn();
+			SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+					result.getResponse().getContentAsString(StandardCharsets.UTF_8),
+					VALID_CVV,
+					VALID_PAN);
 
 			CartCheckoutForm returnedForm = (CartCheckoutForm) result.getModelAndView().getModel().get("paymentRequest");
 			assertThat(returnedForm.getCardNumber()).isNull();
@@ -410,11 +415,12 @@ class CartCheckoutWebTests {
 			MvcResult result = mockMvc.perform(requestBuilder)
 					.andExpect(status().isBadRequest())
 					.andExpect(view().name("cart/index"))
-					.andExpect(content().string(allOf(
-							containsString(testCase.expectedSnippet()),
-							not(containsString(VALID_PAN)),
-							not(containsString(VALID_CVV)))))
+					.andExpect(content().string(containsString(testCase.expectedSnippet())))
 					.andReturn();
+			SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+					result.getResponse().getContentAsString(StandardCharsets.UTF_8),
+					VALID_CVV,
+					VALID_PAN);
 
 			verifyNoInteractions(salesService);
 			CartCheckoutForm returnedForm = (CartCheckoutForm) result.getModelAndView().getModel().get("paymentRequest");
@@ -465,11 +471,12 @@ class CartCheckoutWebTests {
 							.param("cardCvv", VALID_CVV))
 					.andExpect(status().isConflict())
 					.andExpect(view().name("cart/index"))
-					.andExpect(content().string(allOf(
-							containsString(testCase.expectedSnippet()),
-							not(containsString(VALID_PAN)),
-							not(containsString(VALID_CVV)))))
+					.andExpect(content().string(containsString(testCase.expectedSnippet())))
 					.andReturn();
+			SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+					result.getResponse().getContentAsString(StandardCharsets.UTF_8),
+					VALID_CVV,
+					VALID_PAN);
 
 			verify(cartService).buildCartView(
 					any(Cart.class),

@@ -195,13 +195,12 @@ class PersistenceAndSeedIntegrationTest {
 		return new SpringApplicationBuilder(BonsaicareApplication.class)
 				.web(WebApplicationType.NONE)
 				.profiles("h2")
-				.properties(
-						"spring.datasource.url=" + jdbcUrl,
-						"spring.h2.console.enabled=false",
-						"spring.jpa.hibernate.ddl-auto=update",
-						"spring.jpa.open-in-view=false",
-						"spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Ho_Chi_Minh")
-				.run();
+				.run(
+						"--spring.datasource.url=" + jdbcUrl,
+						"--spring.h2.console.enabled=false",
+						"--spring.jpa.hibernate.ddl-auto=update",
+						"--spring.jpa.open-in-view=false",
+						"--spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Ho_Chi_Minh");
 	}
 
 }

@@ -186,13 +186,37 @@ Sau khi khởi động thành công:
 - H2 Console (chỉ bật ở cấu hình mặc định): `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/bonsaicare`, user: `sa`, password rỗng).
 - Dữ liệu được lưu tại thư mục `./data/` nên vẫn được giữ nguyên sau khi khởi động lại ứng dụng.
 
-### 7.3. Chạy ứng dụng với MySQL
-Đảm bảo MySQL đang chạy và thiết lập thông tin kết nối (mặc định `localhost:3306/bonsaicare`, user `root`, có thể ghi đè qua biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`):
+### 7.3. Chạy ứng dụng với MySQL 8+
+Đảm bảo dịch vụ **MySQL 8+** đang chạy và thiết lập thông tin kết nối qua biến môi trường (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; mặc định `localhost:3306/BonsaiCare`, user `root`, mật khẩu rỗng). Khi chạy profile `mysql`, H2 Console bị tắt tự động (`spring.h2.console.enabled=false`) và `DataInitializer` yêu cầu đặt biến môi trường mật khẩu khởi tạo tài khoản mẫu (`BONSAICARE_SEED_*_PASSWORD`) — hoặc bật tường minh `BONSAICARE_SEED_ALLOW_DEMO_PASSWORDS=true` khi chạy demo cục bộ:
+
 ```powershell
+# Thiết lập mật khẩu seed riêng (khuyến nghị)
+$env:DB_URL = "jdbc:mysql://localhost:3306/BonsaiCare?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh&characterEncoding=UTF-8"
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "<your-mysql-password>"
+$env:BONSAICARE_SEED_MANAGER_PASSWORD = "<strong-manager-password>"
+$env:BONSAICARE_SEED_STAFF1_PASSWORD = "<strong-staff1-password>"
+$env:BONSAICARE_SEED_STAFF2_PASSWORD = "<strong-staff2-password>"
+$env:BONSAICARE_SEED_OWNER_PASSWORD = "<strong-owner-password>"
+
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mysql"
 ```
 
-### 7.4. Chạy kiểm thử
+*(Hoặc chỉ cho môi trường demo cục bộ trên máy cá nhân: đặt `$env:BONSAICARE_SEED_ALLOW_DEMO_PASSWORDS = "true"` để dùng chuỗi giả lập `<username>-dev-only`.)*
+
+### 7.4. Tài khoản mẫu khởi tạo & Biến môi trường (`A-09`, `NFR-02`, `NFR-06`)
+Khi khởi động lần đầu (lũy đẳng — không tạo trùng khi khởi động lại), `DataInitializer` tạo **04 tài khoản nội bộ mẫu** băm BCrypt qua Salespoint `UserAccountManagement`:
+
+| Tên đăng nhập | Vai trò | Phạm vi thao tác | Biến môi trường mật khẩu | Mật khẩu giả lập (chỉ profile cục bộ `h2`/`dev`/`test`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `manager` | `MANAGER` | Quản trị SP, kho hàng, khuyến mãi, xem toàn bộ đơn (`403` tại `/catalog`, `/cart`, `/sales/checkout`) | `BONSAICARE_SEED_MANAGER_PASSWORD` | `manager-dev-only` |
+| `staff1` | `STAFF` | Bán tại quầy (03 PT thanh toán), chỉ xem đơn do `staff1` lập (`403` tại khu vực quản trị) | `BONSAICARE_SEED_STAFF1_PASSWORD` | `staff1-dev-only` |
+| `staff2` | `STAFF` | Bán tại quầy (03 PT thanh toán), chỉ xem đơn do `staff2` lập (dùng kiểm chứng chéo `A-07`) | `BONSAICARE_SEED_STAFF2_PASSWORD` | `staff2-dev-only` |
+| `owner` | `MANAGER`, `STAFF` | Kiêm nhiệm đầy đủ cả quản trị, bán tại quầy và xem toàn bộ đơn hàng | `BONSAICARE_SEED_OWNER_PASSWORD` | `owner-dev-only` |
+
+> **Lưu ý bảo mật (`NFR-02`):** Chuỗi `<username>-dev-only` chỉ tự động kích hoạt trên profile cục bộ (`h2`, `dev`, `test`, `local`, `demo`). Không bao giờ dùng mật khẩu mẫu hoặc lưu mật khẩu thật trong Git.
+
+### 7.5. Chạy kiểm thử
 - **Unit Test** (Surefire — `*Test`, `*Tests`, `Test*`, `*TestCase`, loại trừ `*IT*` và `*IntegrationTest*`):
 ```powershell
 .\mvnw.cmd test

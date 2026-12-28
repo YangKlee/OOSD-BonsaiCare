@@ -1,7 +1,7 @@
 <!-- Tự sinh bởi docs/index/docs-index.mjs — không sửa tay. Chạy `node docs/index/docs-index.mjs build` sau khi cập nhật tài liệu. -->
 # Mục lục trung tâm tài liệu `OOSD-BonsaiCare` (`INDEX.md`)
 
-Kho tài liệu gốc: **19 tệp** (907.6 KB, ~290.4k tok) + 14 `.puml` + 25 thư mục UI (75 PNG).
+Kho tài liệu gốc: **19 tệp** (917.7 KB, ~293.7k tok) + 14 `.puml` + 25 thư mục UI (75 PNG).
 Bộ 5 shard Markdown trong `docs/index/`: **58.2 KB (~18.6k tok)** — chỉ đọc đúng 1 shard hoặc chạy `lookup` rồi `read_file` theo khoảng dòng.
 
 ## 1. Quy trình tra cứu 3 bước
@@ -42,7 +42,7 @@ Bộ 5 shard Markdown trong `docs/index/`: **58.2 KB (~18.6k tok)** — chỉ đ
 | [INDEX.md](INDEX.md) | 58 | 6.6 KB | ~2.1k | Định tuyến trung tâm theo phân hệ & lệnh CLI |
 | [ids.md](ids.md) | 188 | 12.8 KB | ~4.1k | Sổ cái mã `ACT`, `A`, `FR`, `EX`, `UC`, `BR`, `NFR`, `D`, `ADR`, `GAP`, `TC`, `Q` |
 | [code-map.md](code-map.md) | 120 | 12.0 KB | ~3.8k | 13 bảng SQL, 06 Controller/route, Patterns, 29 UML, 25 thư mục UI |
-| [toc-core.md](toc-core.md) | 131 | 8.5 KB | ~2.7k | Mục lục `H2`–`H3` cho `SDD`, `SRS`, `database.sql`, `T08`, `README` |
+| [toc-core.md](toc-core.md) | 132 | 8.6 KB | ~2.8k | Mục lục `H2`–`H3` cho `SDD`, `SRS`, `database.sql`, `T08`, `README` |
 | [toc-detail.md](toc-detail.md) | 295 | 18.3 KB | ~5.9k | Mục lục `H2`–`H3` cho `T00`–`T07`, `project/*`, `README` con |
 
 ## 5. Lệnh CLI (`node docs/index/docs-index.mjs`)

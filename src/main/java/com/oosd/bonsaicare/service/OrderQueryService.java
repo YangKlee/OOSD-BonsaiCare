@@ -30,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.util.Streamable;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,7 @@ import com.oosd.bonsaicare.repository.VoucherRepository;
  * trong giao dịch {@code readOnly} để tuân thủ {@code spring.jpa.open-in-view=false}.
  */
 @Service
+@PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 @Transactional(readOnly = true)
 public class OrderQueryService {
 

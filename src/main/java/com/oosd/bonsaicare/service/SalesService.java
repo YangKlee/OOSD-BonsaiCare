@@ -1,16 +1,11 @@
 package com.oosd.bonsaicare.service;
 
-import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
 import org.salespointframework.catalog.Product;
 import org.salespointframework.catalog.Product.ProductIdentifier;
@@ -41,15 +36,12 @@ import com.oosd.bonsaicare.exception.ResourceNotFoundException;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.BonsaiProduct;
-import com.oosd.bonsaicare.model.OrderItemSnapshot;
-import com.oosd.bonsaicare.model.PaymentMethodType;
-import com.oosd.bonsaicare.model.ProductStatus;
 import com.oosd.bonsaicare.model.Voucher;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
+import com.oosd.bonsaicare.service.CheckoutOrderAssembler.ResolvedCartLine;
 import com.oosd.bonsaicare.service.payment.PaymentExecutionResult;
 import com.oosd.bonsaicare.service.payment.PaymentProcessor;
 import com.oosd.bonsaicare.service.payment.PaymentRequest;
-import com.oosd.bonsaicare.service.pricing.AppliedDiscount;
 import com.oosd.bonsaicare.service.pricing.PriceBreakdown;
 import com.oosd.bonsaicare.service.pricing.PriceCalculator;
 import com.oosd.bonsaicare.service.pricing.PricingContext;
@@ -78,11 +70,6 @@ public class SalesService {
 
 	private static final Logger LOG = LoggerFactory.getLogger(SalesService.class);
 	private static final Role ROLE_STAFF = Role.of("STAFF");
-	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-	private static final Locale VI_LOCALE = Locale.forLanguageTag("vi-VN");
-	private static final Pattern CUSTOMER_PHONE_PATTERN = Pattern.compile("^0[0-9]{9,10}$");
-	private static final int MAX_CUSTOMER_NAME_LENGTH = 100;
-	private static final int MAX_DISCOUNTS_SUMMARY_LENGTH = 500;
 
 	private final BonsaiCatalog catalog;
 	private final InventoryService inventoryService;
@@ -91,6 +78,7 @@ public class SalesService {
 	private final PaymentProcessor paymentProcessor;
 	private final OrderManagement<BonsaiOrder> orderManagement;
 	private final BusinessTime businessTime;
+	private final CheckoutOrderAssembler orderAssembler = new CheckoutOrderAssembler();
 
 	/**
 	 * Khởi tạo {@link SalesService} với đầy đủ thành phần điều phối qua constructor injection.
@@ -182,7 +170,7 @@ public class SalesService {
 				paymentProcessor.process(serverPaymentRequest),
 				"Kết quả thực thi thanh toán không được để trống.");
 
-		BonsaiOrder order = buildBonsaiOrder(
+		BonsaiOrder order = orderAssembler.assembleOrder(
 				resolvedLines,
 				validatedVoucher,
 				priceBreakdown,
@@ -241,7 +229,7 @@ public class SalesService {
 
 		BonsaiProduct dbProduct = catalog.findById(productId)
 				.orElseThrow(() -> new ProductNotSellableException("Sản phẩm trong giỏ không còn tồn tại trong hệ thống."));
-		validateSellableProduct(dbProduct, today);
+		CartItemValidator.requireSellableForCheckout(dbProduct, today);
 
 		long currentUnitPrice = extractPositiveUnitPrice(dbProduct);
 		long expectedLineTotal = safeMultiplyPrice(currentUnitPrice, quantity, dbProduct);
@@ -281,34 +269,18 @@ public class SalesService {
 		return quantity;
 	}
 
-	private static void validateSellableProduct(BonsaiProduct product, LocalDate today) {
-		if (product.getBusinessStatus() != ProductStatus.ACTIVE) {
-			throw new ProductNotSellableException(
-					"Sản phẩm " + formatProductLabel(product) + " đã ngừng kinh doanh, không thể thanh toán.");
-		}
-		if (product.getCategory().requiresExpiryDate() && product.getExpiryDate() == null) {
-			throw new ProductNotSellableException(
-					"Sản phẩm " + formatProductLabel(product) + " thiếu hạn sử dụng hợp lệ.");
-		}
-		if (product.isExpiredOn(today)) {
-			throw new ProductNotSellableException(
-					"Sản phẩm " + formatProductLabel(product) + " đã hết hạn sử dụng ("
-							+ product.getExpiryDate().format(DATE_FORMATTER) + "), không thể thanh toán.");
-		}
-	}
-
 	private static long extractPositiveUnitPrice(BonsaiProduct product) {
 		long unitPrice;
 		try {
 			unitPrice = product.getPriceVnd();
 		} catch (NullPointerException | IllegalArgumentException | ArithmeticException ex) {
 			throw new ProductNotSellableException(
-					"Sản phẩm " + formatProductLabel(product) + " có đơn giá bán không hợp lệ.",
+					"Sản phẩm " + CartItemValidator.formatLabel(product) + " có đơn giá bán không hợp lệ.",
 					ex);
 		}
 		if (unitPrice <= 0L) {
 			throw new ProductNotSellableException(
-					"Sản phẩm " + formatProductLabel(product) + " có đơn giá bán không hợp lệ.");
+					"Sản phẩm " + CartItemValidator.formatLabel(product) + " có đơn giá bán không hợp lệ.");
 		}
 		return unitPrice;
 	}
@@ -318,7 +290,7 @@ public class SalesService {
 			return Math.multiplyExact(unitPrice, quantity);
 		} catch (ArithmeticException ex) {
 			throw new InvalidCartOperationException(
-					"Thành tiền của sản phẩm " + formatProductLabel(product) + " vượt quá giới hạn cho phép.",
+					"Thành tiền của sản phẩm " + CartItemValidator.formatLabel(product) + " vượt quá giới hạn cho phép.",
 					ex);
 		}
 	}
@@ -327,9 +299,9 @@ public class SalesService {
 		List<String> changedDescriptions = new ArrayList<>();
 		for (ResolvedCartLine line : resolvedLines) {
 			if (line.priceChanged()) {
-				changedDescriptions.add(formatProductLabel(line.product())
-						+ " (" + formatVnd(line.cartUnitPrice())
-						+ " → " + formatVnd(line.currentUnitPrice()) + ")");
+				changedDescriptions.add(CartItemValidator.formatLabel(line.product())
+						+ " (" + orderAssembler.formatVnd(line.cartUnitPrice())
+						+ " → " + orderAssembler.formatVnd(line.currentUnitPrice()) + ")");
 			}
 		}
 		if (changedDescriptions.isEmpty()) {
@@ -364,7 +336,7 @@ public class SalesService {
 	}
 
 	private Voucher validateOptionalVoucher(String appliedVoucherCode, long subtotal, LocalDateTime now) {
-		String normalizedCode = normalizeOptionalText(appliedVoucherCode);
+		String normalizedCode = orderAssembler.normalizeOptionalText(appliedVoucherCode);
 		if (normalizedCode == null) {
 			return null;
 		}
@@ -382,45 +354,13 @@ public class SalesService {
 			PaymentRequest paymentReq,
 			String expectedQrRef,
 			long payableTotal) {
-		if (paymentReq == null) {
-			throw new InvalidPaymentException("Dữ liệu thanh toán không được để trống.");
-		}
-		String normalizedCustomerName = normalizeAndValidateCustomerName(paymentReq.customerName());
-		String normalizedCustomerPhone = normalizeAndValidateCustomerPhone(paymentReq.customerPhone());
-		String normalizedExpectedQrRef = normalizeOptionalText(expectedQrRef);
-
-		if (paymentReq.methodType() == PaymentMethodType.BANK_TRANSFER_QR && normalizedExpectedQrRef == null) {
-			throw new InvalidPaymentException(
-					"transferReference",
-					"Phiên thanh toán chuyển khoản QR không hợp lệ. Vui lòng tải lại giỏ hàng.");
-		}
-
 		// Ghi đè tổng tiền và mã phiên QR bằng giá trị nguồn trên máy chủ trước khi kiểm tra/thực thi (BR-04, PAY-BR02).
-		PaymentRequest serverPaymentRequest = paymentReq.withServerContext(
-				BonsaiCurrencies.vnd(payableTotal),
-				normalizedExpectedQrRef,
-				normalizedCustomerName,
-				normalizedCustomerPhone);
+		PaymentRequest serverPaymentRequest = orderAssembler.prepareServerPaymentRequest(
+				paymentReq,
+				expectedQrRef,
+				payableTotal);
 		paymentProcessor.validate(serverPaymentRequest);
 		return serverPaymentRequest;
-	}
-
-	private static String normalizeAndValidateCustomerName(String rawName) {
-		String normalized = normalizeOptionalText(rawName);
-		if (normalized != null && normalized.length() > MAX_CUSTOMER_NAME_LENGTH) {
-			throw new InvalidPaymentException("customerName", "Tên khách hàng tối đa 100 ký tự.");
-		}
-		return normalized;
-	}
-
-	private static String normalizeAndValidateCustomerPhone(String rawPhone) {
-		String normalized = normalizeOptionalText(rawPhone);
-		if (normalized != null && !CUSTOMER_PHONE_PATTERN.matcher(normalized).matches()) {
-			throw new InvalidPaymentException(
-					"customerPhone",
-					"Số điện thoại khách hàng phải gồm 10 hoặc 11 chữ số và bắt đầu bằng 0.");
-		}
-		return normalized;
 	}
 
 	private void lockAndVerifyFullOrderStock(List<ResolvedCartLine> resolvedLines) {
@@ -432,7 +372,7 @@ public class SalesService {
 		for (ResolvedCartLine line : sortedLines) {
 			int availableStock = acquireAvailableStock(line.productId());
 			if (availableStock < line.quantity()) {
-				shortages.add(formatProductLabel(line.product())
+				shortages.add(CartItemValidator.formatLabel(line.product())
 						+ " (hiện còn " + availableStock + " / đặt " + line.quantity() + ")");
 			}
 		}
@@ -457,49 +397,6 @@ public class SalesService {
 			return 0;
 		}
 		return lockedItem.getQuantity().getAmount().intValueExact();
-	}
-
-	private static BonsaiOrder buildBonsaiOrder(
-			List<ResolvedCartLine> resolvedLines,
-			Voucher validatedVoucher,
-			PriceBreakdown priceBreakdown,
-			PaymentExecutionResult paymentResult,
-			UserAccount currentUser,
-			String normalizedCustomerName,
-			String normalizedCustomerPhone) {
-		String orderCode = UUID.randomUUID().toString();
-		String appliedVoucherCodeValue = (validatedVoucher != null) ? validatedVoucher.getCode() : null;
-		String appliedVoucherSnapshot = (validatedVoucher != null) ? formatVoucherSnapshot(validatedVoucher) : null;
-		String appliedDiscountsSummary = formatDiscountsSummary(priceBreakdown.discounts());
-
-		BonsaiOrder order = new BonsaiOrder(
-				orderCode,
-				currentUser.getId(),
-				currentUser.getUsername(),
-				normalizedCustomerName,
-				normalizedCustomerPhone,
-				paymentResult.paymentMethod(),
-				paymentResult.paymentStatus(),
-				paymentResult.paymentReference(),
-				paymentResult.paymentDetailsSnapshot(),
-				priceBreakdown.subtotalAmount(),
-				appliedVoucherCodeValue,
-				appliedVoucherSnapshot,
-				priceBreakdown.totalDiscountAmount(),
-				appliedDiscountsSummary);
-
-		for (ResolvedCartLine line : resolvedLines) {
-			order.addOrderLine(line.product(), line.quantityObj());
-			order.addItemSnapshot(OrderItemSnapshot.fromProduct(line.product(), line.quantity()));
-		}
-
-		// Bỏ qua mọi dòng giảm giá <= 0 VND theo quy tắc D8.
-		for (AppliedDiscount discount : priceBreakdown.discounts()) {
-			if (discount.amount() > 0L) {
-				order.addChargeLine(BonsaiCurrencies.vnd(-discount.amount()), discount.label());
-			}
-		}
-		return order;
 	}
 
 	private CheckoutResult cancelOrderInSameTransaction(BonsaiOrder persistedOrder, String failureReason) {
@@ -536,63 +433,6 @@ public class SalesService {
 				persistedOrder.getPaymentStatusCode(),
 				persistedOrder.getPayableTotal());
 		return CheckoutResult.completed(persistedOrder);
-	}
-
-	private static String formatVoucherSnapshot(Voucher voucher) {
-		// Định dạng pipe tương thích trực tiếp với OrderVoucherSnapshotEvaluator:
-		// code|DISCOUNT_TYPE|discountValue|maxDiscountAmountOrEmpty|minOrderAmount
-		String maxDiscount = (voucher.getMaxDiscountAmount() != null)
-				? String.valueOf(voucher.getMaxDiscountAmount())
-				: "";
-		return voucher.getCode()
-				+ "|" + voucher.getDiscountType().name()
-				+ "|" + voucher.getDiscountValue()
-				+ "|" + maxDiscount
-				+ "|" + voucher.getMinOrderAmount();
-	}
-
-	private static String formatDiscountsSummary(List<AppliedDiscount> discounts) {
-		if (discounts == null || discounts.isEmpty()) {
-			return null;
-		}
-		List<String> parts = new ArrayList<>(discounts.size());
-		for (AppliedDiscount discount : discounts) {
-			if (discount.amount() > 0L) {
-				parts.add(discount.label() + ": -" + formatVnd(discount.amount()));
-			}
-		}
-		if (parts.isEmpty()) {
-			return null;
-		}
-		String summary = String.join("; ", parts);
-		if (summary.length() > MAX_DISCOUNTS_SUMMARY_LENGTH) {
-			return summary.substring(0, MAX_DISCOUNTS_SUMMARY_LENGTH - 3) + "...";
-		}
-		return summary;
-	}
-
-	private static String formatProductLabel(BonsaiProduct product) {
-		return "[" + product.getProductCode() + " – " + product.getName() + "]";
-	}
-
-	private static String formatVnd(long amount) {
-		NumberFormat formatter = NumberFormat.getIntegerInstance(VI_LOCALE);
-		formatter.setGroupingUsed(true);
-		return formatter.format(amount) + " đ";
-	}
-
-	private static String normalizeOptionalText(String value) {
-		return (value == null || value.isBlank()) ? null : value.trim();
-	}
-
-	private record ResolvedCartLine(
-			ProductIdentifier productId,
-			BonsaiProduct product,
-			Quantity quantityObj,
-			int quantity,
-			long cartUnitPrice,
-			long currentUnitPrice,
-			boolean priceChanged) {
 	}
 
 }

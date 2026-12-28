@@ -3,8 +3,6 @@ package com.oosd.bonsaicare.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -13,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -43,10 +40,6 @@ import com.oosd.bonsaicare.model.StockReceipt;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
-import jakarta.persistence.TypedQuery;
-
 /**
  * Kiểm thử đơn vị thuần (JUnit 5 + Mockito) cho {@link InventoryService#acquirePessimisticLock},
  * {@link InventoryService#restock} và các bất biến của {@link StockReceipt} (TASK-87 / US-07).
@@ -69,12 +62,6 @@ class InventoryRestockUnitTest {
 	@Mock
 	private BusinessTime businessTime;
 
-	@Mock
-	private EntityManager entityManager;
-
-	@Mock
-	private TypedQuery<UniqueInventoryItem> lockQuery;
-
 	private InventoryService inventoryService;
 	private BonsaiProduct activeFertilizer;
 	private BonsaiProduct inorganicSoil;
@@ -83,7 +70,7 @@ class InventoryRestockUnitTest {
 
 	@BeforeEach
 	void setUp() {
-		inventoryService = new InventoryService(catalog, inventory, stockReceiptRepository, businessTime, entityManager);
+		inventoryService = new InventoryService(catalog, inventory, stockReceiptRepository, businessTime);
 
 		activeFertilizer = new BonsaiProduct(
 				"PB-BS01",
@@ -136,18 +123,16 @@ class InventoryRestockUnitTest {
 	}
 
 	@Test
-	void acquirePessimisticLockUsesPessimisticWriteAndThrows404WhenMissing() {
+	void acquirePessimisticLockDelegatesToCatalogForUpdateAndThrows404WhenMissing() {
 		UniqueInventoryItem item = new UniqueInventoryItem(activeFertilizer, Quantity.of(10));
-		stubLockQuery(activeFertilizer.getId(), List.of(item));
+		when(catalog.findInventoryItemForUpdate(activeFertilizer.getId())).thenReturn(Optional.of(item));
 
 		UniqueInventoryItem locked = inventoryService.acquirePessimisticLock(activeFertilizer.getId());
 
 		assertThat(locked).isSameAs(item);
-		verify(lockQuery).setParameter("productId", activeFertilizer.getId());
-		verify(lockQuery).setLockMode(LockModeType.PESSIMISTIC_WRITE);
-		verify(entityManager).refresh(item, LockModeType.PESSIMISTIC_WRITE);
+		verify(catalog).findInventoryItemForUpdate(activeFertilizer.getId());
 
-		stubLockQuery(inorganicSoil.getId(), List.of());
+		when(catalog.findInventoryItemForUpdate(inorganicSoil.getId())).thenReturn(Optional.empty());
 		assertThatThrownBy(() -> inventoryService.acquirePessimisticLock(inorganicSoil.getId()))
 				.isInstanceOf(ResourceNotFoundException.class);
 		assertThatThrownBy(() -> inventoryService.acquirePessimisticLock(null))
@@ -164,7 +149,7 @@ class InventoryRestockUnitTest {
 		// Case 1: FERTILIZER còn hạn
 		UniqueInventoryItem fertilizerItem = new UniqueInventoryItem(activeFertilizer, Quantity.of(10));
 		when(catalog.findById(activeFertilizer.getId())).thenReturn(Optional.of(activeFertilizer));
-		stubLockQuery(activeFertilizer.getId(), List.of(fertilizerItem));
+		when(catalog.findInventoryItemForUpdate(activeFertilizer.getId())).thenReturn(Optional.of(fertilizerItem));
 
 		StockReceipt receipt = inventoryService.restock(activeFertilizer.getId(), 50, "  Nhập lô mới  ", manager);
 
@@ -178,21 +163,17 @@ class InventoryRestockUnitTest {
 		assertThat(receipt.getReceiptNumber()).hasSize(36);
 		assertThat(UUID.fromString(receipt.getReceiptNumber())).isNotNull();
 		verify(inventory).save(fertilizerItem);
-		verify(lockQuery).setLockMode(LockModeType.PESSIMISTIC_WRITE);
-		InOrder order = inOrder(entityManager, lockQuery, catalog, inventory, stockReceiptRepository);
-		order.verify(entityManager).createQuery(anyString(), eq(UniqueInventoryItem.class));
-		order.verify(lockQuery).setLockMode(LockModeType.PESSIMISTIC_WRITE);
-		order.verify(lockQuery).getResultList();
-		order.verify(entityManager).refresh(fertilizerItem, LockModeType.PESSIMISTIC_WRITE);
+		InOrder order = inOrder(catalog, inventory, stockReceiptRepository);
+		order.verify(catalog).findInventoryItemForUpdate(activeFertilizer.getId());
 		order.verify(catalog).findById(activeFertilizer.getId());
-		order.verify(entityManager).refresh(activeFertilizer);
+		order.verify(catalog).refreshProduct(activeFertilizer);
 		order.verify(inventory).save(fertilizerItem);
 		order.verify(stockReceiptRepository).save(any(StockReceipt.class));
 
 		// Case 2: SOIL không hạn dùng (D5)
 		UniqueInventoryItem soilItem = new UniqueInventoryItem(inorganicSoil, Quantity.of(28));
 		when(catalog.findById(inorganicSoil.getId())).thenReturn(Optional.of(inorganicSoil));
-		stubLockQuery(inorganicSoil.getId(), List.of(soilItem));
+		when(catalog.findInventoryItemForUpdate(inorganicSoil.getId())).thenReturn(Optional.of(soilItem));
 
 		StockReceipt soilReceipt = inventoryService.restock(inorganicSoil.getId(), 20, "   ", manager);
 
@@ -207,7 +188,7 @@ class InventoryRestockUnitTest {
 		when(businessTime.getTime()).thenReturn(FIXED_NOW);
 
 		UniqueInventoryItem inactiveItem = new UniqueInventoryItem(inactiveTool, Quantity.of(5));
-		stubLockQuery(inactiveTool.getId(), List.of(inactiveItem));
+		when(catalog.findInventoryItemForUpdate(inactiveTool.getId())).thenReturn(Optional.of(inactiveItem));
 		when(catalog.findById(inactiveTool.getId())).thenReturn(Optional.of(inactiveTool));
 
 		assertThatThrownBy(() -> inventoryService.restock(inactiveTool.getId(), 10, "Ghi chú", "manager"))
@@ -216,13 +197,13 @@ class InventoryRestockUnitTest {
 				.satisfies(ex -> assertThat(((InventoryRestockException) ex).getErrorCode())
 						.isEqualTo(InventoryRestockException.CODE_PRODUCT_NOT_SELLABLE));
 
-		InOrder inactiveOrder = inOrder(entityManager, catalog);
-		inactiveOrder.verify(entityManager).refresh(inactiveItem, LockModeType.PESSIMISTIC_WRITE);
+		InOrder inactiveOrder = inOrder(catalog);
+		inactiveOrder.verify(catalog).findInventoryItemForUpdate(inactiveTool.getId());
 		inactiveOrder.verify(catalog).findById(inactiveTool.getId());
-		inactiveOrder.verify(entityManager).refresh(inactiveTool);
+		inactiveOrder.verify(catalog).refreshProduct(inactiveTool);
 
 		UniqueInventoryItem expiredItem = new UniqueInventoryItem(expiredFertilizer, Quantity.of(3));
-		stubLockQuery(expiredFertilizer.getId(), List.of(expiredItem));
+		when(catalog.findInventoryItemForUpdate(expiredFertilizer.getId())).thenReturn(Optional.of(expiredItem));
 		when(catalog.findById(expiredFertilizer.getId())).thenReturn(Optional.of(expiredFertilizer));
 
 		assertThatThrownBy(() -> inventoryService.restock(expiredFertilizer.getId(), 10, "Ghi chú", "manager"))
@@ -230,8 +211,7 @@ class InventoryRestockUnitTest {
 				.hasMessageContaining("đã hết hạn sử dụng")
 				.hasMessageContaining("A-05");
 
-		verify(entityManager).refresh(expiredItem, LockModeType.PESSIMISTIC_WRITE);
-		verify(entityManager).refresh(expiredFertilizer);
+		verify(catalog).refreshProduct(expiredFertilizer);
 		verifyNoInteractions(inventory, stockReceiptRepository);
 	}
 
@@ -261,7 +241,7 @@ class InventoryRestockUnitTest {
 		when(businessTime.getTime()).thenReturn(FIXED_NOW);
 		when(catalog.findById(activeFertilizer.getId())).thenReturn(Optional.of(activeFertilizer));
 		UniqueInventoryItem nearMaxItem = new UniqueInventoryItem(activeFertilizer, Quantity.of(Integer.MAX_VALUE - 5));
-		stubLockQuery(activeFertilizer.getId(), List.of(nearMaxItem));
+		when(catalog.findInventoryItemForUpdate(activeFertilizer.getId())).thenReturn(Optional.of(nearMaxItem));
 		assertThatThrownBy(() -> inventoryService.restock(activeFertilizer.getId(), 10, null, "manager"))
 				.isInstanceOf(InventoryRestockException.class)
 				.satisfies(ex -> assertThat(((InventoryRestockException) ex).getErrorCode())
@@ -269,7 +249,7 @@ class InventoryRestockUnitTest {
 
 		// Product không tồn tại -> 404
 		ProductIdentifier missingId = ProductIdentifier.of("missing-product-id");
-		stubLockQuery(missingId, List.of());
+		when(catalog.findInventoryItemForUpdate(missingId)).thenReturn(Optional.empty());
 		assertThatThrownBy(() -> inventoryService.restock(missingId, 5, null, "manager"))
 				.isInstanceOf(ResourceNotFoundException.class);
 		assertThatThrownBy(() -> inventoryService.restock(null, 5, null, "manager"))
@@ -301,13 +281,6 @@ class InventoryRestockUnitTest {
 		assertThat(valid.getStockAfter()).isEqualTo(20);
 		assertThat(valid.getPerformedBy()).isEqualTo("manager");
 		assertThat(valid.getReceiptNote()).isNull();
-	}
-
-	private void stubLockQuery(ProductIdentifier productId, List<UniqueInventoryItem> result) {
-		when(entityManager.createQuery(anyString(), eq(UniqueInventoryItem.class))).thenReturn(lockQuery);
-		when(lockQuery.setParameter("productId", productId)).thenReturn(lockQuery);
-		when(lockQuery.setLockMode(LockModeType.PESSIMISTIC_WRITE)).thenReturn(lockQuery);
-		when(lockQuery.getResultList()).thenReturn(result);
 	}
 
 }

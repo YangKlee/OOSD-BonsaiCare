@@ -1,19 +1,14 @@
 package com.oosd.bonsaicare.service;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
-import org.hibernate.exception.ConstraintViolationException;
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.inventory.UniqueInventory;
 import org.salespointframework.inventory.UniqueInventoryItem;
@@ -52,18 +47,11 @@ import jakarta.persistence.PersistenceException;
 @Service
 public class ProductService {
 
-	private static final Pattern PRODUCT_CODE_PATTERN = Pattern.compile("^[A-Z0-9_-]{3,30}$");
-	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-	private static final Set<String> UNRELATED_UNIQUE_TABLES = Set.of(
-			"unique_inventory_item",
-			"stock_receipt",
-			"voucher",
-			"user_account");
-
 	private final BonsaiCatalog catalog;
 	private final UniqueInventory<UniqueInventoryItem> inventory;
 	private final StockReceiptRepository stockReceiptRepository;
 	private final BusinessTime businessTime;
+	private final ProductFieldValidator fieldValidator = new ProductFieldValidator();
 
 	public ProductService(
 			BonsaiCatalog catalog,
@@ -95,22 +83,25 @@ public class ProductService {
 			throw new InvalidProductException("Dữ liệu tạo sản phẩm không được để trống");
 		}
 
-		String normalizedCode = normalizeAndValidateProductCode(request.getProductCode());
+		String normalizedCode = fieldValidator.normalizeAndValidateProductCode(request.getProductCode());
 		if (catalog.existsByProductCode(normalizedCode)) {
 			throw new DuplicateProductCodeException(duplicateProductCodeMessage(normalizedCode));
 		}
 
-		String normalizedName = validateName(request.getName());
-		long priceVnd = validatePrice(request.getPrice());
-		ProductCategory category = requireCategory(request.getCategory());
-		SaleUnit saleUnit = requireSaleUnit(request.getSaleUnit());
-		String normalizedPackagingSpec = validatePackagingSpec(request.getPackagingSpec());
-		Set<PlantType> suitablePlantTypes = validateSuitablePlantTypes(request.getSuitablePlantTypes());
-		Set<CarePurpose> carePurposes = validateCarePurposes(request.getCarePurposes());
-		String normalizedDescription = validateAndNormalizeDescription(request.getDescription());
+		String normalizedName = fieldValidator.validateName(request.getName());
+		long priceVnd = fieldValidator.validatePrice(request.getPrice());
+		ProductCategory category = fieldValidator.requireCategory(request.getCategory());
+		SaleUnit saleUnit = fieldValidator.requireSaleUnit(request.getSaleUnit());
+		String normalizedPackagingSpec = fieldValidator.validatePackagingSpec(request.getPackagingSpec());
+		Set<PlantType> suitablePlantTypes = fieldValidator.validateSuitablePlantTypes(request.getSuitablePlantTypes());
+		Set<CarePurpose> carePurposes = fieldValidator.validateCarePurposes(request.getCarePurposes());
+		String normalizedDescription = fieldValidator.validateAndNormalizeDescription(request.getDescription());
 
 		LocalDate today = businessTime.getTime().toLocalDate();
-		LocalDate effectiveExpiryDate = validateAndNormalizeExpiryDate(category, request.getExpiryDate(), today);
+		LocalDate effectiveExpiryDate = fieldValidator.validateAndNormalizeExpiryDate(
+				category,
+				request.getExpiryDate(),
+				today);
 
 		BonsaiProduct newProduct = new BonsaiProduct(
 				normalizedCode,
@@ -182,13 +173,13 @@ public class ProductService {
 		BonsaiProduct existing = catalog.findById(id)
 				.orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm với ID: " + id));
 
-		rejectProductCodeModification(existing, request.getProductCode());
+		fieldValidator.rejectProductCodeModification(existing, request.getProductCode());
 
-		String normalizedName = validateName(request.getName());
-		long priceVnd = validatePrice(request.getPrice());
-		Set<PlantType> suitablePlantTypes = validateSuitablePlantTypes(request.getSuitablePlantTypes());
-		Set<CarePurpose> carePurposes = validateCarePurposes(request.getCarePurposes());
-		String normalizedDescription = validateAndNormalizeDescription(request.getDescription());
+		String normalizedName = fieldValidator.validateName(request.getName());
+		long priceVnd = fieldValidator.validatePrice(request.getPrice());
+		Set<PlantType> suitablePlantTypes = fieldValidator.validateSuitablePlantTypes(request.getSuitablePlantTypes());
+		Set<CarePurpose> carePurposes = fieldValidator.validateCarePurposes(request.getCarePurposes());
+		String normalizedDescription = fieldValidator.validateAndNormalizeDescription(request.getDescription());
 
 		int currentStock = lockedItem
 				.map(item -> item.getQuantity().getAmount().intValueExact())
@@ -197,12 +188,15 @@ public class ProductService {
 		LocalDate today = businessTime.getTime().toLocalDate();
 
 		if (fieldsLocked) {
-			enforceLockedFieldsUnchanged(existing, request);
+			fieldValidator.enforceLockedFieldsUnchanged(existing, request);
 		} else {
-			ProductCategory category = requireCategory(request.getCategory());
-			SaleUnit saleUnit = requireSaleUnit(request.getSaleUnit());
-			String normalizedPackagingSpec = validatePackagingSpec(request.getPackagingSpec());
-			LocalDate effectiveExpiryDate = validateAndNormalizeExpiryDate(category, request.getExpiryDate(), today);
+			ProductCategory category = fieldValidator.requireCategory(request.getCategory());
+			SaleUnit saleUnit = fieldValidator.requireSaleUnit(request.getSaleUnit());
+			String normalizedPackagingSpec = fieldValidator.validatePackagingSpec(request.getPackagingSpec());
+			LocalDate effectiveExpiryDate = fieldValidator.validateAndNormalizeExpiryDate(
+					category,
+					request.getExpiryDate(),
+					today);
 			existing.updateClassificationAndExpiry(category, saleUnit, normalizedPackagingSpec, effectiveExpiryDate);
 		}
 
@@ -269,16 +263,7 @@ public class ProductService {
 		}
 
 		LocalDate today = businessTime.getTime().toLocalDate();
-		LocalDate expiryDate = product.getExpiryDate();
-		if (product.getCategory().requiresExpiryDate() && expiryDate == null) {
-			throw new InvalidExpiryDateException(
-					"Sản phẩm phân bón bắt buộc có hạn sử dụng trước khi mở bán lại. Hãy tạo mã mới cho lô hàng mới.");
-		}
-		if (expiryDate != null && expiryDate.isBefore(today)) {
-			throw new InvalidExpiryDateException(
-					"Sản phẩm đã hết hạn sử dụng (" + expiryDate.format(DATE_FORMATTER)
-							+ "), không thể mở bán lại. Hãy tạo mã mới cho lô hàng mới.");
-		}
+		fieldValidator.validateReactivationExpiry(product, today);
 
 		product.reactivate(today);
 		BonsaiProduct savedProduct = catalog.save(product);
@@ -437,62 +422,14 @@ public class ProductService {
 	 * Chuẩn hóa chuỗi thông báo lỗi trùng mã sản phẩm ({@code TC-PRD-03}).
 	 */
 	public static String duplicateProductCodeMessage(String normalizedCode) {
-		return "Mã sản phẩm '" + normalizedCode
-				+ "' đã tồn tại, vui lòng nhập mã khác hoặc tạo mã riêng cho quy cách/lô mới";
+		return ProductConstraintTranslator.duplicateProductCodeMessage(normalizedCode);
 	}
 
 	/**
 	 * Nhận diện ngoại lệ vi phạm ràng buộc duy nhất trên cột {@code product_code} (H2, MySQL hoặc constraint name).
 	 */
 	public static boolean isDuplicateProductCodeViolation(Throwable ex) {
-		for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
-			if (cause instanceof ConstraintViolationException cve) {
-				if (mentionsProductCode(cve.getConstraintName())) {
-					return true;
-				}
-				if (isProductCodeUniqueSqlException(cve.getSQLException())) {
-					return true;
-				}
-			}
-			if (cause instanceof SQLException sqlEx && isProductCodeUniqueSqlException(sqlEx)) {
-				return true;
-			}
-			if (mentionsProductCode(cause.getMessage())) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static boolean isProductCodeUniqueSqlException(SQLException sqlEx) {
-		if (sqlEx == null) {
-			return false;
-		}
-		String sqlState = sqlEx.getSQLState();
-		boolean isUniqueViolation = "23505".equals(sqlState)
-				|| ("23000".equals(sqlState) && sqlEx.getErrorCode() == 1062);
-		if (!isUniqueViolation) {
-			return false;
-		}
-		String message = sqlEx.getMessage();
-		if (message == null) {
-			return true;
-		}
-		String lowered = message.toLowerCase(Locale.ROOT);
-		for (String table : UNRELATED_UNIQUE_TABLES) {
-			if (lowered.contains(table)) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private static boolean mentionsProductCode(String text) {
-		if (text == null || text.isBlank()) {
-			return false;
-		}
-		String lowered = text.toLowerCase(Locale.ROOT);
-		return lowered.contains("product_code") || lowered.contains("uk_product_code");
+		return ProductConstraintTranslator.isDuplicateProductCodeViolation(ex);
 	}
 
 	private static boolean matchesKeyword(BonsaiProduct product, String loweredKeyword) {
@@ -521,155 +458,6 @@ public class ProductService {
 		return inventory.findByProductIdentifier(product.getId())
 				.map(item -> item.getQuantity().getAmount().intValueExact())
 				.orElse(0);
-	}
-
-	private static void rejectProductCodeModification(BonsaiProduct existing, String incomingProductCode) {
-		if (incomingProductCode == null) {
-			return;
-		}
-		String normalizedIncoming = incomingProductCode.trim().toUpperCase(Locale.ROOT);
-		if (!existing.getProductCode().equals(normalizedIncoming)) {
-			throw new InvalidProductException(
-					"productCode",
-					"Mã sản phẩm là bất biến và không được phép chỉnh sửa sau khi tạo");
-		}
-	}
-
-	private static void enforceLockedFieldsUnchanged(BonsaiProduct existing, ProductUpdateRequest request) {
-		if (!Objects.equals(existing.getCategory(), request.getCategory())) {
-			throw new InvalidProductException(
-					"category",
-					"Sản phẩm đã có tồn kho hoặc giao dịch, không được sửa nhóm hàng; vui lòng tạo mã sản phẩm mới");
-		}
-		if (!Objects.equals(existing.getSaleUnit(), request.getSaleUnit())) {
-			throw new InvalidProductException(
-					"saleUnit",
-					"Sản phẩm đã có tồn kho hoặc giao dịch, không được sửa đơn vị bán; vui lòng tạo mã sản phẩm mới");
-		}
-		String incomingSpec = request.getPackagingSpec() == null ? null : request.getPackagingSpec().trim();
-		if (!Objects.equals(existing.getPackagingSpec(), incomingSpec)) {
-			throw new InvalidProductException(
-					"packagingSpec",
-					"Sản phẩm đã có tồn kho hoặc giao dịch, không được sửa quy cách đóng gói; vui lòng tạo mã sản phẩm mới");
-		}
-		if (!Objects.equals(existing.getExpiryDate(), request.getExpiryDate())) {
-			throw new InvalidProductException(
-					"expiryDate",
-					"Sản phẩm đã có tồn kho hoặc giao dịch, không được sửa hạn sử dụng; vui lòng ngừng bán mã cũ và tạo mã mới cho lô mới");
-		}
-	}
-
-	private static String normalizeAndValidateProductCode(String rawCode) {
-		if (rawCode == null || rawCode.isBlank()) {
-			throw new InvalidProductException("productCode", "Mã sản phẩm không được để trống");
-		}
-		String normalized = rawCode.trim().toUpperCase(Locale.ROOT);
-		if (!PRODUCT_CODE_PATTERN.matcher(normalized).matches()) {
-			throw new InvalidProductException(
-					"productCode",
-					"Mã sản phẩm phải từ 3 đến 30 ký tự và chỉ chứa chữ cái, chữ số, dấu gạch dưới (_) hoặc gạch ngang (-)");
-		}
-		return normalized;
-	}
-
-	private static String validateName(String rawName) {
-		if (rawName == null || rawName.isBlank()) {
-			throw new InvalidProductException("name", "Tên sản phẩm không được để trống");
-		}
-		String trimmed = rawName.trim();
-		if (trimmed.length() < 2 || trimmed.length() > 150) {
-			throw new InvalidProductException("name", "Tên sản phẩm phải từ 2 đến 150 ký tự");
-		}
-		return trimmed;
-	}
-
-	private static long validatePrice(Long price) {
-		if (price == null || price <= 0L) {
-			throw new InvalidProductException("price", "Giá bán phải là số nguyên dương lớn hơn 0 VND");
-		}
-		return price;
-	}
-
-	private static ProductCategory requireCategory(ProductCategory category) {
-		if (category == null) {
-			throw new InvalidProductException("category", "Vui lòng chọn nhóm hàng");
-		}
-		return category;
-	}
-
-	private static SaleUnit requireSaleUnit(SaleUnit saleUnit) {
-		if (saleUnit == null) {
-			throw new InvalidProductException("saleUnit", "Vui lòng chọn đơn vị bán");
-		}
-		return saleUnit;
-	}
-
-	private static String validatePackagingSpec(String rawPackagingSpec) {
-		if (rawPackagingSpec == null || rawPackagingSpec.isBlank()) {
-			throw new InvalidProductException("packagingSpec", "Quy cách đóng gói không được để trống");
-		}
-		String trimmed = rawPackagingSpec.trim();
-		if (trimmed.length() < 2 || trimmed.length() > 100) {
-			throw new InvalidProductException("packagingSpec", "Quy cách đóng gói phải từ 2 đến 100 ký tự");
-		}
-		return trimmed;
-	}
-
-	private static Set<PlantType> validateSuitablePlantTypes(Set<PlantType> suitablePlantTypes) {
-		if (suitablePlantTypes == null || suitablePlantTypes.isEmpty()) {
-			throw new InvalidProductException("suitablePlantTypes", "Phải chọn ít nhất 01 loại cây phù hợp");
-		}
-		for (PlantType plantType : suitablePlantTypes) {
-			if (plantType == null) {
-				throw new InvalidProductException("suitablePlantTypes", "Loại cây phù hợp không được chứa giá trị rỗng");
-			}
-		}
-		if (suitablePlantTypes.contains(PlantType.GENERAL) && suitablePlantTypes.size() > 1) {
-			throw new InvalidProductException(
-					"suitablePlantTypes",
-					"Loại cây 'Dùng chung' không được chọn kèm loại cây cụ thể khác");
-		}
-		return new LinkedHashSet<>(suitablePlantTypes);
-	}
-
-	private static Set<CarePurpose> validateCarePurposes(Set<CarePurpose> carePurposes) {
-		if (carePurposes == null || carePurposes.isEmpty()) {
-			throw new InvalidProductException("carePurposes", "Phải chọn ít nhất 01 mục đích chăm sóc");
-		}
-		for (CarePurpose carePurpose : carePurposes) {
-			if (carePurpose == null) {
-				throw new InvalidProductException("carePurposes", "Mục đích chăm sóc không được chứa giá trị rỗng");
-			}
-		}
-		return new LinkedHashSet<>(carePurposes);
-	}
-
-	private static String validateAndNormalizeDescription(String rawDescription) {
-		if (rawDescription == null || rawDescription.isBlank()) {
-			return null;
-		}
-		String trimmed = rawDescription.trim();
-		if (trimmed.length() > 500) {
-			throw new InvalidProductException("description", "Mô tả sản phẩm tối đa 500 ký tự");
-		}
-		return trimmed;
-	}
-
-	private static LocalDate validateAndNormalizeExpiryDate(
-			ProductCategory category,
-			LocalDate expiryDate,
-			LocalDate today) {
-		if (!category.supportsExpiryDate()) {
-			return null;
-		}
-		if (category.requiresExpiryDate() && expiryDate == null) {
-			throw new InvalidExpiryDateException("Sản phẩm nhóm Phân bón bắt buộc phải nhập hạn sử dụng");
-		}
-		if (expiryDate != null && expiryDate.isBefore(today)) {
-			throw new InvalidExpiryDateException(
-					"Hạn sử dụng phải lớn hơn hoặc bằng ngày hiện tại (" + today.format(DATE_FORMATTER) + ")");
-		}
-		return expiryDate;
 	}
 
 }
