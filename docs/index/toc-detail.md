@@ -3,7 +3,7 @@
 
 Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; mọi `H4` vẫn có trong `index.json` cho `lookup`). Định dạng: `Lstart-Lend (~tok) Tiêu đề [#anchor]`. Quay lại [INDEX.md](INDEX.md).
 
-## `docs/requirements/T00_boi_canh_va_pham_vi.md` (219L · 28.5 KB · ~9.1k tok)
+## `docs/requirements/T00_boi_canh_va_pham_vi.md` (219L · 28.3 KB · ~9.0k tok)
 
 - L11-39 (~1.0k) 1. Bối cảnh và mục tiêu
   - L13-20 (~387) 1.1. Bối cảnh kinh doanh
@@ -25,7 +25,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
 - L197-211 (~340) 7. Đối chiếu đầu ra và bàn giao
 - L212-219 (~348) 8. Nguồn đối chiếu
 
-## `docs/requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md` (413L · 66.0 KB · ~21.1k tok)
+## `docs/requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md` (413L · 65.6 KB · ~21.0k tok)
 
 - L3-34 (~1.2k) 1. Thông tin tài liệu & Phạm vi nhiệm vụ T01
   - L5-19 (~490) 1.1. Thông tin chung
@@ -53,7 +53,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L400-406 (~206) 7.2. Trạng thái các quyết định về sản phẩm và…
 - L407-413 (~361) 8. Bảng kiểm tra Tiêu chí chấp nhận (T01)
 
-## `docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md` (657L · 117.6 KB · ~37.6k tok)
+## `docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md` (657L · 117.0 KB · ~37.4k tok)
 
 - L3-60 (~3.3k) 1. Thông tin tài liệu & Phạm vi nhiệm vụ T02
   - L5-19 (~632) 1.1. Thông tin chung
@@ -94,7 +94,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L638-650 (~809) 8.1. Ghi chú bàn giao cho các Task tiếp theo
   - L651-657 (~490) 8.2. Bảng kiểm tra Tiêu chí chấp nhận (T02 —…
 
-## `docs/requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md` (475L · 84.8 KB · ~27.1k tok)
+## `docs/requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md` (475L · 84.3 KB · ~27.0k tok)
 
 - L3-41 (~1.7k) 1. Thông tin tài liệu & Phạm vi nhiệm vụ T03
   - L5-21 (~682) 1.1. Thông tin chung
@@ -119,7 +119,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L449-467 (~654) 8.1. Bàn giao cho các Task tiếp theo
 - L468-475 (~337) 9. Bảng kiểm tra Tiêu chí chấp nhận (T03)
 
-## `docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md` (819L · 57.5 KB · ~18.4k tok)
+## `docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md` (819L · 56.7 KB · ~18.2k tok)
 
 - L3-33 (~1.7k) 1. Thông tin tài liệu, Phạm vi & Quy ước UML…
   - L5-19 (~757) 1.1. Thông tin chung
@@ -144,7 +144,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L793-810 (~884) 6.3. Cách BonsaiProduct lưu trữ thuộc tính đặ…
 - L811-819 (~599) 7. Bảng kiểm tra Tiêu chí chấp nhận (T04 — th…
 
-## `docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md` (698L · 50.3 KB · ~16.1k tok)
+## `docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md` (698L · 49.6 KB · ~15.9k tok)
 
 - L3-38 (~1.9k) 1. Thông tin tài liệu, Phạm vi & Tính nhất qu…
   - L5-19 (~734) 1.1. Thông tin chung
@@ -167,7 +167,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L677-690 (~1.1k) 7.2. Cơ chế giữ nhất quán Đơn hàng – Tồn kho…
 - L691-698 (~478) 8. Bảng kiểm tra Tiêu chí chấp nhận (T05 — th…
 
-## `docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md` (555L · 40.1 KB · ~12.8k tok)
+## `docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md` (555L · 39.6 KB · ~12.7k tok)
 
 - L3-31 (~1.1k) 1. Thông tin tài liệu, Phạm vi & Đối chiếu hi…
   - L5-19 (~627) 1.1. Thông tin chung
@@ -189,7 +189,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L544-547 (~121) 7.1. Bàn giao cho T07 và T08
   - L548-555 (~403) 7.2. Bảng kiểm tra Tiêu chí chấp nhận (T06)
 
-## `docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md` (1098L · 56.6 KB · ~18.1k tok)
+## `docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md` (1098L · 55.6 KB · ~17.8k tok)
 
 - L3-34 (~1.6k) 1. Thông tin tài liệu, Phạm vi & Tính nhất qu…
   - L5-19 (~732) 1.1. Thông tin chung
@@ -204,7 +204,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L1078-1091 (~955) 5.4. Nhóm 4 — Bảo toàn nhất quán lịch sử đơn…
 - L1092-1098 (~510) 6. Bảng kiểm tra Tiêu chí chấp nhận (T07 — th…
 
-## `docs/project/do_an_quan_ly_ban_hang_salespoint.md` (447L · 35.3 KB · ~11.3k tok)
+## `docs/project/do_an_quan_ly_ban_hang_salespoint.md` (447L · 34.8 KB · ~11.2k tok)
 
 - L3-13 (~225) Xây dựng ứng dụng quản lý bán hàng hướng đối…
 - L14-23 (~458) 1. Bối cảnh bài toán
@@ -249,7 +249,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
 - L403-434 (~1.8k) 19. Danh sách 25 bối cảnh bài toán các nhóm c…
 - L435-447 (~337) 20. Điều kiện nghiệm thu cuối cùng
 
-## `docs/project/ke_hoach_giai_doan_dau.md` (298L · 33.3 KB · ~10.7k tok)
+## `docs/project/ke_hoach_giai_doan_dau.md` (298L · 33.0 KB · ~10.6k tok)
 
 - L10-21 (~457) 1. Phạm vi & nguyên tắc phân chia công việc
 - L22-69 (~608) 2. Sơ đồ phụ thuộc giữa các Task
@@ -259,17 +259,21 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
   - L185-261 (~3.0k) GIAI ĐOẠN 2 — MÔ HÌNH PHÂN TÍCH & THIẾT KẾ UM…
   - L262-298 (~1.5k) GIAI ĐOẠN 3 — THIẾT KẾ LỚP & CHỐT HỒ SƠ TRƯỚC…
 
-## `docs/README.md` (79L · 7.5 KB · ~2.4k tok)
+## `docs/TEST_TRACEABILITY_73_TC.md` (24L · 3.9 KB · ~1.2k tok)
 
-- L7-22 (~362) Cấu trúc thư mục
-- L23-76 (~1.8k) Mục lục tài liệu theo nhóm
-  - L25-33 (~368) 1. Tài liệu tổng hợp (D01 / D02)
-  - L34-40 (~163) 2. Đề bài & kế hoạch (project/)
-  - L41-49 (~353) 3. Phân tích yêu cầu (requirements/ — T00–T03)
-  - L50-62 (~559) 4. Thiết kế & sơ đồ UML (uml/ — D02, T04–T07)
-  - L63-68 (~115) 5. Biên bản rà soát & báo cáo (reports/)
-  - L69-76 (~195) 6. Lưu trữ bản nháp cũ (archive/)
-- L77-79 (~105) Đồng bộ ảnh sơ đồ UML
+- L18-24 (~356) Ghi nhận giới hạn kiểm chứng & Kết quả nghiệm…
+
+## `docs/README.md` (82L · 8.1 KB · ~2.6k tok)
+
+- L7-23 (~404) Cấu trúc thư mục
+- L24-79 (~1.9k) Mục lục tài liệu theo nhóm
+  - L26-34 (~368) 1. Tài liệu tổng hợp (D01 / D02)
+  - L35-41 (~163) 2. Đề bài & kế hoạch (project/)
+  - L42-50 (~353) 3. Phân tích yêu cầu (requirements/ — T00–T03)
+  - L51-63 (~559) 4. Thiết kế & sơ đồ UML (uml/ — D02, T04–T07)
+  - L64-71 (~262) 5. Biên bản rà soát & báo cáo (reports/)
+  - L72-79 (~195) 6. Lưu trữ bản nháp cũ (archive/)
+- L80-82 (~105) Đồng bộ ảnh sơ đồ UML
 
 ## `docs/uml/README.md` (58L · 7.1 KB · ~2.3k tok)
 
@@ -279,7 +283,7 @@ Gồm `T00`–`T07`, `docs/project/*` và các `README.md` con (`H2`–`H3`; m�
 - L41-55 (~627) Sơ đồ tóm tắt độc lập cho SRS (srs/) [#srs]
 - L56-58 (~95) Cập nhật ảnh
 
-## `docs/uml/architecture/README.md` (78L · 7.2 KB · ~2.3k tok)
+## `docs/uml/architecture/README.md` (78L · 7.1 KB · ~2.3k tok)
 
 - L17-28 (~480) 1. ERD · Mô hình dữ liệu logic [#erd]
 - L29-36 (~148) 2. Context Diagram · Ngữ cảnh hệ thống [#context]

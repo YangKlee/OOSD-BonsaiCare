@@ -229,7 +229,7 @@ Khi khởi động lần đầu (lũy đẳng — không tạo trùng khi khởi
 ```powershell
 .\mvnw.cmd verify
 ```
-*(Test sử dụng H2 in-memory trong `src/test/resources/application.yaml` nên không ảnh hưởng dữ liệu chạy thực tế. GitHub Actions CI tại `.github/workflows/ci.yml` tự động chạy song song 2 job `Unit Tests` và `Integration Tests` cho mọi Pull Request và mỗi lần push/merge vào nhánh `main` và `develop`.)*
+*(Test sử dụng H2 in-memory trong `src/test/resources/application.yaml` nên không ảnh hưởng dữ liệu chạy thực tế. GitHub Actions CI tại `.github/workflows/ci.yml` chạy job `verify` — *Tests and coverage* thực thi `./mvnw -B verify` gồm Surefire, Failsafe, kiểm tra cổng độ phủ JaCoCo `>= 75%` tầng `service/` và tải lên artifact báo cáo `surefire-reports`, `failsafe-reports`, `jacoco` cho mọi Pull Request và mỗi lần push/merge vào nhánh `main` và `develop`.)*
 
 ---
 
@@ -243,5 +243,5 @@ Toàn bộ tài liệu phân tích, thiết kế và đánh giá của đồ án
 - [docs/project/](docs/project/): Đề bài kết thúc học phần và kế hoạch giai đoạn đầu (`T00`–`T08`).
 - [docs/requirements/](docs/requirements/): Đặc tả bối cảnh, yêu cầu chức năng, phi chức năng và quy tắc nghiệp vụ (`T00`–`T03`).
 - [docs/uml/](docs/uml/README.md): Tài liệu `T04`–`T07`, sơ đồ thực thể JPA, 15 ảnh dùng chung (`images/`) và 08 sơ đồ tóm tắt độc lập (`srs/`).
-- [docs/reports/](docs/reports/): Biên bản review chéo, nhật ký quyết định `D1`–`D18` và báo cáo đồ án (`T08`).
+- [docs/reports/](docs/reports/): Biên bản review chéo, nhật ký quyết định `D1`–`D18` (`T08`) và [báo cáo nghiệm thu kiểm thử tổng thể `D04`](docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md) (kèm [bảng truy vết 73 kịch bản `TC-*`](docs/TEST_TRACEABILITY_73_TC.md)).
 - [docs/archive/](docs/archive/): Lưu trữ các bản nháp `.docx` cũ của `T00` để đối chiếu lịch sử.
