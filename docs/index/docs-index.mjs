@@ -23,6 +23,7 @@ const CORE_DOCS = [
   { rel: 'docs/SRS_BonsaiCare.md', role: 'SRS', priority: 2, title: 'SRS tổng hợp (D01)' },
   { rel: 'database.sql', role: 'DDL', priority: 3, type: 'sql', title: 'Lược đồ CSDL 13 bảng' },
   { rel: 'docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md', role: 'T08', priority: 4, title: 'T08 Review chéo, D1-D18, 15 câu bảo vệ' },
+  { rel: 'docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md', role: 'D04', priority: 4, title: 'D04 Báo cáo nghiệm thu kiểm thử (73 TC, JaCoCo >= 75%)' },
   { rel: 'README.md', role: 'README', priority: 5, title: 'README gốc dự án' },
 ];
 
@@ -37,6 +38,7 @@ const DETAIL_DOCS = [
   { rel: 'docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md', role: 'T07', priority: 7, title: 'T07 Design Class Diagram & Quyết định TK' },
   { rel: 'docs/project/do_an_quan_ly_ban_hang_salespoint.md', role: 'SPEC', priority: 9, title: 'Đề bài kết thúc học phần' },
   { rel: 'docs/project/ke_hoach_giai_doan_dau.md', role: 'PLAN', priority: 9, title: 'Kế hoạch giai đoạn đầu T00-T08' },
+  { rel: 'docs/TEST_TRACEABILITY_73_TC.md', role: 'TRACE', priority: 6, title: 'Bảng truy vết tự động 73 kịch bản TC' },
   { rel: 'docs/README.md', role: 'NAV', priority: 10, title: 'Mục lục thư mục docs/' },
   { rel: 'docs/uml/README.md', role: 'NAV', priority: 10, title: 'Danh mục sơ đồ UML' },
   { rel: 'docs/uml/architecture/README.md', role: 'NAV', priority: 10, title: '5 sơ đồ kiến trúc & thiết kế' },

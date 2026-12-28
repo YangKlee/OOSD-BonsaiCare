@@ -15,7 +15,8 @@ docs/
 ├── project/                                   # Đề bài gốc & kế hoạch giai đoạn đầu
 ├── requirements/                              # Phân tích yêu cầu & Use Case (T00–T03)
 ├── uml/                                       # Tài liệu & sơ đồ UML (T04–T07, entity, architecture/, images/, srs/)
-├── reports/                                   # Biên bản rà soát chéo & chốt hồ sơ (T08)
+├── reports/                                   # Biên bản rà soát chéo (T08) & báo cáo nghiệm thu kiểm thử (D04)
+├── TEST_TRACEABILITY_73_TC.md                 # Bảng truy vết tự động 73 kịch bản TC-*
 ├── archive/                                   # Bản nháp Word (.docx) cũ của T00
 └── index/                                     # Hệ thống mục lục phân mảnh & CLI tra cứu tối ưu token cho Agent
 ```
@@ -65,6 +66,8 @@ docs/
 | Mã | Tài liệu | Nội dung |
 |---|---|---|
 | `T08` | [T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md](reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md) | Biên bản review chéo, nhật ký quyết định `D1`–`D18`, ma trận truy vết và bảng trả lời 15 câu hỏi bảo vệ |
+| `D04` | [D04_bao_cao_nghiem_thu_kiem_thu.md](reports/D04_bao_cao_nghiem_thu_kiem_thu.md) | Báo cáo nghiệm thu kiểm thử tổng thể (`T8.1` / `TASK-76`): kết quả 575 ca tự động, JaCoCo tầng `service/` `>= 75%` và ma trận 73 kịch bản `TC-*` |
+| — | [TEST_TRACEABILITY_73_TC.md](TEST_TRACEABILITY_73_TC.md) | Bảng ánh xạ truy vết tự động 73 mã `TC-*` với lớp kiểm thử (kiểm chứng bởi `TestTraceabilityAuditTest`) |
 
 ### 6. Lưu trữ bản nháp cũ (`archive/`)
 

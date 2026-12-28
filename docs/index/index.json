@@ -1,12 +1,12 @@
 {
   "generatedBy": "docs/index/docs-index.mjs",
   "totals": {
-    "docCount": 19,
-    "docBytes": 939710,
-    "docLines": 8330,
-    "docTokens": 293669,
+    "docCount": 21,
+    "docBytes": 1000085,
+    "docLines": 8754,
+    "docTokens": 312535,
     "pumlCount": 14,
-    "pumlBytes": 50644,
+    "pumlBytes": 49169,
     "umlInlineCount": 15,
     "designDirCount": 25,
     "designPngCount": 75
@@ -16,9 +16,9 @@
       "rel": "docs/SDD_BonsaiCare.md",
       "role": "SDD",
       "priority": 1,
-      "bytes": 123072,
+      "bytes": 122173,
       "lineCount": 899,
-      "tokens": 38460
+      "tokens": 38180
     },
     {
       "rel": "docs/SRS_BonsaiCare.md",
@@ -32,137 +32,153 @@
       "rel": "database.sql",
       "role": "DDL",
       "priority": 3,
-      "bytes": 16640,
+      "bytes": 16311,
       "lineCount": 329,
-      "tokens": 5200
+      "tokens": 5098
     },
     {
       "rel": "docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md",
       "role": "T08",
       "priority": 4,
-      "bytes": 55639,
+      "bytes": 55336,
       "lineCount": 303,
-      "tokens": 17388
+      "tokens": 17293
+    },
+    {
+      "rel": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "bytes": 62934,
+      "lineCount": 397,
+      "tokens": 19667
     },
     {
       "rel": "README.md",
       "role": "README",
       "priority": 5,
-      "bytes": 26024,
+      "bytes": 26368,
       "lineCount": 247,
-      "tokens": 8133
+      "tokens": 8240
     },
     {
       "rel": "docs/requirements/T00_boi_canh_va_pham_vi.md",
       "role": "T00",
       "priority": 8,
-      "bytes": 29167,
+      "bytes": 28948,
       "lineCount": 219,
-      "tokens": 9115
+      "tokens": 9047
     },
     {
       "rel": "docs/requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md",
       "role": "T01",
       "priority": 6,
-      "bytes": 67597,
+      "bytes": 67184,
       "lineCount": 413,
-      "tokens": 21125
+      "tokens": 20995
     },
     {
       "rel": "docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md",
       "role": "T02",
       "priority": 6,
-      "bytes": 120440,
+      "bytes": 119783,
       "lineCount": 657,
-      "tokens": 37638
+      "tokens": 37433
     },
     {
       "rel": "docs/requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md",
       "role": "T03",
       "priority": 6,
-      "bytes": 86846,
+      "bytes": 86371,
       "lineCount": 475,
-      "tokens": 27140
+      "tokens": 26991
     },
     {
       "rel": "docs/uml/T04_use_case_analysis_class_sequence_san_pham_catalog.md",
       "role": "T04",
       "priority": 7,
-      "bytes": 58917,
+      "bytes": 58098,
       "lineCount": 819,
-      "tokens": 18412
+      "tokens": 18156
     },
     {
       "rel": "docs/uml/T05_state_sequence_ban_hang_decorator_inventory_orders.md",
       "role": "T05",
       "priority": 7,
-      "bytes": 51471,
+      "bytes": 50773,
       "lineCount": 698,
-      "tokens": 16085
+      "tokens": 15867
     },
     {
       "rel": "docs/uml/T06_component_sequence_phan_quyen_tra_cuu_salespoint.md",
       "role": "T06",
       "priority": 7,
-      "bytes": 41086,
+      "bytes": 40531,
       "lineCount": 555,
-      "tokens": 12840
+      "tokens": 12666
     },
     {
       "rel": "docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md",
       "role": "T07",
       "priority": 7,
-      "bytes": 57999,
+      "bytes": 56901,
       "lineCount": 1098,
-      "tokens": 18125
+      "tokens": 17782
     },
     {
       "rel": "docs/project/do_an_quan_ly_ban_hang_salespoint.md",
       "role": "SPEC",
       "priority": 9,
-      "bytes": 36132,
+      "bytes": 35685,
       "lineCount": 447,
-      "tokens": 11292
+      "tokens": 11152
     },
     {
       "rel": "docs/project/ke_hoach_giai_doan_dau.md",
       "role": "PLAN",
       "priority": 9,
-      "bytes": 34120,
+      "bytes": 33822,
       "lineCount": 298,
-      "tokens": 10663
+      "tokens": 10570
+    },
+    {
+      "rel": "docs/TEST_TRACEABILITY_73_TC.md",
+      "role": "TRACE",
+      "priority": 6,
+      "bytes": 3956,
+      "lineCount": 24,
+      "tokens": 1237
     },
     {
       "rel": "docs/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7722,
-      "lineCount": 79,
-      "tokens": 2414
+      "bytes": 8246,
+      "lineCount": 82,
+      "tokens": 2577
     },
     {
       "rel": "docs/uml/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7285,
+      "bytes": 7227,
       "lineCount": 58,
-      "tokens": 2277
+      "tokens": 2259
     },
     {
       "rel": "docs/uml/architecture/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 7341,
+      "bytes": 7263,
       "lineCount": 78,
-      "tokens": 2295
+      "tokens": 2270
     },
     {
       "rel": "docs/design/README.md",
       "role": "NAV",
       "priority": 10,
-      "bytes": 4523,
+      "bytes": 4486,
       "lineCount": 38,
-      "tokens": 1414
+      "tokens": 1402
     }
   ],
   "sections": [
@@ -1938,6 +1954,314 @@
       "tokens": 415
     },
     {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 1,
+      "title": "Báo cáo Nghiệm thu Kiểm thử Tổng thể (D04 — T8.1 / TASK-76)",
+      "anchor": "",
+      "startLine": 1,
+      "endLine": 397,
+      "tokens": 19667
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 2,
+      "title": "1. Tóm tắt điều hành & Kết luận nghiệm thu (Executive Summary)",
+      "anchor": "",
+      "startLine": 12,
+      "endLine": 33,
+      "tokens": 1027
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 2,
+      "title": "2. Tổng hợp kết quả theo User Story, US-15..17, T8.2 & Subtask Kiểm thử",
+      "anchor": "",
+      "startLine": 34,
+      "endLine": 134,
+      "tokens": 5268
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "2.1. Ma trận kết quả 13 Story nghiệp vụ còn hiệu lực, US-02 (đã hủy), US-15..17 & T8.2",
+      "anchor": "",
+      "startLine": 36,
+      "endLine": 62,
+      "tokens": 2275
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "2.2. Phụ lục kết quả chi tiết từng lớp kiểm thử (target/surefire-reports & target/failsafe-reports)",
+      "anchor": "",
+      "startLine": 63,
+      "endLine": 134,
+      "tokens": 2965
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 4,
+      "title": "A. Unit & Web MVC Tests — Surefire (34 lớp, 427 ca, 0 lỗi)",
+      "anchor": "",
+      "startLine": 65,
+      "endLine": 104,
+      "tokens": 1704
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 4,
+      "title": "B. Integration Tests — Failsafe (22 lớp, 148 ca, 0 lỗi)",
+      "anchor": "",
+      "startLine": 105,
+      "endLine": 134,
+      "tokens": 1221
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 2,
+      "title": "3. Báo cáo Độ phủ Mã nguồn JaCoCo 0.8.14 (NFR-07, ngưỡng >= 75% tầng service/)",
+      "anchor": "",
+      "startLine": 135,
+      "endLine": 204,
+      "tokens": 2010
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "3.1. Tổng hợp độ phủ theo toàn bộ 10 package",
+      "anchor": "",
+      "startLine": 141,
+      "endLine": 157,
+      "tokens": 507
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "3.2. Chi tiết toàn bộ 32 lớp & inner record tầng service/",
+      "anchor": "",
+      "startLine": 158,
+      "endLine": 204,
+      "tokens": 1259
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 2,
+      "title": "4. Ma trận Nghiệm thu Toàn bộ 73 Kịch bản TC- (D18)",
+      "anchor": "",
+      "startLine": 205,
+      "endLine": 348,
+      "tokens": 9090
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.1. Tổng hợp trạng thái theo 08 nhóm kịch bản",
+      "anchor": "",
+      "startLine": 207,
+      "endLine": 220,
+      "tokens": 299
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.2. Nhóm TC-PRD- — Sản phẩm, Vòng đời & Lọc EX-04 (12 / 12 Đạt)",
+      "anchor": "",
+      "startLine": 221,
+      "endLine": 237,
+      "tokens": 1361
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.3. Nhóm TC-INV- — Tồn kho & Nhập hàng (7 / 7 Đạt)",
+      "anchor": "",
+      "startLine": 238,
+      "endLine": 249,
+      "tokens": 761
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.4. Nhóm TC-SAL- — Bán hàng tại quầy & Đồng thời (10 / 10 Đạt)",
+      "anchor": "",
+      "startLine": 250,
+      "endLine": 264,
+      "tokens": 1179
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.5. Nhóm TC-VCH- — Voucher & Decorator Pattern (11 / 11 Đạt)",
+      "anchor": "",
+      "startLine": 265,
+      "endLine": 280,
+      "tokens": 1080
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.6. Nhóm TC-PAY- — 03 Phương thức Thanh toán Mô phỏng & Strategy (6 / 6 Đạt)",
+      "anchor": "",
+      "startLine": 281,
+      "endLine": 291,
+      "tokens": 786
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.7. Nhóm TC-AUT- — Xác thực, Phiên, CSRF & Phân quyền (12 / 12 Đạt)",
+      "anchor": "",
+      "startLine": 292,
+      "endLine": 308,
+      "tokens": 1140
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.8. Nhóm TC-ORD- — Tra cứu & Chi tiết Đơn hàng (8 / 8 Đạt)",
+      "anchor": "",
+      "startLine": 309,
+      "endLine": 321,
+      "tokens": 886
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.9. Nhóm TC-NFR- — Phi chức năng (6 Đạt + 1 Đạt với ngoại lệ môi trường chấp nhận)",
+      "anchor": "",
+      "startLine": 322,
+      "endLine": 333,
+      "tokens": 1033
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "4.10. Đối chiếu 06 hạng mục kiểm thử tối thiểu (§10.2) & 07 bước trình diễn (§10.3)",
+      "anchor": "",
+      "startLine": 334,
+      "endLine": 348,
+      "tokens": 547
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 2,
+      "title": "5. Đánh giá Lỗi tồn đọng, Ngoại lệ & Kiểm toán Chất lượng",
+      "anchor": "",
+      "startLine": 349,
+      "endLine": 376,
+      "tokens": 1138
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "5.1. Tổng hợp lỗi theo mức độ nghiêm trọng",
+      "anchor": "",
+      "startLine": 351,
+      "endLine": 359,
+      "tokens": 237
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "5.2. Ngoại lệ được chấp nhận & Quan sát kỹ thuật",
+      "anchor": "",
+      "startLine": 360,
+      "endLine": 368,
+      "tokens": 681
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "5.3. Kết quả vệ sinh mã nguồn & kiểm toán tự động",
+      "anchor": "",
+      "startLine": 369,
+      "endLine": 376,
+      "tokens": 194
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 2,
+      "title": "6. Mức độ sẵn sàng bàn giao cho T8.2 & T8.3 và Checklist DoD (TASK-76)",
+      "anchor": "",
+      "startLine": 377,
+      "endLine": 397,
+      "tokens": 742
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "6.1. Sẵn sàng chuyển tiếp",
+      "anchor": "",
+      "startLine": 379,
+      "endLine": 390,
+      "tokens": 424
+    },
+    {
+      "file": "docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md",
+      "role": "D04",
+      "priority": 4,
+      "level": 3,
+      "title": "6.2. Checklist Definition of Done (TASK-76 / T8.1)",
+      "anchor": "",
+      "startLine": 391,
+      "endLine": 397,
+      "tokens": 291
+    },
+    {
       "file": "README.md",
       "role": "README",
       "priority": 5,
@@ -1946,7 +2270,7 @@
       "anchor": "",
       "startLine": 1,
       "endLine": 247,
-      "tokens": 8056
+      "tokens": 8163
     },
     {
       "file": "README.md",
@@ -2067,7 +2391,7 @@
       "anchor": "",
       "startLine": 168,
       "endLine": 235,
-      "tokens": 1511
+      "tokens": 1566
     },
     {
       "file": "README.md",
@@ -2122,7 +2446,7 @@
       "anchor": "",
       "startLine": 219,
       "endLine": 235,
-      "tokens": 260
+      "tokens": 315
     },
     {
       "file": "README.md",
@@ -2133,7 +2457,7 @@
       "anchor": "",
       "startLine": 236,
       "endLine": 247,
-      "tokens": 520
+      "tokens": 573
     },
     {
       "file": "docs/requirements/T00_boi_canh_va_pham_vi.md",
@@ -5073,6 +5397,28 @@
       "tokens": 672
     },
     {
+      "file": "docs/TEST_TRACEABILITY_73_TC.md",
+      "role": "TRACE",
+      "priority": 6,
+      "level": 1,
+      "title": "Truy vết 73 kịch bản TC",
+      "anchor": "",
+      "startLine": 1,
+      "endLine": 24,
+      "tokens": 1229
+    },
+    {
+      "file": "docs/TEST_TRACEABILITY_73_TC.md",
+      "role": "TRACE",
+      "priority": 6,
+      "level": 2,
+      "title": "Ghi nhận giới hạn kiểm chứng & Kết quả nghiệm thu thủ công",
+      "anchor": "",
+      "startLine": 18,
+      "endLine": 24,
+      "tokens": 356
+    },
+    {
       "file": "docs/README.md",
       "role": "NAV",
       "priority": 10,
@@ -5080,8 +5426,8 @@
       "title": "Tài liệu dự án OOSD-BonsaiCare",
       "anchor": "",
       "startLine": 1,
-      "endLine": 79,
-      "tokens": 2389
+      "endLine": 82,
+      "tokens": 2577
     },
     {
       "file": "docs/README.md",
@@ -5091,8 +5437,8 @@
       "title": "Cấu trúc thư mục",
       "anchor": "",
       "startLine": 7,
-      "endLine": 22,
-      "tokens": 362
+      "endLine": 23,
+      "tokens": 404
     },
     {
       "file": "docs/README.md",
@@ -5101,9 +5447,9 @@
       "level": 2,
       "title": "Mục lục tài liệu theo nhóm",
       "anchor": "",
-      "startLine": 23,
-      "endLine": 76,
-      "tokens": 1762
+      "startLine": 24,
+      "endLine": 79,
+      "tokens": 1909
     },
     {
       "file": "docs/README.md",
@@ -5112,8 +5458,8 @@
       "level": 3,
       "title": "1. Tài liệu tổng hợp (D01 / D02)",
       "anchor": "",
-      "startLine": 25,
-      "endLine": 33,
+      "startLine": 26,
+      "endLine": 34,
       "tokens": 368
     },
     {
@@ -5123,8 +5469,8 @@
       "level": 3,
       "title": "2. Đề bài & kế hoạch (project/)",
       "anchor": "",
-      "startLine": 34,
-      "endLine": 40,
+      "startLine": 35,
+      "endLine": 41,
       "tokens": 163
     },
     {
@@ -5134,8 +5480,8 @@
       "level": 3,
       "title": "3. Phân tích yêu cầu (requirements/ — T00–T03)",
       "anchor": "",
-      "startLine": 41,
-      "endLine": 49,
+      "startLine": 42,
+      "endLine": 50,
       "tokens": 353
     },
     {
@@ -5145,8 +5491,8 @@
       "level": 3,
       "title": "4. Thiết kế & sơ đồ UML (uml/ — D02, T04–T07)",
       "anchor": "",
-      "startLine": 50,
-      "endLine": 62,
+      "startLine": 51,
+      "endLine": 63,
       "tokens": 559
     },
     {
@@ -5156,9 +5502,9 @@
       "level": 3,
       "title": "5. Biên bản rà soát & báo cáo (reports/)",
       "anchor": "",
-      "startLine": 63,
-      "endLine": 68,
-      "tokens": 115
+      "startLine": 64,
+      "endLine": 71,
+      "tokens": 262
     },
     {
       "file": "docs/README.md",
@@ -5167,8 +5513,8 @@
       "level": 3,
       "title": "6. Lưu trữ bản nháp cũ (archive/)",
       "anchor": "",
-      "startLine": 69,
-      "endLine": 76,
+      "startLine": 72,
+      "endLine": 79,
       "tokens": 195
     },
     {
@@ -5178,8 +5524,8 @@
       "level": 2,
       "title": "Đồng bộ ảnh sơ đồ UML",
       "anchor": "",
-      "startLine": 77,
-      "endLine": 79,
+      "startLine": 80,
+      "endLine": 82,
       "tokens": 105
     },
     {
@@ -10086,54 +10432,54 @@
         "name": "class",
         "group": "architecture",
         "title": "BonsaiCare  /  Design class diagram",
-        "bytes": 14554,
+        "bytes": 14157,
         "lineCount": 397,
-        "tokens": 4549
+        "tokens": 4425
       },
       {
         "rel": "docs/uml/architecture/context.puml",
         "name": "context",
         "group": "architecture",
         "title": "BonsaiCare  /  System context",
-        "bytes": 1297,
+        "bytes": 1260,
         "lineCount": 37,
-        "tokens": 406
+        "tokens": 394
       },
       {
         "rel": "docs/uml/architecture/deployment.puml",
         "name": "deployment",
         "group": "architecture",
         "title": "BonsaiCare  /  Deployment",
-        "bytes": 1598,
+        "bytes": 1553,
         "lineCount": 45,
-        "tokens": 500
+        "tokens": 486
       },
       {
         "rel": "docs/uml/architecture/erd.puml",
         "name": "erd",
         "group": "architecture",
         "title": "BonsaiCare  /  Logical entity-relationship diagram",
-        "bytes": 4833,
+        "bytes": 4655,
         "lineCount": 178,
-        "tokens": 1511
+        "tokens": 1455
       },
       {
         "rel": "docs/uml/architecture/subsystem.puml",
         "name": "subsystem",
         "group": "architecture",
         "title": "BonsaiCare  /  Subsystem dependencies",
-        "bytes": 2368,
+        "bytes": 2319,
         "lineCount": 49,
-        "tokens": 740
+        "tokens": 725
       },
       {
         "rel": "docs/uml/entity_class_diagram.puml",
         "name": "entity_class_diagram",
         "group": "entity",
         "title": "Entity Class Diagram - OOSD-BonsaiCare (Salespoint 11.0.0 & JPA Domain Model)",
-        "bytes": 9263,
+        "bytes": 8947,
         "lineCount": 316,
-        "tokens": 2895
+        "tokens": 2796
       },
       {
         "rel": "docs/uml/srs/checkout.puml",
@@ -10149,54 +10495,54 @@
         "name": "design",
         "group": "srs",
         "title": "",
-        "bytes": 3265,
+        "bytes": 3167,
         "lineCount": 99,
-        "tokens": 1021
+        "tokens": 990
       },
       {
         "rel": "docs/uml/srs/domain.puml",
         "name": "domain",
         "group": "srs",
         "title": "",
-        "bytes": 1859,
+        "bytes": 1768,
         "lineCount": 92,
-        "tokens": 581
+        "tokens": 553
       },
       {
         "rel": "docs/uml/srs/order-state.puml",
         "name": "order-state",
         "group": "srs",
         "title": "",
-        "bytes": 949,
+        "bytes": 918,
         "lineCount": 32,
-        "tokens": 297
+        "tokens": 287
       },
       {
         "rel": "docs/uml/srs/pricing.puml",
         "name": "pricing",
         "group": "srs",
         "title": "",
-        "bytes": 2203,
+        "bytes": 2146,
         "lineCount": 58,
-        "tokens": 689
+        "tokens": 671
       },
       {
         "rel": "docs/uml/srs/requirements-class.puml",
         "name": "requirements-class",
         "group": "srs",
         "title": "Requirements-Level Domain Class Diagram - BonsaiCare",
-        "bytes": 2291,
+        "bytes": 2167,
         "lineCount": 124,
-        "tokens": 716
+        "tokens": 678
       },
       {
         "rel": "docs/uml/srs/restock.puml",
         "name": "restock",
         "group": "srs",
         "title": "",
-        "bytes": 1581,
+        "bytes": 1529,
         "lineCount": 53,
-        "tokens": 495
+        "tokens": 478
       },
       {
         "rel": "docs/uml/srs/use-case.puml",
