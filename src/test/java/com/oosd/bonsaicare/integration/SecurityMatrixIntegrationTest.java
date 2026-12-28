@@ -214,6 +214,7 @@ class SecurityMatrixIntegrationTest {
 
 	@Test
 	void tcAut09To12_threeLayerRoleMatrixAndCsrfProtection() throws Exception {
+		// TC-NFR-03: MockMvc kiểm tra phân quyền ở biên HTTP cùng ma trận BR-09.
 		// TC-AUT-09: STAFF thuần bị chặn 403 trên mọi route quản trị
 		mockMvc.perform(get("/products").with(user("staff1").roles("STAFF")))
 				.andExpect(status().isForbidden())
