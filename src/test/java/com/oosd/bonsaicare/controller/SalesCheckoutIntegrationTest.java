@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -79,6 +80,7 @@ import com.oosd.bonsaicare.model.Voucher;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.StockReceiptRepository;
 import com.oosd.bonsaicare.repository.VoucherRepository;
+import com.oosd.bonsaicare.support.SecretRedactionTestAssertions;
 import com.oosd.bonsaicare.service.InventoryService;
 import com.oosd.bonsaicare.service.SalesService;
 import com.oosd.bonsaicare.service.payment.PaymentRequest;
@@ -540,10 +542,12 @@ class SalesCheckoutIntegrationTest {
 				.andExpect(view().name("cart/index"))
 				.andExpect(content().string(allOf(
 						containsString("CANCELED"),
-						containsString("Xem đơn đã hủy"),
-						not(containsString(VALID_VISA_PAN)),
-						not(containsString(VALID_CVV)))))
+						containsString("Xem đơn đã hủy"))))
 				.andReturn();
+		SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+				failedResult.getResponse().getContentAsString(StandardCharsets.UTF_8),
+				VALID_CVV,
+				VALID_VISA_PAN);
 
 		String failedIdRaw = (String) failedResult.getModelAndView().getModel().get("failedOrderId");
 		String failedOrderCode = (String) failedResult.getModelAndView().getModel().get("failedOrderCode");
@@ -1024,7 +1028,7 @@ class SalesCheckoutIntegrationTest {
 				new String[]{VALID_VISA_PAN, "NGUYEN VAN A", "11/26", VALID_CVV},
 				new String[]{VALID_VISA_PAN, "NGUYEN VAN A", "12/28", "12"});
 		for (String[] card : invalidCards) {
-			mockMvc.perform(post("/sales/checkout")
+			MvcResult invalidCardResult = mockMvc.perform(post("/sales/checkout")
 							.session(session)
 							.with(user("staff1").roles("STAFF"))
 							.with(csrf())
@@ -1036,10 +1040,12 @@ class SalesCheckoutIntegrationTest {
 							.param("simulateSuccess", "true"))
 					.andExpect(status().isBadRequest())
 					.andExpect(view().name("cart/index"))
-					.andExpect(content().string(allOf(
-							not(containsString(VALID_VISA_PAN)),
-							not(containsString(INVALID_LUHN_PAN)),
-							not(containsString(VALID_CVV)))));
+					.andReturn();
+			SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+					invalidCardResult.getResponse().getContentAsString(StandardCharsets.UTF_8),
+					VALID_CVV,
+					VALID_VISA_PAN,
+					INVALID_LUHN_PAN);
 		}
 		assertThat(countAllOrders()).isEqualTo(ordersBefore);
 		assertThat(getStock(product)).isEqualTo(5);
@@ -1071,16 +1077,23 @@ class SalesCheckoutIntegrationTest {
 				.contains("XXXX-XXXX-XXXX-1111", "NGUYEN VAN A", "12/28")
 				.doesNotContain(VALID_VISA_PAN, VALID_VISA_FORMATTED, VALID_CVV);
 
-		mockMvc.perform(get("/orders/{id}", orderId).with(user("staff1").roles("STAFF")))
+		MvcResult detailResult = mockMvc.perform(get("/orders/{id}", orderId).with(user("staff1").roles("STAFF")))
 				.andExpect(status().isOk())
-				.andExpect(content().string(allOf(
-						containsString("**** **** **** 1111"),
-						not(containsString(VALID_VISA_PAN)),
-						not(containsString(VALID_VISA_FORMATTED)),
-						not(containsString(VALID_CVV)))));
+				.andExpect(content().string(containsString("**** **** **** 1111")))
+				.andReturn();
+		SecretRedactionTestAssertions.assertHtmlRedactsCardSecrets(
+				detailResult.getResponse().getContentAsString(StandardCharsets.UTF_8),
+				VALID_CVV,
+				VALID_VISA_PAN,
+				VALID_VISA_FORMATTED);
 
-		assertThat(output.getAll())
-				.doesNotContain(VALID_VISA_PAN, VALID_VISA_FORMATTED, VALID_CVV, "Nguyễn Văn Thẻ", "0912345678");
+		SecretRedactionTestAssertions.assertLogRedactsSensitiveData(
+				output.getAll(),
+				VALID_CVV,
+				VALID_VISA_PAN,
+				VALID_VISA_FORMATTED,
+				"Nguyễn Văn Thẻ",
+				"0912345678");
 	}
 
 	@Test

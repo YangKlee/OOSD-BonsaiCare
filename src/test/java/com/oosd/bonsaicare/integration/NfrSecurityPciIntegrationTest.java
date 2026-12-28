@@ -43,6 +43,7 @@ import com.oosd.bonsaicare.model.PlantType;
 import com.oosd.bonsaicare.model.ProductCategory;
 import com.oosd.bonsaicare.model.SaleUnit;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
+import com.oosd.bonsaicare.support.SecretRedactionTestAssertions;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -339,16 +340,16 @@ class NfrSecurityPciIntegrationTest {
 				throwable = throwable.getCause();
 			}
 			String logLine = combined.toString();
-			assertThat(logLine)
-					.as("Log SLF4J tuyệt đối không được ghi PAN đầy đủ, CVV, thông tin khách hàng hay mật khẩu")
-					.doesNotContain(TEST_FULL_PAN)
-					.doesNotContain(TEST_FORMATTED_PAN)
-					.doesNotContain(TEST_CVV)
-					.doesNotContain(TEST_CUSTOMER_NAME)
-					.doesNotContain(TEST_CUSTOMER_PHONE)
-					.doesNotContain("staff1-dev-only")
-					.doesNotContain("manager-dev-only")
-					.doesNotContain("JSESSIONID");
+			SecretRedactionTestAssertions.assertLogRedactsSensitiveData(
+					logLine,
+					TEST_CVV,
+					TEST_FULL_PAN,
+					TEST_FORMATTED_PAN,
+					TEST_CUSTOMER_NAME,
+					TEST_CUSTOMER_PHONE,
+					"staff1-dev-only",
+					"manager-dev-only",
+					"JSESSIONID");
 		}
 	}
 
