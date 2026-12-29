@@ -51,9 +51,6 @@ import com.oosd.bonsaicare.model.Voucher;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.VoucherRepository;
 
-/**
- * Kiểm thử đơn vị cho {@link OrderQueryService#getOrderDetail} và các helper bản chụp (TASK-92 / US-14).
- */
 @ExtendWith(MockitoExtension.class)
 class OrderQueryDetailUnitTest {
 
@@ -78,6 +75,18 @@ class OrderQueryDetailUnitTest {
 				bonsaiCatalog,
 				voucherRepository,
 				userAccountManagement);
+	}
+
+	@Test
+	void constructorRejectsNullDependencies() {
+		assertThatThrownBy(() -> new OrderQueryService(null, bonsaiCatalog, voucherRepository, userAccountManagement))
+				.isInstanceOf(NullPointerException.class);
+		assertThatThrownBy(() -> new OrderQueryService(orderManagement, null, voucherRepository, userAccountManagement))
+				.isInstanceOf(NullPointerException.class);
+		assertThatThrownBy(() -> new OrderQueryService(orderManagement, bonsaiCatalog, null, userAccountManagement))
+				.isInstanceOf(NullPointerException.class);
+		assertThatThrownBy(() -> new OrderQueryService(orderManagement, bonsaiCatalog, voucherRepository, null))
+				.isInstanceOf(NullPointerException.class);
 	}
 
 	@Test
@@ -203,7 +212,6 @@ class OrderQueryDetailUnitTest {
 		BonsaiProduct product = sampleProduct("PB-01", "Phân bón cũ", 120_000L);
 		OrderItemSnapshot snapshot = OrderItemSnapshot.fromProduct(product, 2);
 
-		// Đổi tên, đổi giá và ngừng kinh doanh sản phẩm hiện tại sau khi đã chốt đơn
 		product.setName("Phân bón đã đổi tên");
 		product.setPrice(BonsaiCurrencies.vnd(190_000L));
 		product.discontinue();

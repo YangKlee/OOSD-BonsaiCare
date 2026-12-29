@@ -1,8 +1,6 @@
 package com.oosd.bonsaicare.service;
 
-import java.text.NumberFormat;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,21 +13,13 @@ import java.util.regex.Pattern;
 import org.salespointframework.payment.PaymentMethod;
 
 import com.oosd.bonsaicare.dto.OrderDetailView.PaymentDetailRow;
+import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiOrder;
 import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
 import com.oosd.bonsaicare.model.LegacyPaymentMethod;
 
-/**
- * Helper chuyển đổi bản chụp thanh toán {@code paymentDetailsSnapshot} sang các dòng hiển thị an toàn theo chuẩn PCI
- * (PAY-BR03, PAY-BR06) cho ba phương thức tại quầy (D18) và tương thích đọc lại đơn hàng lịch sử (COD, PAY_LATER).
- */
 final class OrderPaymentSnapshotFormatter {
 
-	private static final Locale VI_LOCALE = Locale.forLanguageTag("vi-VN");
-	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-	private static final Pattern RAW_CARD_NUMBER_PATTERN = Pattern.compile("\\b(?:\\d[\\s-]?){13,19}\\b");
-	private static final Pattern CVV_FRAGMENT_PATTERN =
-			Pattern.compile("(?i)(?:^|[;,\\s])(?:card_?cvv|cvv|cvc|security_?code)\\s*[:=]\\s*[^;,\\r\\n]+");
 	private static final Pattern JSON_PAIR_PATTERN =
 			Pattern.compile("\"([^\"]+)\"\\s*:\\s*(?:\"([^\"]*)\"|([^,}\\s]+))");
 
@@ -68,12 +58,6 @@ final class OrderPaymentSnapshotFormatter {
 		};
 	}
 
-	static String formatVnd(long amount) {
-		NumberFormat formatter = NumberFormat.getIntegerInstance(VI_LOCALE);
-		formatter.setGroupingUsed(true);
-		return formatter.format(amount) + " đ";
-	}
-
 	static List<PaymentDetailRow> formatPaymentRows(BonsaiOrder order) {
 		Map<String, String> parsed = parseKeyValues(order.getPaymentDetailsSnapshot());
 		List<PaymentDetailRow> rows = new ArrayList<>();
@@ -87,7 +71,6 @@ final class OrderPaymentSnapshotFormatter {
 				case "BANK_TRANSFER_QR" -> appendQrRows(rows, parsed, order);
 				case "PAY_LATER" -> appendLegacyPayLaterRows(rows, parsed);
 				default -> {
-					// Rơi về nhánh sanitizeFallback bên dưới.
 				}
 			}
 		}
@@ -119,7 +102,7 @@ final class OrderPaymentSnapshotFormatter {
 		String address = firstPresent(parsed, "shippingaddress", "shipping_address", "address", "diachi");
 
 		if (recipientName != null || recipientPhone != null) {
-			String maskedPhone = recipientPhone != null ? maskPhone(recipientPhone) : null;
+			String maskedPhone = recipientPhone != null ? PaymentSnapshotSanitizer.maskPhone(recipientPhone) : null;
 			String recipientDisplay = joinWithDot(recipientName, maskedPhone);
 			rows.add(new PaymentDetailRow("Người nhận", recipientDisplay));
 		}
@@ -137,7 +120,6 @@ final class OrderPaymentSnapshotFormatter {
 		if (card == null && order.getPaymentMethod() instanceof BonsaiPaymentMethod bpm) {
 			card = bpm.getMaskedSummary().split("\\|", 2)[0];
 		}
-		// Không hiển thị nguyên văn bản chụp thẻ, kể cả khi dữ liệu cũ đã có dấu che.
 		rows.add(new PaymentDetailRow("Số thẻ", maskCardNumber(card)));
 	}
 
@@ -222,16 +204,10 @@ final class OrderPaymentSnapshotFormatter {
 		if (key.isEmpty() || value == null || value.isBlank()) {
 			return;
 		}
-		if (isSensitiveKey(key)) {
+		if (PaymentSnapshotSanitizer.isSensitiveKey(key)) {
 			return;
 		}
 		target.putIfAbsent(key, value.trim());
-	}
-
-	private static boolean isSensitiveKey(String normalizedKey) {
-		return normalizedKey.contains("cvv")
-				|| normalizedKey.contains("cvc")
-				|| normalizedKey.contains("securitycode");
 	}
 
 	private static String normalizeKey(String rawKey) {
@@ -252,7 +228,7 @@ final class OrderPaymentSnapshotFormatter {
 		String digitsOnly = raw.replaceAll("[.,\\sđVNDvnd]+", "");
 		if (digitsOnly.matches("-?\\d+")) {
 			try {
-				return formatVnd(Long.parseLong(digitsOnly));
+				return BonsaiCurrencies.formatVnd(Long.parseLong(digitsOnly));
 			} catch (NumberFormatException ignored) {
 				return raw;
 			}
@@ -269,27 +245,10 @@ final class OrderPaymentSnapshotFormatter {
 
 	private static String formatDateOrRaw(String rawDate) {
 		try {
-			return LocalDate.parse(rawDate.trim()).format(DATE_FORMAT);
+			return LocalDate.parse(rawDate.trim()).format(ServiceFormatters.DATE_FORMATTER);
 		} catch (DateTimeParseException ex) {
 			return rawDate;
 		}
-	}
-
-	static String maskPhone(String rawPhone) {
-		if (rawPhone == null || rawPhone.isBlank()) {
-			return "";
-		}
-		String trimmed = rawPhone.trim();
-		if (trimmed.contains("•") || trimmed.contains("*")) {
-			return trimmed;
-		}
-		String digits = trimmed.replaceAll("\\D", "");
-		if (digits.length() >= 7) {
-			String prefix = digits.substring(0, 2);
-			String suffix = digits.substring(digits.length() - 3);
-			return prefix + "•• ••• " + suffix;
-		}
-		return trimmed;
 	}
 
 	private static String joinWithDot(String left, String right) {
@@ -303,11 +262,7 @@ final class OrderPaymentSnapshotFormatter {
 	}
 
 	static String maskCardNumber(String rawCard) {
-		String card = rawCard == null ? "" : rawCard.replaceAll("[\\s-]", "");
-		if (!card.matches("[0-9*Xx•]{0,15}[0-9]{4}")) {
-			return "**** **** **** ****";
-		}
-		return "**** **** **** " + card.substring(card.length() - 4);
+		return PaymentSnapshotSanitizer.maskCardNumber(rawCard);
 	}
 
 	private static String sanitizeFallback(BonsaiOrder order) {
@@ -319,23 +274,7 @@ final class OrderPaymentSnapshotFormatter {
 				raw = legacy.getMaskedSummary();
 			}
 		}
-		if (raw == null || raw.isBlank()) {
-			return null;
-		}
-		String withoutCvv = CVV_FRAGMENT_PATTERN.matcher(raw).replaceAll("").trim();
-		Matcher cardMatcher = RAW_CARD_NUMBER_PATTERN.matcher(withoutCvv);
-		StringBuilder sb = new StringBuilder();
-		while (cardMatcher.find()) {
-			String matched = cardMatcher.group();
-			String digits = matched.replaceAll("\\D", "");
-			if (digits.length() >= 13) {
-				cardMatcher.appendReplacement(sb, Matcher.quoteReplacement(maskCardNumber(digits)));
-			} else {
-				cardMatcher.appendReplacement(sb, Matcher.quoteReplacement(matched));
-			}
-		}
-		cardMatcher.appendTail(sb);
-		return sb.toString().trim();
+		return PaymentSnapshotSanitizer.sanitizeRawText(raw);
 	}
 
 }

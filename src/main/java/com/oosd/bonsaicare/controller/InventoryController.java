@@ -32,9 +32,6 @@ import com.oosd.bonsaicare.service.InventoryService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-/**
- * Controller quản lý tồn kho và tra cứu lịch sử phiếu nhập bất biến (chỉ dành cho {@code MANAGER}).
- */
 @Controller
 @RequestMapping("/inventory")
 @PreAuthorize("hasRole('MANAGER')")
@@ -99,24 +96,9 @@ public class InventoryController {
 			Model model,
 			HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
-		InventoryStockView selectedProduct = null;
-		ProductIdentifier productId = null;
-
-		if (form.getProductId() != null && !form.getProductId().isBlank()) {
-			productId = parseProductIdentifier(form.getProductId());
-			selectedProduct = inventoryService.getRestockTarget(productId);
-		}
-
-		OptionalInt parsedQuantity = OptionalInt.empty();
-		if (!bindingResult.hasFieldErrors("quantity")) {
-			parsedQuantity = form.parseQuantity();
-			if (parsedQuantity.isEmpty()) {
-				bindingResult.rejectValue(
-						"quantity",
-						InventoryRestockException.CODE_STOCK_OVERFLOW,
-						"Số lượng nhập vượt quá giới hạn tồn kho cho phép.");
-			}
-		}
+		ProductIdentifier productId = resolveOptionalProductId(form.getProductId());
+		InventoryStockView selectedProduct = (productId != null) ? inventoryService.getRestockTarget(productId) : null;
+		OptionalInt parsedQuantity = parseAndValidateQuantity(form, bindingResult);
 
 		if (bindingResult.hasErrors()) {
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
@@ -131,27 +113,57 @@ public class InventoryController {
 					form.getNote(),
 					currentUser,
 					authentication);
-			String unitName = selectedProduct.saleUnit().getDisplayName().toLowerCase(Locale.ROOT);
-			redirectAttributes.addFlashAttribute(
-					"flashSuccess",
-					"Đã nhập thêm " + receipt.getQuantity() + " " + unitName
-							+ " cho sản phẩm " + receipt.getProductCode()
-							+ ". Tồn mới: " + receipt.getStockAfter() + " " + unitName
-							+ ". Mã phiếu nhập: " + receipt.getReceiptNumber());
+			redirectAttributes.addFlashAttribute("flashSuccess", buildRestockSuccessMessage(receipt, selectedProduct));
 			return "redirect:/inventory";
 		} catch (InventoryRestockException ex) {
-			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			if (ex.getField() != null && !ex.getField().isBlank()) {
-				bindingResult.rejectValue(ex.getField(), ex.getErrorCode(), ex.getMessage());
-			} else {
-				model.addAttribute("errorMessage", ex.getMessage());
-			}
-			InventoryStockView latestProduct = productId != null
-					? inventoryService.getRestockTarget(productId)
-					: selectedProduct;
-			populateRestockModel(model, latestProduct);
-			return "inventory/restock";
+			return renderRestockError(model, response, bindingResult, productId, selectedProduct, ex);
 		}
+	}
+
+	private static ProductIdentifier resolveOptionalProductId(String rawProductId) {
+		return (rawProductId != null && !rawProductId.isBlank()) ? parseProductIdentifier(rawProductId) : null;
+	}
+
+	private static OptionalInt parseAndValidateQuantity(RestockRequest form, BindingResult bindingResult) {
+		if (bindingResult.hasFieldErrors("quantity")) {
+			return OptionalInt.empty();
+		}
+		OptionalInt parsedQuantity = form.parseQuantity();
+		if (parsedQuantity.isEmpty()) {
+			bindingResult.rejectValue(
+					"quantity",
+					InventoryRestockException.CODE_STOCK_OVERFLOW,
+					"Số lượng nhập vượt quá giới hạn tồn kho cho phép.");
+		}
+		return parsedQuantity;
+	}
+
+	private static String buildRestockSuccessMessage(StockReceipt receipt, InventoryStockView selectedProduct) {
+		String unitName = selectedProduct.saleUnit().getDisplayName().toLowerCase(Locale.ROOT);
+		return "Đã nhập thêm " + receipt.getQuantity() + " " + unitName
+				+ " cho sản phẩm " + receipt.getProductCode()
+				+ ". Tồn mới: " + receipt.getStockAfter() + " " + unitName
+				+ ". Mã phiếu nhập: " + receipt.getReceiptNumber();
+	}
+
+	private String renderRestockError(
+			Model model,
+			HttpServletResponse response,
+			BindingResult bindingResult,
+			ProductIdentifier productId,
+			InventoryStockView selectedProduct,
+			InventoryRestockException ex) {
+		response.setStatus(HttpStatus.BAD_REQUEST.value());
+		if (ex.getField() != null && !ex.getField().isBlank()) {
+			bindingResult.rejectValue(ex.getField(), ex.getErrorCode(), ex.getMessage());
+		} else {
+			model.addAttribute("errorMessage", ex.getMessage());
+		}
+		InventoryStockView latestProduct = (productId != null)
+				? inventoryService.getRestockTarget(productId)
+				: selectedProduct;
+		populateRestockModel(model, latestProduct);
+		return "inventory/restock";
 	}
 
 	private StockReceipt executeRestock(

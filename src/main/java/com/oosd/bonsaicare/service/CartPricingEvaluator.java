@@ -40,7 +40,7 @@ class CartPricingEvaluator {
 			return new PricingEvaluation(PriceBreakdown.ofBase(0L), null, false, null);
 		}
 
-		String normalizedCode = normalizeOptionalText(appliedVoucherCode);
+		String normalizedCode = ServiceFormatters.normalizeOptionalText(appliedVoucherCode);
 		LocalDateTime now = businessTime.getTime();
 		Voucher validVoucher = null;
 		String voucherError = null;
@@ -57,10 +57,6 @@ class CartPricingEvaluator {
 		PriceCalculator calculator = pricingPipelineFactory.buildCalculator(validVoucher);
 		PriceBreakdown breakdown = calculator.calculate(new PricingContext(subtotal, now));
 		return new PricingEvaluation(breakdown, normalizedCode, validVoucher != null, voucherError);
-	}
-
-	private static String normalizeOptionalText(String value) {
-		return (value == null || value.isBlank()) ? null : value.trim();
 	}
 
 	record PricingEvaluation(

@@ -1,7 +1,6 @@
 package com.oosd.bonsaicare.service;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -49,11 +48,6 @@ import com.oosd.bonsaicare.model.Voucher;
 import com.oosd.bonsaicare.repository.BonsaiCatalog;
 import com.oosd.bonsaicare.repository.VoucherRepository;
 
-/**
- * Dịch vụ truy vấn chỉ đọc lịch sử và chi tiết đơn hàng (FR-12, UC-ORD-01, A-07).
- * Tận dụng trực tiếp {@link OrderManagement} của Salespoint 11.0.0 và ánh xạ toàn bộ dữ liệu sang DTO bất biến
- * trong giao dịch {@code readOnly} để tuân thủ {@code spring.jpa.open-in-view=false}.
- */
 @Service
 @PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 @Transactional(readOnly = true)
@@ -62,7 +56,6 @@ public class OrderQueryService {
 	private static final Role ROLE_MANAGER = Role.of("MANAGER");
 	private static final Role ROLE_STAFF = Role.of("STAFF");
 	private static final Role ROLE_LEGACY_CUSTOMER = Role.of("CUSTOMER");
-	private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 	private static final int DEFAULT_PAGE_SIZE = 20;
 	private static final String SORT_PROPERTY_DATE_CREATED = "dateCreated";
 	private static final String SORT_PROPERTY_CREATED_AT = "createdAt";
@@ -84,26 +77,14 @@ public class OrderQueryService {
 			BonsaiCatalog bonsaiCatalog,
 			VoucherRepository voucherRepository,
 			UserAccountManagement userAccountManagement) {
-		this.orderManagement = orderManagement;
-		this.bonsaiCatalog = bonsaiCatalog;
-		this.voucherRepository = voucherRepository;
-		this.userAccountManagement = userAccountManagement;
+		this.orderManagement = Objects.requireNonNull(orderManagement, "OrderManagement không được để trống");
+		this.bonsaiCatalog = Objects.requireNonNull(bonsaiCatalog, "BonsaiCatalog không được để trống");
+		this.voucherRepository = Objects.requireNonNull(voucherRepository, "VoucherRepository không được để trống");
+		this.userAccountManagement = Objects.requireNonNull(
+				userAccountManagement,
+				"UserAccountManagement không được để trống");
 	}
 
-	/**
-	 * Tra cứu, tìm kiếm, lọc và phân trang danh sách lịch sử đơn hàng theo phạm vi vai trò
-	 * (US-13, FR-12.1, FR-12.2, A-07, GAP-03, D12).
-	 * Sử dụng trực tiếp {@link OrderManagement} của Salespoint và ánh xạ sang {@link OrderSummaryView}
-	 * chỉ với cột scalar trên bảng {@code ORDERS} để an toàn khi {@code open-in-view=false}.
-	 *
-	 * @param currentUser tài khoản đang đăng nhập
-	 * @param status chuỗi trạng thái lọc tùy chọn ({@code COMPLETED} hoặc {@code CANCELED}; giá trị khác được bỏ qua)
-	 * @param keyword từ khóa tìm kiếm tùy chọn ({@code orderCode}; {@code MANAGER} tìm thêm
-	 *     {@code creatorUsernameSnapshot})
-	 * @param pageable thông tin phân trang và sắp xếp (mặc định trang 0, cỡ 20, {@code dateCreated DESC})
-	 * @return trang {@link OrderSummaryView} trong đúng phạm vi quyền của {@code currentUser}
-	 * @throws AccessDeniedException nếu {@code currentUser} là {@code null} hoặc không có vai trò nội bộ
-	 */
 	public Page<OrderSummaryView> findOrders(
 			UserAccount currentUser,
 			String status,
@@ -128,12 +109,6 @@ public class OrderQueryService {
 		return findOrdersForStaff(currentUser, parsedStatus, normalizedKeyword, effectivePageable);
 	}
 
-	/**
-	 * Tra cứu chi tiết đơn hàng theo quyền sở hữu (A-07, D18).
-	 * {@code MANAGER} (gồm {@code MANAGER + STAFF}) xem mọi đơn. {@code STAFF} thuần
-	 * chỉ xem đơn do chính mình lập (khác chủ ném {@link AccessDeniedException} 403, không tồn tại ném
-	 * {@link OrderNotFoundException} 404).
-	 */
 	public OrderDetailView getOrderDetail(String rawOrderId, UserAccount currentUser) {
 		if (currentUser == null) {
 			throw new AccessDeniedException("Bạn cần đăng nhập để xem chi tiết đơn hàng.");
@@ -162,7 +137,7 @@ public class OrderQueryService {
 				order.getAppliedDiscountsSummary());
 
 		LocalDateTime createdAt = order.getDateCreated() != null ? order.getDateCreated() : order.getCompletedAt();
-		String createdAtFormatted = createdAt != null ? createdAt.format(DATE_TIME_FORMAT) : "";
+		String createdAtFormatted = createdAt != null ? createdAt.format(ServiceFormatters.DATE_TIME_FORMATTER) : "";
 
 		OrderStatus status = order.getOrderStatus();
 		boolean canReturnToCart = status == OrderStatus.CANCELED && isStaffOwner;
@@ -215,7 +190,6 @@ public class OrderQueryService {
 			return toPage(matched, effectivePageable);
 		}
 
-		// Tránh lọc keyword trên từng trang lẻ của findAll vì sẽ bỏ sót kết quả ở trang sau và làm sai totalElements.
 		List<BonsaiOrder> candidates = new ArrayList<>();
 		Set<OrderIdentifier> seenIds = new HashSet<>();
 		appendOrdersByStatus(candidates, seenIds, orderManagement.findBy(OrderStatus.COMPLETED), OrderStatus.COMPLETED);
@@ -231,7 +205,6 @@ public class OrderQueryService {
 			OrderStatus parsedStatus,
 			String normalizedKeyword,
 			Pageable effectivePageable) {
-		// Luôn giới hạn truy vấn theo currentUser (A-07) để cô lập hoàn toàn dữ liệu và totalElements của STAFF thuần.
 		List<BonsaiOrder> matched = streamOf(orderManagement.findBy(currentUser))
 				.filter(order -> matchesVisibleStatus(order.getOrderStatus(), parsedStatus))
 				.filter(order -> matchesKeyword(order, normalizedKeyword, false))
@@ -274,7 +247,6 @@ public class OrderQueryService {
 		if (sort == null || sort.isUnsorted()) {
 			return DEFAULT_SORT;
 		}
-		// Thực thể Order của Salespoint dùng thuộc tính JPA "dateCreated", quy đổi từ "createdAt" nếu caller truyền vào.
 		List<Sort.Order> orders = sort.stream()
 				.map(sortOrder -> SORT_PROPERTY_CREATED_AT.equalsIgnoreCase(sortOrder.getProperty())
 						? sortOrder.withProperty(SORT_PROPERTY_DATE_CREATED)
@@ -325,7 +297,6 @@ public class OrderQueryService {
 
 	private OrderSummaryView toSummaryView(BonsaiOrder order) {
 		String orderId = Objects.requireNonNull(order.getId(), "Mã định danh đơn hàng không được để trống").toString();
-		// Chỉ đọc cột scalar trên bảng ORDERS; không gọi getItemSnapshots(), getOrderLines(), getChargeLines(), getTotal().
 		return new OrderSummaryView(
 				orderId,
 				order.getOrderCode(),

@@ -20,6 +20,7 @@ import org.salespointframework.useraccount.Role;
 import org.salespointframework.useraccount.UserAccount;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -47,23 +48,6 @@ import com.oosd.bonsaicare.service.pricing.PriceCalculator;
 import com.oosd.bonsaicare.service.pricing.PricingContext;
 import com.oosd.bonsaicare.service.pricing.PricingPipelineFactory;
 
-/**
- * Dịch vụ điều phối giao dịch chốt đơn bán hàng tại quầy nguyên tử trong một {@code @Transactional} duy nhất
- * ({@code US-12}, {@code TASK-64}, {@code UC-SAL-01}, {@code FR-09..11}, {@code D9}, {@code D10}, {@code D12},
- * {@code D18}, {@code ADR-07}, {@code ADR-08}).
- *
- * <p>Bảo toàn các bất biến trọng yếu:
- * <ul>
- *   <li>Xác thực vai trò {@code STAFF}, dữ liệu giỏ, giá DB, voucher, khách vãng lai và thanh toán
- *       <strong>trước khi</strong> khóa tồn kho ({@code PAY-BR04}, {@code D10}).</li>
- *   <li>Khóa bi quan {@code PESSIMISTIC_WRITE} theo {@code productId} tăng dần để chống deadlock
- *       và chống bán vượt đồng thời ({@code BR-06}, {@code D12}).</li>
- *   <li>Không sử dụng {@code Propagation.REQUIRES_NEW}: nhánh mô phỏng thanh toán thất bại gọi
- *       {@code orderManagement.cancelOrder(...)} trong cùng giao dịch để lưu đơn {@code CANCELED}
- *       với tồn kho ròng {@code = 0} ({@code D9}, {@code ADR-07}).</li>
- *   <li>Không ghi log số thẻ đầy đủ, {@code CVV}, tên hay số điện thoại người mua ({@code NFR-02}, {@code PAY-BR03}).</li>
- * </ul>
- */
 @Service
 @PreAuthorize("hasRole('STAFF')")
 public class SalesService {
@@ -78,19 +62,9 @@ public class SalesService {
 	private final PaymentProcessor paymentProcessor;
 	private final OrderManagement<BonsaiOrder> orderManagement;
 	private final BusinessTime businessTime;
-	private final CheckoutOrderAssembler orderAssembler = new CheckoutOrderAssembler();
+	private final CheckoutOrderAssembler orderAssembler;
 
-	/**
-	 * Khởi tạo {@link SalesService} với đầy đủ thành phần điều phối qua constructor injection.
-	 *
-	 * @param catalog kho danh mục sản phẩm {@link BonsaiCatalog}
-	 * @param inventoryService dịch vụ tồn kho cung cấp khóa {@code PESSIMISTIC_WRITE}
-	 * @param voucherService dịch vụ xác thực mã voucher ({@code EX-05})
-	 * @param pricingPipelineFactory factory dựng chuỗi Decorator tính giá ({@code D8})
-	 * @param paymentProcessor bộ điều phối thanh toán Strategy ({@code D18})
-	 * @param orderManagement quản lý đơn hàng trực tiếp của Salespoint ({@code D12})
-	 * @param businessTime nguồn thời gian nghiệp vụ chuẩn {@code UTC+7} ({@code D13})
-	 */
+	@Autowired
 	public SalesService(
 			BonsaiCatalog catalog,
 			InventoryService inventoryService,
@@ -98,7 +72,8 @@ public class SalesService {
 			PricingPipelineFactory pricingPipelineFactory,
 			PaymentProcessor paymentProcessor,
 			OrderManagement<BonsaiOrder> orderManagement,
-			BusinessTime businessTime) {
+			BusinessTime businessTime,
+			CheckoutOrderAssembler orderAssembler) {
 		this.catalog = Objects.requireNonNull(catalog, "BonsaiCatalog không được để trống.");
 		this.inventoryService = Objects.requireNonNull(inventoryService, "InventoryService không được để trống.");
 		this.voucherService = Objects.requireNonNull(voucherService, "VoucherService không được để trống.");
@@ -108,36 +83,28 @@ public class SalesService {
 		this.paymentProcessor = Objects.requireNonNull(paymentProcessor, "PaymentProcessor không được để trống.");
 		this.orderManagement = Objects.requireNonNull(orderManagement, "OrderManagement không được để trống.");
 		this.businessTime = Objects.requireNonNull(businessTime, "BusinessTime không được để trống.");
+		this.orderAssembler = Objects.requireNonNull(orderAssembler, "CheckoutOrderAssembler không được để trống.");
 	}
 
-	/**
-	 * Điều phối toàn bộ quy trình chốt đơn tại quầy trong một giao dịch nguyên tử duy nhất.
-	 *
-	 * <p>Hợp đồng hậu điều kiện (DbC):
-	 * <ul>
-	 *   <li>Thành công ({@code simulateSuccess == true}): lưu đơn {@code COMPLETED} ({@code PAID}) kèm bản chụp
-	 *       bất biến và trừ tồn đúng 1 lần; không tự xóa {@code cart} để tầng Controller chỉ dọn phiên sau khi
-	 *       giao dịch commit thành công ({@code TASK-65}).</li>
-	 *   <li>Mô phỏng thất bại ({@code simulateSuccess == false}): hủy đơn qua {@code cancelOrder} trong cùng
-	 *       giao dịch để lưu {@code CANCELED} ({@code FAILED}) với tồn kho ròng {@code = 0} ({@code D9}).</li>
-	 *   <li>Vi phạm điều kiện kiểm tra, đổi giá, thanh toán hoặc thiếu tồn: ném ngoại lệ nghiệp vụ để rollback
-	 *       toàn bộ giao dịch ({@code 0} đơn lưu, {@code 0} trừ tồn).</li>
-	 * </ul>
-	 *
-	 * @param cart giỏ hàng phiên làm việc hiện tại
-	 * @param appliedVoucherCode mã voucher đang gắn trong phiên (có thể {@code null} hoặc rỗng)
-	 * @param paymentReq dữ liệu thanh toán và thông tin khách vãng lai tùy chọn từ biểu mẫu
-	 * @param expectedQrRef mã tham chiếu phiên QR do máy chủ giữ trong phiên làm việc (có thể {@code null})
-	 * @param currentUser tài khoản nhân viên bán hàng đang đăng nhập ({@code @LoggedIn})
-	 * @return {@link CheckoutResult} ở trạng thái hoàn tất hoặc thanh toán mô phỏng thất bại
-	 * @throws AccessDeniedException nếu người dùng thiếu vai trò {@code STAFF} hoặc không hợp lệ
-	 * @throws InvalidCartOperationException nếu giỏ trống hoặc dòng hàng có số lượng không nguyên dương
-	 * @throws ProductNotSellableException nếu sản phẩm không tồn tại, ngừng kinh doanh, thiếu hạn hoặc hết hạn
-	 * @throws PriceChangedException nếu giá DB đã đổi so với giá chụp trong giỏ ({@code 409}, đã cập nhật lại giỏ)
-	 * @throws InvalidVoucherException nếu mã voucher không còn hợp lệ tại thời điểm chốt đơn ({@code 400})
-	 * @throws InvalidPaymentException nếu thông tin khách vãng lai hoặc thanh toán không hợp lệ ({@code 400})
-	 * @throws InsufficientStockException nếu bất kỳ mặt hàng nào thiếu tồn kho ({@code 409})
-	 */
+	SalesService(
+			BonsaiCatalog catalog,
+			InventoryService inventoryService,
+			VoucherService voucherService,
+			PricingPipelineFactory pricingPipelineFactory,
+			PaymentProcessor paymentProcessor,
+			OrderManagement<BonsaiOrder> orderManagement,
+			BusinessTime businessTime) {
+		this(
+				catalog,
+				inventoryService,
+				voucherService,
+				pricingPipelineFactory,
+				paymentProcessor,
+				orderManagement,
+				businessTime,
+				new CheckoutOrderAssembler());
+	}
+
 	@PreAuthorize("hasRole('STAFF')")
 	@Transactional(rollbackFor = OrderCompletionFailure.class)
 	public CheckoutResult checkout(
@@ -236,8 +203,6 @@ public class SalesService {
 		long cartLineTotal = BonsaiCurrencies.toVndLong(item.getPrice());
 		long cartProductUnitPrice = BonsaiCurrencies.toVndLong(rawProduct.getPrice());
 
-		// So sánh cả tổng tiền bất biến trên CartItem lẫn đơn giá trên tham chiếu Product để bắt đúng đổi giá
-		// ngay cả khi thực thể Product bị cập nhật tại chỗ trong cùng bộ nhớ.
 		boolean priceChanged = (cartLineTotal != expectedLineTotal) || (cartProductUnitPrice != currentUnitPrice);
 		long oldUnitPrice = (cartLineTotal != expectedLineTotal)
 				? (cartLineTotal / quantity)
@@ -300,16 +265,14 @@ public class SalesService {
 		for (ResolvedCartLine line : resolvedLines) {
 			if (line.priceChanged()) {
 				changedDescriptions.add(CartItemValidator.formatLabel(line.product())
-						+ " (" + orderAssembler.formatVnd(line.cartUnitPrice())
-						+ " → " + orderAssembler.formatVnd(line.currentUnitPrice()) + ")");
+						+ " (" + BonsaiCurrencies.formatVnd(line.cartUnitPrice())
+						+ " → " + BonsaiCurrencies.formatVnd(line.currentUnitPrice()) + ")");
 			}
 		}
 		if (changedDescriptions.isEmpty()) {
 			return;
 		}
 
-		// Phải xóa và nạp lại toàn bộ giỏ bằng thực thể DB mới vì CartItem.add(...) của Salespoint
-		// giữ nguyên tham chiếu Product và đơn giá cũ khi cộng dồn.
 		cart.clear();
 		for (ResolvedCartLine line : resolvedLines) {
 			cart.addOrUpdateItem(line.product(), line.quantityObj());
@@ -336,7 +299,7 @@ public class SalesService {
 	}
 
 	private Voucher validateOptionalVoucher(String appliedVoucherCode, long subtotal, LocalDateTime now) {
-		String normalizedCode = orderAssembler.normalizeOptionalText(appliedVoucherCode);
+		String normalizedCode = ServiceFormatters.normalizeOptionalText(appliedVoucherCode);
 		if (normalizedCode == null) {
 			return null;
 		}
@@ -354,7 +317,6 @@ public class SalesService {
 			PaymentRequest paymentReq,
 			String expectedQrRef,
 			long payableTotal) {
-		// Ghi đè tổng tiền và mã phiên QR bằng giá trị nguồn trên máy chủ trước khi kiểm tra/thực thi (BR-04, PAY-BR02).
 		PaymentRequest serverPaymentRequest = orderAssembler.prepareServerPaymentRequest(
 				paymentReq,
 				expectedQrRef,
@@ -364,7 +326,6 @@ public class SalesService {
 	}
 
 	private void lockAndVerifyFullOrderStock(List<ResolvedCartLine> resolvedLines) {
-		// Sắp xếp cố định theo productId tăng dần để phá điều kiện chờ vòng tròn giữa các giao dịch đồng thời (D12).
 		List<ResolvedCartLine> sortedLines = new ArrayList<>(resolvedLines);
 		sortedLines.sort(Comparator.comparing(line -> line.productId().toString()));
 
@@ -400,8 +361,6 @@ public class SalesService {
 	}
 
 	private CheckoutResult cancelOrderInSameTransaction(BonsaiOrder persistedOrder, String failureReason) {
-		// Giữ nguyên trong cùng transaction (cấm REQUIRES_NEW để tránh self-deadlock với khóa PESSIMISTIC_WRITE):
-		// Salespoint 11.0.0 phát OrderCompleted rồi OrderCanceled ngay lập tức nên tồn kho ròng = 0 (D9).
 		persistedOrder.recordCancelReason(failureReason);
 		orderManagement.cancelOrder(persistedOrder, failureReason);
 		LOG.info(

@@ -12,23 +12,12 @@ import org.springframework.stereotype.Service;
 import com.oosd.bonsaicare.exception.InvalidPaymentException;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 
-/**
- * Bộ điều phối thanh toán mô phỏng tại quầy theo Strategy Pattern (TASK-55, PAY-BR01, D18).
- * Tự động ánh xạ danh sách {@link PaymentStrategy} được inject qua constructor theo {@link PaymentMethodType}.
- */
 @Service
 public class PaymentProcessor {
 
 	private final Map<PaymentMethodType, PaymentStrategy> strategies;
 	private final List<PaymentMethodType> supportedMethods;
 
-	/**
-	 * Khởi tạo bộ điều phối với danh sách các chiến lược thanh toán được đăng ký trong hệ thống.
-	 *
-	 * @param strategyList danh sách cài đặt {@link PaymentStrategy}
-	 * @throws NullPointerException nếu danh sách hoặc phần tử chiến lược là {@code null}
-	 * @throws IllegalStateException nếu trùng lặp chiến lược cho cùng một {@link PaymentMethodType}
-	 */
 	public PaymentProcessor(List<PaymentStrategy> strategyList) {
 		Objects.requireNonNull(strategyList, "Danh sách PaymentStrategy không được để trống");
 		Map<PaymentMethodType, PaymentStrategy> map = new EnumMap<>(PaymentMethodType.class);
@@ -52,21 +41,14 @@ public class PaymentProcessor {
 
 	public QrPaymentPreview generateQrPreview(MonetaryAmount totalAmount, String qrTransferReference) {
 		PaymentStrategy strategy = resolve(PaymentMethodType.BANK_TRANSFER_QR);
-		if (!(strategy instanceof BankTransferQrPaymentStrategy qrStrategy)) {
+		if (!(strategy instanceof QrPreviewGenerator qrGenerator)) {
 			throw new InvalidPaymentException(
 					"methodType",
 					"Chiến lược chuyển khoản QR không hỗ trợ tạo mã xem trước.");
 		}
-		return qrStrategy.generatePreview(totalAmount, qrTransferReference);
+		return qrGenerator.generatePreview(totalAmount, qrTransferReference);
 	}
 
-	/**
-	 * Tìm chiến lược tương ứng với phương thức thanh toán tại quầy.
-	 *
-	 * @param methodType loại phương thức thanh toán
-	 * @return chiến lược xử lý tương ứng
-	 * @throws InvalidPaymentException nếu thiếu phương thức hoặc phương thức không được hỗ trợ tại quầy
-	 */
 	public PaymentStrategy resolve(PaymentMethodType methodType) {
 		if (methodType == null) {
 			throw new InvalidPaymentException("methodType", "Vui lòng chọn phương thức thanh toán.");
@@ -80,12 +62,6 @@ public class PaymentProcessor {
 		return strategy;
 	}
 
-	/**
-	 * Xác thực thuần túy dữ liệu thanh toán trước khi khóa tồn kho hoặc tạo đơn hàng (PAY-BR04).
-	 *
-	 * @param request dữ liệu thanh toán cần kiểm tra
-	 * @throws InvalidPaymentException nếu thiếu dữ liệu hoặc vi phạm quy tắc phương thức
-	 */
 	public void validate(PaymentRequest request) {
 		if (request == null) {
 			throw new InvalidPaymentException("Dữ liệu thanh toán không được để trống.");
@@ -93,13 +69,6 @@ public class PaymentProcessor {
 		resolve(request.methodType()).validate(request);
 	}
 
-	/**
-	 * Xác thực và ủy quyền thực thi thanh toán cho đúng {@link PaymentStrategy}.
-	 *
-	 * @param request dữ liệu thanh toán
-	 * @return kết quả thực thi thanh toán an toàn theo chuẩn PCI
-	 * @throws InvalidPaymentException nếu dữ liệu thanh toán không hợp lệ hoặc phương thức không được hỗ trợ
-	 */
 	public PaymentExecutionResult process(PaymentRequest request) {
 		if (request == null) {
 			throw new InvalidPaymentException("Dữ liệu thanh toán không được để trống.");

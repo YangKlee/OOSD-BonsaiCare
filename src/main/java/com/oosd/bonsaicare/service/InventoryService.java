@@ -2,7 +2,6 @@ package com.oosd.bonsaicare.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -37,7 +36,6 @@ import com.oosd.bonsaicare.repository.StockReceiptRepository;
 public class InventoryService {
 
 	private static final Logger LOG = LoggerFactory.getLogger(InventoryService.class);
-	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final int MAX_RECEIPT_NOTE_LENGTH = 255;
 
 	private final BonsaiCatalog catalog;
@@ -151,8 +149,6 @@ public class InventoryService {
 		}
 		validateRestockInputs(quantity, note);
 
-		// Lấy khóa ghi PESSIMISTIC_WRITE trên tồn kho trước khi đọc trạng thái và hạn sử dụng
-		// sản phẩm để đồng bộ thứ tự khóa với ProductService (D4, D12) và tránh đọc dữ liệu cũ.
 		UniqueInventoryItem lockedItem = acquirePessimisticLock(productId);
 		BonsaiProduct product = findProductOrThrow(productId);
 		catalog.refreshProduct(product);
@@ -219,11 +215,11 @@ public class InventoryService {
 					"Sản phẩm " + product.getProductCode() + " (" + product.getName()
 							+ ") thuộc nhóm phân bón nhưng chưa có hạn sử dụng hợp lệ.");
 		}
-		if (product.getExpiryDate() != null && product.getExpiryDate().isBefore(today)) {
+		if (product.isExpiredOn(today)) {
 			throw new InventoryRestockException(
 					InventoryRestockException.CODE_PRODUCT_NOT_SELLABLE,
 					"Sản phẩm " + product.getProductCode() + " (" + product.getName()
-							+ ") đã hết hạn sử dụng (" + product.getExpiryDate().format(DATE_FORMATTER)
+							+ ") đã hết hạn sử dụng (" + product.getExpiryDate().format(ServiceFormatters.DATE_FORMATTER)
 							+ "). Vui lòng chuyển ngừng kinh doanh mã này và tạo mã sản phẩm mới cho lô hạn mới theo quy tắc A-05.");
 		}
 	}

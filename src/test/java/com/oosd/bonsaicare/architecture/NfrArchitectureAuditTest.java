@@ -50,10 +50,6 @@ import com.oosd.bonsaicare.service.pricing.PricingDecorator;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * Kiểm thử tự động kiểm toán kiến trúc MVC phân tầng, nguyên tắc SRP/SOLID/DRY, Design Patterns
- * và mức độ tuân thủ 100% Salespoint Framework 11.0.0 ({@code TASK-77}, {@code TC-NFR-05}, {@code NFR-05}).
- */
 class NfrArchitectureAuditTest {
 
 	private static final Path MAIN_JAVA_ROOT = Path.of("src/main/java/com/oosd/bonsaicare");
@@ -196,7 +192,6 @@ class NfrArchitectureAuditTest {
 
 	@Test
 	void tcNfr05_designPatternsAndSalespointFrameworkContractsArePreserved() throws Exception {
-		// 1. Decorator + Template Method (EX-05, D8)
 		assertThat(Modifier.isAbstract(PricingDecorator.class.getModifiers())).isTrue();
 		assertThat(PriceCalculator.class).isAssignableFrom(PricingDecorator.class);
 		Method templateMethod = PricingDecorator.class.getDeclaredMethod("calculate", PricingContext.class);
@@ -208,7 +203,6 @@ class NfrArchitectureAuditTest {
 		assertThat(PricingDecorator.class).isAssignableFrom(PercentageVoucherDecorator.class);
 		assertThat(PricingDecorator.class).isAssignableFrom(OrderThresholdDiscountDecorator.class);
 
-		// 2. Strategy Pattern cho 03 phương thức thanh toán tại quầy (D18)
 		BusinessTime stubBusinessTime = mock(BusinessTime.class);
 		List<PaymentStrategy> strategies = List.of(
 				new CashPaymentStrategy(),
@@ -220,13 +214,43 @@ class NfrArchitectureAuditTest {
 				PaymentMethodType.CREDIT_CARD,
 				PaymentMethodType.BANK_TRANSFER_QR);
 
-		// 3. Kế thừa & tích hợp trực tiếp 100% Salespoint Framework 11.0.0
 		assertThat(BonsaicareApplication.class.isAnnotationPresent(EnableSalespoint.class)).isTrue();
 		assertThat(Product.class).isAssignableFrom(BonsaiProduct.class);
 		assertThat(Order.class).isAssignableFrom(BonsaiOrder.class);
 		assertThat(PaymentMethod.class).isAssignableFrom(BonsaiPaymentMethod.class);
 		assertThat(Catalog.class).isAssignableFrom(BonsaiCatalog.class);
 		assertThat(org.salespointframework.core.DataInitializer.class).isAssignableFrom(DataInitializer.class);
+	}
+
+	@Test
+	void tcNfr05_paymentProcessorDependsOnlyOnAbstractionsNotConcreteStrategies() throws IOException {
+		String source = stripComments(Files.readString(
+				MAIN_JAVA_ROOT.resolve("service/payment/PaymentProcessor.java"),
+				StandardCharsets.UTF_8));
+
+		assertThat(source)
+				.as("PaymentProcessor (Strategy Context) không được phụ thuộc hay downcast sang concrete strategy (DIP/OCP)")
+				.doesNotContain("CashPaymentStrategy")
+				.doesNotContain("CreditCardPaymentStrategy")
+				.doesNotContain("BankTransferQrPaymentStrategy");
+	}
+
+	@Test
+	void tcNfr05_allCustomExceptionsExtendBusinessRuleException() throws Exception {
+		List<Class<?>> exceptionPackageClasses = loadPackageClasses("exception");
+		List<String> violations = new ArrayList<>();
+
+		for (Class<?> type : exceptionPackageClasses) {
+			if (Throwable.class.isAssignableFrom(type)
+					&& !type.getSimpleName().equals("BusinessRuleException")
+					&& !com.oosd.bonsaicare.exception.BusinessRuleException.class.isAssignableFrom(type)) {
+				violations.add(type.getSimpleName());
+			}
+		}
+
+		assertThat(violations)
+				.as("Mọi ngoại lệ nghiệp vụ trong package exception phải kế thừa BusinessRuleException (SDD §6.3)")
+				.isEmpty();
 	}
 
 	private static List<Class<?>> loadAllMainClasses() throws Exception {

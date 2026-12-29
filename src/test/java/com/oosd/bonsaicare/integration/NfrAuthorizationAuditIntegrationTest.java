@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -62,10 +61,6 @@ import com.oosd.bonsaicare.service.SalesService;
 import com.oosd.bonsaicare.service.VoucherService;
 import com.oosd.bonsaicare.service.payment.PaymentRequest;
 
-/**
- * Kiểm thử kiểm toán toàn diện phòng thủ phân quyền 03 lớp theo từng dòng ma trận {@code BR-09}
- * ({@code TASK-77}, {@code TC-NFR-03}, {@code NFR-03}, {@code A-07}, {@code D1}, {@code D18}, {@code GAP-04}).
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -106,10 +101,8 @@ class NfrAuthorizationAuditIntegrationTest {
 
 	@Test
 	void tcNfr03_securityConfigAndAllBusinessControllersServicesEnforceMethodSecurity() throws Exception {
-		// Lớp 2 bật @EnableMethodSecurity trên SecurityConfig
 		assertThat(SecurityConfig.class.isAnnotationPresent(EnableMethodSecurity.class)).isTrue();
 
-		// Toàn bộ 05 Controller nghiệp vụ có @PreAuthorize khớp BR-09
 		assertThat(ProductController.class.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('MANAGER')");
 		assertThat(InventoryController.class.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('MANAGER')");
 		assertThat(VoucherController.class.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('MANAGER')");
@@ -117,7 +110,6 @@ class NfrAuthorizationAuditIntegrationTest {
 		assertThat(OrderController.class.getAnnotation(PreAuthorize.class).value())
 				.isEqualTo("hasAnyRole('MANAGER','STAFF')");
 
-		// Hai tuyến bán tại quầy trên ProductController ghi đè đúng hasRole('STAFF')
 		Method listCatalog = ProductController.class.getDeclaredMethod("listCatalog", java.util.Map.class,
 				org.springframework.ui.Model.class);
 		Method showCatalogDetail = ProductController.class.getDeclaredMethod("showCatalogDetail", String.class,
@@ -125,7 +117,6 @@ class NfrAuthorizationAuditIntegrationTest {
 		assertThat(listCatalog.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('STAFF')");
 		assertThat(showCatalogDetail.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('STAFF')");
 
-		// Toàn bộ 06 Service nghiệp vụ có @PreAuthorize (ở cấp lớp hoặc từng phương thức nghiệp vụ)
 		assertThat(CartService.class.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('STAFF')");
 		assertThat(SalesService.class.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasRole('STAFF')");
 		assertThat(OrderQueryService.class.getAnnotation(PreAuthorize.class).value())
@@ -135,7 +126,7 @@ class NfrAuthorizationAuditIntegrationTest {
 		assertAllPublicInstanceMethodsSecured(InventoryService.class, Set.of());
 		assertAllPublicInstanceMethodsSecured(
 				VoucherService.class,
-				Set.of("getThresholdPolicy", "validateAndGet", "currentBusinessTime"));
+				Set.of("currentBusinessTime"));
 	}
 
 	@Test
@@ -148,7 +139,6 @@ class NfrAuthorizationAuditIntegrationTest {
 		long productsBefore = bonsaiCatalog.count();
 		long vouchersBefore = voucherRepository.count();
 
-		// 1. STAFF thuần bị 403 trên 100% route quản trị (/products/**, /inventory/**, /vouchers/**)
 		List<String> managerGetRoutes = List.of(
 				"/products",
 				"/products/new",
@@ -185,7 +175,6 @@ class NfrAuthorizationAuditIntegrationTest {
 		assertThat(bonsaiCatalog.count()).isEqualTo(productsBefore);
 		assertThat(voucherRepository.count()).isEqualTo(vouchersBefore);
 
-		// 2. MANAGER thuần bị 403 trên 100% route bán tại quầy (/catalog/**, /cart/**, /sales/checkout)
 		List<String> staffGetRoutes = List.of(
 				"/catalog",
 				"/catalog/" + productId,
@@ -210,14 +199,12 @@ class NfrAuthorizationAuditIntegrationTest {
 					.andExpect(forwardedUrl("/error"));
 		}
 
-		// 3. MANAGER + STAFF (owner) truy cập hợp lệ cả 2 khu vực quản trị, bán tại quầy và lịch sử đơn
 		for (String route : List.of("/products", "/inventory", "/inventory/restock", "/inventory/receipts",
 				"/vouchers", "/catalog", "/cart", "/orders")) {
 			mockMvc.perform(get(route).with(user("owner").roles("MANAGER", "STAFF")))
 					.andExpect(status().isOk());
 		}
 
-		// 4. GAP-04: /h2-console/** bị chặn khi spring.h2.console.enabled=false
 		mockMvc.perform(get("/h2-console"))
 				.andExpect(redirectedUrl("/login"));
 		mockMvc.perform(get("/h2-console").with(user("manager").roles("MANAGER")))
@@ -229,25 +216,26 @@ class NfrAuthorizationAuditIntegrationTest {
 		UserAccount staff1 = userAccountManagement.findByUsername("staff1").orElseThrow();
 		ProductIdentifier existingId = bonsaiCatalog.findAll().stream().findFirst().orElseThrow().getId();
 
-		// Chưa đăng nhập -> bị chặn ở tầng proxy Service
 		SecurityContextHolder.clearContext();
 		assertDenied(() -> orderQueryService.findOrders(staff1, null, null, null));
 		assertDenied(() -> productService.searchManagedProducts(new CatalogSearchCriteria()));
 		assertDenied(() -> inventoryService.listInventory("all", null));
 		assertDenied(() -> inventoryService.acquirePessimisticLock(existingId));
 		assertDenied(() -> voucherService.listVouchers());
+		assertDenied(() -> voucherService.getThresholdPolicy());
+		assertDenied(() -> voucherService.validateAndGet("BONSAI10", 500_000L));
 		assertDenied(() -> cartService.clearCart(new Cart()));
 		assertDenied(() -> salesService.checkout(
 				new Cart(), null, PaymentRequest.cash(null, 100_000L, true), null, staff1));
 
-		// Vai trò CUSTOMER cũ (không phải vai trò nội bộ) -> bị chặn 100%
 		runAs("legacy_customer", "ROLE_CUSTOMER", () -> {
 			assertDenied(() -> orderQueryService.findOrders(staff1, null, null, null));
 			assertDenied(() -> productService.searchActiveCatalog(new CatalogSearchCriteria()));
 			assertDenied(() -> inventoryService.acquirePessimisticLock(existingId));
+			assertDenied(() -> voucherService.getThresholdPolicy());
+			assertDenied(() -> voucherService.validateAndGet("BONSAI10", 500_000L));
 		});
 
-		// STAFF thuần gọi trực tiếp Service quản trị -> AccessDeniedException
 		runAs("staff1", "ROLE_STAFF", () -> {
 			assertThatThrownBy(() -> productService.searchManagedProducts(new CatalogSearchCriteria()))
 					.isInstanceOf(AccessDeniedException.class);
@@ -257,7 +245,6 @@ class NfrAuthorizationAuditIntegrationTest {
 					.isInstanceOf(AccessDeniedException.class);
 		});
 
-		// MANAGER thuần gọi trực tiếp Service bán tại quầy -> AccessDeniedException
 		runAs("manager", "ROLE_MANAGER", () -> {
 			assertThatThrownBy(() -> productService.searchActiveCatalog(new CatalogSearchCriteria()))
 					.isInstanceOf(AccessDeniedException.class);

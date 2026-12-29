@@ -44,11 +44,6 @@ import com.oosd.bonsaicare.service.payment.PaymentRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-/**
- * Controller quản lý phiên giỏ hàng và gộp tuyến chốt đơn tại quầy ({@code D12}, {@code US-11}, {@code US-12}).
- * Khai báo đường dẫn đầy đủ trên từng handler để {@code @SessionAttributes} bao phủ cả {@code /cart/**}
- * lẫn {@code POST /sales/checkout}.
- */
 @Controller
 @PreAuthorize("hasRole('STAFF')")
 @SessionAttributes({
@@ -74,13 +69,6 @@ public class CartController {
 	private final SalesService salesService;
 	private final PaymentProcessor paymentProcessor;
 
-	/**
-	 * Khởi tạo {@link CartController} với dịch vụ giỏ hàng, dịch vụ chốt đơn và bộ điều phối thanh toán.
-	 *
-	 * @param cartService dịch vụ quản lý giỏ hàng phiên làm việc
-	 * @param salesService dịch vụ chốt đơn bán hàng tại quầy nguyên tử ({@code TASK-64})
-	 * @param paymentProcessor bộ điều phối thanh toán mô phỏng theo Strategy Pattern
-	 */
 	public CartController(CartService cartService, SalesService salesService, PaymentProcessor paymentProcessor) {
 		this.cartService = Objects.requireNonNull(cartService, "CartService không được để trống.");
 		this.salesService = Objects.requireNonNull(salesService, "SalesService không được để trống.");
@@ -107,16 +95,8 @@ public class CartController {
 			@ModelAttribute(ATTR_CART) Cart cart,
 			@ModelAttribute(ATTR_APPLIED_VOUCHER) String appliedVoucherCode,
 			@ModelAttribute(ATTR_QR_REFERENCE) String qrTransferReference,
-			@LoggedIn Optional<UserAccount> currentUser,
 			Model model) {
-		populateCartModel(
-				model,
-				cart,
-				appliedVoucherCode,
-				currentUser.orElse(null),
-				qrTransferReference,
-				null,
-				null);
+		populateCartModel(model, cart, appliedVoucherCode, qrTransferReference, null, null);
 		return VIEW_CART;
 	}
 
@@ -127,7 +107,6 @@ public class CartController {
 			@ModelAttribute(ATTR_CART) Cart cart,
 			@ModelAttribute(ATTR_APPLIED_VOUCHER) String appliedVoucherCode,
 			@ModelAttribute(ATTR_QR_REFERENCE) String qrTransferReference,
-			@LoggedIn Optional<UserAccount> currentUser,
 			Model model,
 			HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
@@ -138,17 +117,13 @@ public class CartController {
 			redirectAttributes.addFlashAttribute("flashSuccess", "Đã thêm sản phẩm vào giỏ hàng.");
 			return REDIRECT_CART;
 		} catch (InvalidCartOperationException | ProductNotSellableException | InvalidExpiryDateException ex) {
-			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			populateCartModel(
-					model, cart, appliedVoucherCode, currentUser.orElse(null),
-					qrTransferReference, ex.getMessage(), null);
-			return VIEW_CART;
+			return renderCartError(
+					model, response, HttpStatus.BAD_REQUEST,
+					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
 		} catch (InsufficientStockException ex) {
-			response.setStatus(HttpStatus.CONFLICT.value());
-			populateCartModel(
-					model, cart, appliedVoucherCode, currentUser.orElse(null),
-					qrTransferReference, ex.getMessage(), null);
-			return VIEW_CART;
+			return renderCartError(
+					model, response, HttpStatus.CONFLICT,
+					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
 		}
 	}
 
@@ -159,7 +134,6 @@ public class CartController {
 			@ModelAttribute(ATTR_CART) Cart cart,
 			@ModelAttribute(ATTR_APPLIED_VOUCHER) String appliedVoucherCode,
 			@ModelAttribute(ATTR_QR_REFERENCE) String qrTransferReference,
-			@LoggedIn Optional<UserAccount> currentUser,
 			Model model,
 			HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
@@ -169,17 +143,13 @@ public class CartController {
 			redirectAttributes.addFlashAttribute("flashSuccess", "Đã cập nhật số lượng sản phẩm.");
 			return REDIRECT_CART;
 		} catch (InvalidCartOperationException | ProductNotSellableException | InvalidExpiryDateException ex) {
-			response.setStatus(HttpStatus.BAD_REQUEST.value());
-			populateCartModel(
-					model, cart, appliedVoucherCode, currentUser.orElse(null),
-					qrTransferReference, ex.getMessage(), null);
-			return VIEW_CART;
+			return renderCartError(
+					model, response, HttpStatus.BAD_REQUEST,
+					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
 		} catch (InsufficientStockException ex) {
-			response.setStatus(HttpStatus.CONFLICT.value());
-			populateCartModel(
-					model, cart, appliedVoucherCode, currentUser.orElse(null),
-					qrTransferReference, ex.getMessage(), null);
-			return VIEW_CART;
+			return renderCartError(
+					model, response, HttpStatus.CONFLICT,
+					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
 		}
 	}
 
@@ -213,7 +183,6 @@ public class CartController {
 			@ModelAttribute(ATTR_CART) Cart cart,
 			@ModelAttribute(ATTR_APPLIED_VOUCHER) String appliedVoucherCode,
 			@ModelAttribute(ATTR_QR_REFERENCE) String qrTransferReference,
-			@LoggedIn Optional<UserAccount> currentUser,
 			Model model,
 			HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
@@ -225,12 +194,10 @@ public class CartController {
 					"Đã áp dụng mã voucher " + normalizedCode + ".");
 			return REDIRECT_CART;
 		} catch (InvalidVoucherException ex) {
-			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			model.addAttribute("voucherInput", (rawVoucherCode == null) ? "" : rawVoucherCode.trim());
-			populateCartModel(
-					model, cart, appliedVoucherCode, currentUser.orElse(null),
-					qrTransferReference, null, ex.getMessage());
-			return VIEW_CART;
+			return renderCartError(
+					model, response, HttpStatus.BAD_REQUEST,
+					cart, appliedVoucherCode, qrTransferReference, null, ex.getMessage());
 		}
 	}
 
@@ -241,22 +208,6 @@ public class CartController {
 		return REDIRECT_CART;
 	}
 
-	/**
-	 * Xác nhận chốt đơn bán hàng tại quầy qua {@link SalesService#checkout} và xử lý đầy đủ 5 nhánh phản hồi HTTP
-	 * ({@code TASK-65}, {@code SDD §5.1.4}, {@code SDD §6.3}, {@code D9}, {@code D11}, {@code D12}, {@code D18}).
-	 *
-	 * @param form biểu mẫu thanh toán và thông tin khách vãng lai tùy chọn
-	 * @param bindingResult kết quả kiểm tra định dạng biểu mẫu phía Web MVC
-	 * @param cart giỏ hàng phiên làm việc
-	 * @param appliedVoucherCode mã voucher đang gắn trong phiên làm việc
-	 * @param qrTransferReference mã tham chiếu phiên QR do máy chủ giữ
-	 * @param currentUser tài khoản nhân viên đang đăng nhập ({@code @LoggedIn})
-	 * @param model model truyền dữ liệu xuống view {@code cart/index}
-	 * @param response response để gắn mã trạng thái HTTP {@code 400}/{@code 409}
-	 * @param redirectAttributes flash attributes cho chuyển hướng PRG {@code 302}
-	 * @return tên view {@code cart/index} hoặc {@code redirect:/orders/{orderId}}
-	 * @throws AccessDeniedException khi phiên đăng nhập không hợp lệ
-	 */
 	@PostMapping("/sales/checkout")
 	public String checkout(
 			@Valid @ModelAttribute("paymentRequest") CartCheckoutForm form,
@@ -278,7 +229,6 @@ public class CartController {
 					model,
 					cart,
 					appliedVoucherCode,
-					actor,
 					qrTransferReference,
 					resolveBindingErrorMessage(bindingResult),
 					null,
@@ -308,7 +258,7 @@ public class CartController {
 			model.addAttribute("failedOrderId", result.orderIdValue());
 			model.addAttribute("failedOrderCode", result.orderCode());
 			model.addAttribute("paymentFailureMessage", result.failureReason());
-			populateCartModel(model, cart, appliedVoucherCode, actor, qrTransferReference, null, null, form);
+			populateCartModel(model, cart, appliedVoucherCode, qrTransferReference, null, null, form);
 			return VIEW_CART;
 		} catch (InvalidPaymentException
 				| InvalidVoucherException
@@ -318,13 +268,13 @@ public class CartController {
 			form.clearSensitiveCardFields();
 			response.setStatus(HttpStatus.BAD_REQUEST.value());
 			populateCartModel(
-					model, cart, appliedVoucherCode, actor, qrTransferReference, ex.getMessage(), null, form);
+					model, cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null, form);
 			return VIEW_CART;
 		} catch (PriceChangedException | InsufficientStockException ex) {
 			form.clearSensitiveCardFields();
 			response.setStatus(HttpStatus.CONFLICT.value());
 			populateCartModel(
-					model, cart, appliedVoucherCode, actor, qrTransferReference, ex.getMessage(), null, form);
+					model, cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null, form);
 			return VIEW_CART;
 		} catch (OrderCompletionFailure ex) {
 			form.clearSensitiveCardFields();
@@ -333,7 +283,6 @@ public class CartController {
 					model,
 					cart,
 					appliedVoucherCode,
-					actor,
 					qrTransferReference,
 					DEFAULT_STOCK_CHANGED_MESSAGE,
 					null,
@@ -342,11 +291,24 @@ public class CartController {
 		}
 	}
 
+	private String renderCartError(
+			Model model,
+			HttpServletResponse response,
+			HttpStatus status,
+			Cart cart,
+			String appliedVoucherCode,
+			String qrTransferReference,
+			String cartError,
+			String voucherInputError) {
+		response.setStatus(status.value());
+		populateCartModel(model, cart, appliedVoucherCode, qrTransferReference, cartError, voucherInputError);
+		return VIEW_CART;
+	}
+
 	private void populateCartModel(
 			Model model,
 			Cart cart,
 			String appliedVoucherCode,
-			UserAccount currentUser,
 			String qrTransferReference,
 			String cartError,
 			String voucherInputError) {
@@ -354,7 +316,6 @@ public class CartController {
 				model,
 				cart,
 				appliedVoucherCode,
-				currentUser,
 				qrTransferReference,
 				cartError,
 				voucherInputError,
@@ -365,12 +326,11 @@ public class CartController {
 			Model model,
 			Cart cart,
 			String appliedVoucherCode,
-			UserAccount currentUser,
 			String qrTransferReference,
 			String cartError,
 			String voucherInputError,
 			CartCheckoutForm submittedForm) {
-		CartView cartView = cartService.buildCartView(cart, appliedVoucherCode, currentUser, qrTransferReference);
+		CartView cartView = cartService.buildCartView(cart, appliedVoucherCode, qrTransferReference);
 		CartCheckoutForm checkoutForm;
 		if (submittedForm == null) {
 			checkoutForm = CartCheckoutForm.defaultForm(qrTransferReference);
