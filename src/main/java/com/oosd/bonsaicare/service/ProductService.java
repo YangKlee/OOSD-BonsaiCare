@@ -26,7 +26,6 @@ import com.oosd.bonsaicare.dto.ProductCreateRequest;
 import com.oosd.bonsaicare.dto.ProductDetailView;
 import com.oosd.bonsaicare.dto.ProductUpdateRequest;
 import com.oosd.bonsaicare.exception.DuplicateProductCodeException;
-import com.oosd.bonsaicare.exception.InvalidExpiryDateException;
 import com.oosd.bonsaicare.exception.InvalidProductException;
 import com.oosd.bonsaicare.exception.ProductAlreadyInactiveException;
 import com.oosd.bonsaicare.exception.ProductNotFoundException;
@@ -327,7 +326,8 @@ public class ProductService {
 				.filter(id -> stockById.getOrDefault(id, 0) <= 0)
 				.toList();
 		Set<ProductIdentifier> withHistory = withoutStock.isEmpty()
-				? Set.of() : catalog.findProductIdsWithHistory(withoutStock);
+				? Set.of()
+				: catalog.findProductIdsWithHistory(withoutStock);
 		return products.stream().map(product -> {
 			int stock = stockById.getOrDefault(product.getId(), 0);
 			boolean locked = stock > 0 || withHistory.contains(product.getId());

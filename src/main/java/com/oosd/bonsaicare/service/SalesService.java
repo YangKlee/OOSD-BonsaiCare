@@ -29,8 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.oosd.bonsaicare.dto.CheckoutResult;
 import com.oosd.bonsaicare.exception.InsufficientStockException;
 import com.oosd.bonsaicare.exception.InvalidCartOperationException;
-import com.oosd.bonsaicare.exception.InvalidPaymentException;
-import com.oosd.bonsaicare.exception.InvalidVoucherException;
 import com.oosd.bonsaicare.exception.PriceChangedException;
 import com.oosd.bonsaicare.exception.ProductNotSellableException;
 import com.oosd.bonsaicare.exception.ResourceNotFoundException;
@@ -160,13 +158,15 @@ public class SalesService {
 				|| currentUser.getId() == null
 				|| currentUser.getUsername() == null
 				|| currentUser.getUsername().isBlank()) {
-			throw new AccessDeniedException("Chỉ nhân viên bán hàng (STAFF) mới có quyền xác nhận thanh toán tại quầy.");
+			throw new AccessDeniedException(
+					"Chỉ nhân viên bán hàng (STAFF) mới có quyền xác nhận thanh toán tại quầy.");
 		}
 	}
 
 	private static void requireNonEmptyCart(Cart cart) {
 		if (cart == null || cart.isEmpty()) {
-			throw new InvalidCartOperationException("Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi thanh toán.");
+			throw new InvalidCartOperationException(
+					"Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi thanh toán.");
 		}
 	}
 
@@ -176,7 +176,8 @@ public class SalesService {
 			snapshotItems.add(item);
 		}
 		if (snapshotItems.isEmpty()) {
-			throw new InvalidCartOperationException("Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi thanh toán.");
+			throw new InvalidCartOperationException(
+					"Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi thanh toán.");
 		}
 
 		List<ResolvedCartLine> resolvedLines = new ArrayList<>(snapshotItems.size());
@@ -195,7 +196,8 @@ public class SalesService {
 		ProductIdentifier productId = rawProduct.getId();
 
 		BonsaiProduct dbProduct = catalog.findById(productId)
-				.orElseThrow(() -> new ProductNotSellableException("Sản phẩm trong giỏ không còn tồn tại trong hệ thống."));
+				.orElseThrow(
+						() -> new ProductNotSellableException("Sản phẩm trong giỏ không còn tồn tại trong hệ thống."));
 		CartItemValidator.requireSellableForCheckout(dbProduct, today);
 
 		long currentUnitPrice = extractPositiveUnitPrice(dbProduct);
@@ -255,7 +257,8 @@ public class SalesService {
 			return Math.multiplyExact(unitPrice, quantity);
 		} catch (ArithmeticException ex) {
 			throw new InvalidCartOperationException(
-					"Thành tiền của sản phẩm " + CartItemValidator.formatLabel(product) + " vượt quá giới hạn cho phép.",
+					"Thành tiền của sản phẩm " + CartItemValidator.formatLabel(product)
+							+ " vượt quá giới hạn cho phép.",
 					ex);
 		}
 	}
