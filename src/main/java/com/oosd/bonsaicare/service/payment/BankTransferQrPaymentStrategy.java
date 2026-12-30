@@ -15,24 +15,14 @@ import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiPaymentMethod;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 
-/**
- * Chiến lược thanh toán chuyển khoản ngân hàng qua mã QR tại quầy
- * (TASK-57, PAY-BR02, PAY-BR04..06, TC-PAY-03, TC-PAY-04, D18).
- */
 @Component
-public class BankTransferQrPaymentStrategy implements PaymentStrategy {
+public class BankTransferQrPaymentStrategy implements PaymentStrategy, QrPreviewGenerator {
 
 	private static final long DEFAULT_QR_TTL_MINUTES = 15L;
 	private static final String FAILURE_MESSAGE = "Chưa xác nhận được giao dịch chuyển khoản QR mô phỏng.";
 
 	private final BusinessTime businessTime;
 
-	/**
-	 * Khởi tạo chiến lược thanh toán chuyển khoản QR gắn nguồn thời gian {@link BusinessTime} của Salespoint
-	 * (múi giờ {@code Asia/Ho_Chi_Minh}, {@code D13}).
-	 *
-	 * @param businessTime nguồn thời gian nghiệp vụ chuẩn của Salespoint
-	 */
 	public BankTransferQrPaymentStrategy(BusinessTime businessTime) {
 		this.businessTime = Objects.requireNonNull(businessTime, "BusinessTime không được để trống");
 	}
@@ -42,10 +32,7 @@ public class BankTransferQrPaymentStrategy implements PaymentStrategy {
 		return PaymentMethodType.BANK_TRANSFER_QR;
 	}
 
-	public QrPaymentPreview generatePreview(MonetaryAmount totalAmount) {
-		return generatePreview(totalAmount, UUID.randomUUID().toString());
-	}
-
+	@Override
 	public QrPaymentPreview generatePreview(MonetaryAmount totalAmount, String qrTransferReference) {
 		long totalVnd = parseTotalVnd(totalAmount);
 		if (qrTransferReference == null || qrTransferReference.isBlank()) {
@@ -98,7 +85,6 @@ public class BankTransferQrPaymentStrategy implements PaymentStrategy {
 				PaymentMethodType.BANK_TRANSFER_QR,
 				PaymentMethodType.BANK_TRANSFER_QR.getDisplayName(),
 				"Mã GD: " + normalizedRef);
-		// Định dạng key=value tương thích trực tiếp với OrderPaymentSnapshotFormatter.appendQrRows
 		String snapshot = "txCode=" + normalizedRef + "; transferContent=" + transferContent;
 
 		if (!request.simulateSuccess()) {

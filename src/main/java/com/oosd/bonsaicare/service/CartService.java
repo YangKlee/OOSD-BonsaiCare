@@ -14,7 +14,6 @@ import org.salespointframework.order.CartItem;
 import org.salespointframework.quantity.Metric;
 import org.salespointframework.quantity.Quantity;
 import org.salespointframework.time.BusinessTime;
-import org.salespointframework.useraccount.UserAccount;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -105,7 +104,7 @@ public class CartService {
 		if (cartItemId != null && !cartItemId.isBlank()) {
 			cart.removeItem(cartItemId.trim());
 		}
-		return cart.isEmpty() ? null : normalizeOptionalText(appliedVoucherCode);
+		return cart.isEmpty() ? null : ServiceFormatters.normalizeOptionalText(appliedVoucherCode);
 	}
 
 	public String clearCart(Cart cart) {
@@ -121,7 +120,7 @@ public class CartService {
 			throw new InvalidVoucherException(
 					"Giỏ hàng đang trống, vui lòng thêm sản phẩm trước khi áp dụng mã voucher.");
 		}
-		String existingCode = normalizeOptionalText(currentAppliedCode);
+		String existingCode = ServiceFormatters.normalizeOptionalText(currentAppliedCode);
 		if (existingCode != null) {
 			throw new InvalidVoucherException(
 					"Mỗi đơn hàng chỉ được áp dụng tối đa 01 mã voucher. Vui lòng gỡ mã '"
@@ -136,7 +135,6 @@ public class CartService {
 	public CartView buildCartView(
 			Cart cart,
 			String appliedVoucherCode,
-			UserAccount currentUser,
 			String qrTransferReference) {
 		Objects.requireNonNull(cart, "Giỏ hàng không được để trống.");
 		if (cart.isEmpty()) {
@@ -195,12 +193,8 @@ public class CartService {
 	}
 
 	private static String resolveQrReference(String qrTransferReference) {
-		String normalized = normalizeOptionalText(qrTransferReference);
+		String normalized = ServiceFormatters.normalizeOptionalText(qrTransferReference);
 		return (normalized != null) ? normalized : UUID.randomUUID().toString();
-	}
-
-	private static String normalizeOptionalText(String value) {
-		return (value == null || value.isBlank()) ? null : value.trim();
 	}
 
 }

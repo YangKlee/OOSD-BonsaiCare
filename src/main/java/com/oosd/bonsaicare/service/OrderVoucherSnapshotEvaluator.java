@@ -5,13 +5,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.DiscountType;
 import com.oosd.bonsaicare.model.Voucher;
 
-/**
- * Helper đối chiếu chỉ đọc bản chụp voucher trên đơn hàng cũ với trạng thái hiện tại trong DB (TC-ORD-07, EX05-BR07)
- * và tạo dòng chú thích khuyến mãi ngắn gọn cho thẻ Tóm tắt đơn hàng.
- */
 final class OrderVoucherSnapshotEvaluator {
 
 	private OrderVoucherSnapshotEvaluator() {
@@ -139,7 +136,7 @@ final class OrderVoucherSnapshotEvaluator {
 				return true;
 			}
 			if (voucher.getMaxDiscountAmount() != null) {
-				String formattedMax = OrderPaymentSnapshotFormatter.formatVnd(voucher.getMaxDiscountAmount())
+				String formattedMax = BonsaiCurrencies.formatVnd(voucher.getMaxDiscountAmount())
 						.replace(" đ", "");
 				if (snapshot.toLowerCase(Locale.ROOT).contains("tối đa") && !snapshot.contains(formattedMax)) {
 					return true;
@@ -147,7 +144,7 @@ final class OrderVoucherSnapshotEvaluator {
 			}
 			return false;
 		}
-		String formattedAmount = OrderPaymentSnapshotFormatter.formatVnd(voucher.getDiscountValue())
+		String formattedAmount = BonsaiCurrencies.formatVnd(voucher.getDiscountValue())
 				.replace(" đ", "");
 		return !snapshot.contains(formattedAmount) && !snapshot.contains(String.valueOf(voucher.getDiscountValue()));
 	}
@@ -173,13 +170,13 @@ final class OrderVoucherSnapshotEvaluator {
 		if (type == DiscountType.PERCENTAGE) {
 			sb.append("giảm ").append(value).append("%");
 		} else {
-			sb.append("giảm ").append(OrderPaymentSnapshotFormatter.formatVnd(value));
+			sb.append("giảm ").append(BonsaiCurrencies.formatVnd(value));
 		}
 		if (minOrder != null && minOrder > 0) {
-			sb.append(" cho đơn từ ").append(OrderPaymentSnapshotFormatter.formatVnd(minOrder));
+			sb.append(" cho đơn từ ").append(BonsaiCurrencies.formatVnd(minOrder));
 		}
 		if (maxDiscount != null && maxDiscount > 0) {
-			sb.append(", tối đa ").append(OrderPaymentSnapshotFormatter.formatVnd(maxDiscount));
+			sb.append(", tối đa ").append(BonsaiCurrencies.formatVnd(maxDiscount));
 		}
 		sb.append(".");
 		return sb.toString();

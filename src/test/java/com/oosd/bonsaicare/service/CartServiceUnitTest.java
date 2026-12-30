@@ -278,7 +278,7 @@ class CartServiceUnitTest {
 
 	@Test
 	void buildCartView_emptyCartReturnsEmptyWithoutCallingPricingOrQr() {
-		CartView view = cartService.buildCartView(new Cart(), "BONSAI10", null, QR_REF);
+		CartView view = cartService.buildCartView(new Cart(), "BONSAI10", QR_REF);
 
 		assertThat(view.isEmpty()).isTrue();
 		assertThat(view.canCheckout()).isFalse();
@@ -311,7 +311,7 @@ class CartServiceUnitTest {
 		when(paymentProcessor.generateQrPreview(eq(BonsaiCurrencies.vnd(216_000L)), eq(QR_REF)))
 				.thenReturn(qrPreview);
 
-		CartView view = cartService.buildCartView(cart, "BONSAI10", null, QR_REF);
+		CartView view = cartService.buildCartView(cart, "BONSAI10", QR_REF);
 
 		assertThat(view.totalItemCount()).isEqualTo(2);
 		assertThat(view.priceBreakdown()).isEqualTo(expectedBreakdown);
@@ -346,7 +346,7 @@ class CartServiceUnitTest {
 		when(paymentProcessor.generateQrPreview(eq(BonsaiCurrencies.vnd(100_000L)), eq(QR_REF)))
 				.thenReturn(new QrPaymentPreview(QR_REF, 100_000L, "BONSAICARE 11111111", NOW.plusMinutes(15)));
 
-		CartView view = cartService.buildCartView(cart, "BONSAI10", null, QR_REF);
+		CartView view = cartService.buildCartView(cart, "BONSAI10", QR_REF);
 
 		assertThat(view.appliedVoucherCode()).isEqualTo("BONSAI10");
 		assertThat(view.voucherValid()).isFalse();
@@ -372,14 +372,14 @@ class CartServiceUnitTest {
 		when(paymentProcessor.generateQrPreview(eq(BonsaiCurrencies.vnd(300_000L)), eq(QR_REF)))
 				.thenReturn(new QrPaymentPreview(QR_REF, 300_000L, "BONSAICARE 11111111", NOW.plusMinutes(15)));
 
-		CartView view = cartService.buildCartView(cart, null, null, QR_REF);
+		CartView view = cartService.buildCartView(cart, null, QR_REF);
 
 		assertThat(view.canCheckout()).isFalse();
 		assertThat(view.lines().get(0).hasError()).isTrue();
 		assertThat(view.lines().get(0).lineError()).contains("ngừng kinh doanh");
 
 		inactiveNow.reactivate(TODAY);
-		CartView overStockView = cartService.buildCartView(cart, null, null, QR_REF);
+		CartView overStockView = cartService.buildCartView(cart, null, QR_REF);
 		assertThat(overStockView.canCheckout()).isFalse();
 		assertThat(overStockView.lines().get(0).hasStockIssue()).isTrue();
 		assertThat(overStockView.lines().get(0).lineError()).contains("chỉ còn 1");

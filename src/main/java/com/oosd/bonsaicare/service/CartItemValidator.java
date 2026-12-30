@@ -1,7 +1,6 @@
 package com.oosd.bonsaicare.service;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -29,7 +28,6 @@ import com.oosd.bonsaicare.repository.BonsaiCatalog;
 @Component
 class CartItemValidator {
 
-	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final String INVALID_QUANTITY_MESSAGE = "Số lượng phải là số nguyên lớn hơn 0.";
 
 	private final BonsaiCatalog catalog;
@@ -183,10 +181,6 @@ class CartItemValidator {
 		return "[" + product.getProductCode() + " – " + product.getName() + "]";
 	}
 
-	/**
-	 * Xác minh sản phẩm đủ điều kiện thanh toán tại thời điểm chốt đơn (trạng thái {@code ACTIVE}
-	 * và còn hạn sử dụng theo ngày nghiệp vụ {@code UTC+7}). Dùng chung nguồn quy tắc với giỏ hàng (DRY).
-	 */
 	static void requireSellableForCheckout(BonsaiProduct product, LocalDate today) {
 		Objects.requireNonNull(product, "Sản phẩm không được để trống.");
 		Objects.requireNonNull(today, "Ngày kiểm tra không được để trống.");
@@ -201,7 +195,7 @@ class CartItemValidator {
 		if (product.isExpiredOn(today)) {
 			throw new ProductNotSellableException(
 					"Sản phẩm " + formatLabel(product) + " đã hết hạn sử dụng ("
-							+ product.getExpiryDate().format(DATE_FORMATTER) + "), không thể thanh toán.");
+							+ product.getExpiryDate().format(ServiceFormatters.DATE_FORMATTER) + "), không thể thanh toán.");
 		}
 	}
 
@@ -213,7 +207,7 @@ class CartItemValidator {
 		if (product.isExpiredOn(today)) {
 			throw new InvalidExpiryDateException(
 					"Sản phẩm " + formatLabel(product) + " đã hết hạn sử dụng ("
-							+ product.getExpiryDate().format(DATE_FORMATTER) + ").");
+							+ product.getExpiryDate().format(ServiceFormatters.DATE_FORMATTER) + ").");
 		}
 	}
 
@@ -230,7 +224,7 @@ class CartItemValidator {
 		}
 		if (product.isExpiredOn(today)) {
 			return "Sản phẩm " + formatLabel(product) + " đã hết hạn sử dụng ("
-					+ product.getExpiryDate().format(DATE_FORMATTER) + ").";
+					+ product.getExpiryDate().format(ServiceFormatters.DATE_FORMATTER) + ").";
 		}
 		if (currentStock <= 0) {
 			return "Sản phẩm " + formatLabel(product) + " hiện đã hết hàng.";

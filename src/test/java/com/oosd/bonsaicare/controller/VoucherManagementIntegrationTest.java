@@ -31,6 +31,8 @@ import org.salespointframework.useraccount.UserAccountManagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,7 +112,6 @@ class VoucherManagementIntegrationTest {
 						not(containsString("step=\"1000\"")),
 						containsString("Giờ Việt Nam (UTC+7)"))));
 
-		// Tạo voucher PERCENTAGE và FIXED_AMOUNT
 		mockMvc.perform(post("/vouchers")
 				.with(csrf())
 				.param("code", rawCode)
@@ -138,7 +139,6 @@ class VoucherManagementIntegrationTest {
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/vouchers"));
 
-		// Kiểm tra BUG-49-04: FIXED_AMOUNT hiển thị dấu gạch dài — thay vì Không giới hạn
 		mockMvc.perform(get("/vouchers"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(allOf(
@@ -150,10 +150,8 @@ class VoucherManagementIntegrationTest {
 		assertThat(saved.getDiscountValue()).isEqualTo(15L);
 		assertThat(saved.isActive()).isTrue();
 
-		// Tạo một đơn hàng cũ đã chốt có snapshot voucher XANH_... (EX05-BR07 / TC-VCH-09)
 		BonsaiOrder completedOrder = persistCompletedOrderWithVoucherSnapshot(suffix, normalizedCode);
 
-		// Mở form sửa (code khóa readonly + nền xám)
 		mockMvc.perform(get("/vouchers/{id}/edit", saved.getId()))
 				.andExpect(status().isOk())
 				.andExpect(view().name("voucher/form"))
@@ -161,7 +159,6 @@ class VoucherManagementIntegrationTest {
 						containsString("readonly"),
 						containsString("bg-light"))));
 
-		// Sửa tỷ lệ giảm từ 15% -> 20%
 		mockMvc.perform(post("/vouchers/{id}", saved.getId())
 				.with(csrf())
 				.param("code", normalizedCode)
@@ -180,18 +177,17 @@ class VoucherManagementIntegrationTest {
 		assertThat(updated.getDiscountValue()).isEqualTo(20L);
 		assertThat(updated.getMaxDiscountAmount()).isEqualTo(80_000L);
 
-		// Đảo trạng thái active (bật -> tắt) và xác minh validateAndGet từ chối ngay lập tức
 		mockMvc.perform(post("/vouchers/{id}/toggle", saved.getId()).with(csrf()))
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/vouchers"));
 
 		assertThat(voucherRepository.findById(saved.getId()).orElseThrow().isActive()).isFalse();
+		SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
 		assertThatThrownBy(() -> voucherService.validateAndGet(
 				normalizedCode, 500_000L, LocalDateTime.of(2026, 12, 22, 12, 0, 0)))
 				.isInstanceOf(InvalidVoucherException.class)
 				.hasMessageContaining("tạm ngừng");
 
-		// Cập nhật chính sách ưu đãi ngưỡng động và xác minh singleton count == 1
 		mockMvc.perform(post("/vouchers/threshold")
 				.with(csrf())
 				.param("enabled", "true")
@@ -201,6 +197,7 @@ class VoucherManagementIntegrationTest {
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("/vouchers"));
 
+		SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
 		OrderThresholdPolicy policy = voucherService.getThresholdPolicy();
 		assertThat(thresholdPolicyRepository.count()).isEqualTo(1L);
 		assertThat(policy.isEnabled()).isTrue();
@@ -208,7 +205,6 @@ class VoucherManagementIntegrationTest {
 		assertThat(policy.getDiscountAmount()).isEqualTo(35_500L);
 		assertThat(policy.getLabel()).isEqualTo("Ưu đãi đơn từ 600.000 VND");
 
-		// Tắt ưu đãi ngưỡng với discountAmount = 0 hợp lệ -> 302
 		mockMvc.perform(post("/vouchers/threshold")
 				.with(csrf())
 				.param("enabled", "false")
@@ -219,9 +215,9 @@ class VoucherManagementIntegrationTest {
 				.andExpect(redirectedUrl("/vouchers"));
 
 		assertThat(thresholdPolicyRepository.count()).isEqualTo(1L);
+		SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
 		assertThat(voucherService.getThresholdPolicy().isEnabled()).isFalse();
 
-		// Kiểm chứng EX05-BR07: đơn hàng cũ giữ nguyên bản chụp voucher và số tiền sau khi sửa/tắt voucher & đổi ngưỡng
 		entityManager.flush();
 		entityManager.clear();
 		BonsaiOrder reloadedOrder = orderManagement.get(completedOrder.getId()).orElseThrow();
@@ -230,7 +226,6 @@ class VoucherManagementIntegrationTest {
 		assertThat(reloadedOrder.getTotalDiscountAmount()).isEqualTo(80_000L);
 		assertThat(reloadedOrder.getPayableTotal()).isEqualTo(420_000L);
 
-		// 404 khi ID không tồn tại (cả GET edit, POST update, POST toggle)
 		mockMvc.perform(get("/vouchers/999999/edit")).andExpect(status().isNotFound());
 		mockMvc.perform(post("/vouchers/999999")
 				.with(csrf())
@@ -265,7 +260,6 @@ class VoucherManagementIntegrationTest {
 
 		Voucher existing = voucherRepository.findByCode(code).orElseThrow();
 
-		// Trùng mã -> 400 + giữ lại dữ liệu hợp lệ + is-invalid trên trường code
 		mockMvc.perform(post("/vouchers")
 				.with(csrf())
 				.param("code", code.toLowerCase())
@@ -284,7 +278,6 @@ class VoucherManagementIntegrationTest {
 						containsString("is-invalid"),
 						containsString("đã tồn tại"))));
 
-		// BUG-49-02: Cố đổi code khi sửa -> 400 nhưng ô #voucherCode PHẢI khôi phục về mã gốc bất biến
 		mockMvc.perform(post("/vouchers/{id}", existing.getId())
 				.with(csrf())
 				.param("code", "MUTATED_" + suffix)
@@ -305,7 +298,6 @@ class VoucherManagementIntegrationTest {
 
 		assertThat(voucherRepository.findById(existing.getId()).orElseThrow().getCode()).isEqualTo(code);
 
-		// PERCENTAGE = 100%, 0%, maxDiscountAmount = 0 -> 400
 		mockMvc.perform(post("/vouchers")
 				.with(csrf())
 				.param("code", "P100_" + suffix)
@@ -340,7 +332,6 @@ class VoucherManagementIntegrationTest {
 				.param("validTo", "2026-12-31T23:59:59"))
 				.andExpect(status().isBadRequest());
 
-		// FIXED_AMOUNT kèm maxDiscountAmount -> 400
 		mockMvc.perform(post("/vouchers")
 				.with(csrf())
 				.param("code", "FIXCAP_" + suffix)
@@ -353,7 +344,6 @@ class VoucherManagementIntegrationTest {
 				.param("validTo", "2026-12-31T23:59:59"))
 				.andExpect(status().isBadRequest());
 
-		// validTo < validFrom và validTo == validFrom -> 400 + is-invalid trên validTo
 		mockMvc.perform(post("/vouchers")
 				.with(csrf())
 				.param("code", "DATE_" + suffix)
@@ -377,7 +367,6 @@ class VoucherManagementIntegrationTest {
 				.param("validTo", "2026-12-15T00:00:00"))
 				.andExpect(status().isBadRequest());
 
-		// BUG-49-05: typeMismatch phải trả tiếng Việt, không lộ java.lang.Long / java.time.LocalDateTime
 		mockMvc.perform(post("/vouchers")
 				.with(csrf())
 				.param("code", "TYPE_" + suffix)
@@ -394,7 +383,6 @@ class VoucherManagementIntegrationTest {
 						not(containsString("java.lang.Long")),
 						not(containsString("java.time.LocalDateTime")))));
 
-		// Threshold bật với discountAmount <= 0 -> 400 + is-invalid
 		mockMvc.perform(post("/vouchers/threshold")
 				.with(csrf())
 				.param("enabled", "true")
@@ -405,7 +393,6 @@ class VoucherManagementIntegrationTest {
 				.andExpect(view().name("voucher/list"))
 				.andExpect(content().string(containsString("is-invalid")));
 
-		// Thiếu CSRF token -> 403
 		mockMvc.perform(post("/vouchers")).andExpect(status().isForbidden());
 		mockMvc.perform(post("/vouchers/{id}", existing.getId())).andExpect(status().isForbidden());
 		mockMvc.perform(post("/vouchers/{id}/toggle", existing.getId())).andExpect(status().isForbidden());
@@ -441,7 +428,6 @@ class VoucherManagementIntegrationTest {
 		mockMvc.perform(post("/vouchers/1/toggle").with(csrf())).andExpect(status().isForbidden());
 		mockMvc.perform(post("/vouchers/threshold").with(csrf())).andExpect(status().isForbidden());
 
-		// Kiểm chứng BUG-49-03: Lớp 1 SecurityConfig chặn ngay cả URL sai kiểu/sai method/không tồn tại
 		mockMvc.perform(get("/vouchers/abc/edit")).andExpect(status().isForbidden());
 		mockMvc.perform(get("/vouchers/1/toggle")).andExpect(status().isForbidden());
 		mockMvc.perform(get("/vouchers/unknown")).andExpect(status().isForbidden());

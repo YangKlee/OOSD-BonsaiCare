@@ -1,13 +1,16 @@
 package com.oosd.bonsaicare.exception;
 
-public class InventoryRestockException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ResponseStatus(HttpStatus.BAD_REQUEST)
+public class InventoryRestockException extends BusinessRuleException {
 
 	public static final String CODE_PRODUCT_NOT_SELLABLE = "PRODUCT_NOT_SELLABLE";
 	public static final String CODE_INVALID_QUANTITY = "INVALID_RESTOCK_QUANTITY";
 	public static final String CODE_INVALID_NOTE = "INVALID_RESTOCK_NOTE";
 	public static final String CODE_STOCK_OVERFLOW = "STOCK_OVERFLOW";
 
-	private final String errorCode;
 	private final String field;
 
 	public InventoryRestockException(String errorCode, String message) {
@@ -15,13 +18,8 @@ public class InventoryRestockException extends RuntimeException {
 	}
 
 	public InventoryRestockException(String errorCode, String field, String message) {
-		super(message);
-		this.errorCode = errorCode;
+		super(errorCode, message);
 		this.field = field;
-	}
-
-	public String getErrorCode() {
-		return errorCode;
 	}
 
 	public String getField() {

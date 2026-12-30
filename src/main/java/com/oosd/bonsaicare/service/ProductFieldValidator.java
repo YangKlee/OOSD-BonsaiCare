@@ -1,12 +1,13 @@
 package com.oosd.bonsaicare.service;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Component;
 
 import com.oosd.bonsaicare.dto.ProductUpdateRequest;
 import com.oosd.bonsaicare.exception.InvalidExpiryDateException;
@@ -17,14 +18,10 @@ import com.oosd.bonsaicare.model.PlantType;
 import com.oosd.bonsaicare.model.ProductCategory;
 import com.oosd.bonsaicare.model.SaleUnit;
 
-/**
- * Thành phần chuyên trách kiểm tra, chuẩn hóa thuộc tính sản phẩm và cưỡng chế khóa bất biến
- * (SRP cho {@link ProductService}, {@code BR-PRD-01..07}, {@code D3}, {@code D4}, {@code D6}).
- */
-final class ProductFieldValidator {
+@Component
+class ProductFieldValidator {
 
 	private static final Pattern PRODUCT_CODE_PATTERN = Pattern.compile("^[A-Z0-9_-]{3,30}$");
-	private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
 	String normalizeAndValidateProductCode(String rawCode) {
 		if (rawCode == null || rawCode.isBlank()) {
@@ -136,7 +133,8 @@ final class ProductFieldValidator {
 		}
 		if (expiryDate != null && expiryDate.isBefore(today)) {
 			throw new InvalidExpiryDateException(
-					"Hạn sử dụng phải lớn hơn hoặc bằng ngày hiện tại (" + today.format(DATE_FORMATTER) + ")");
+					"Hạn sử dụng phải lớn hơn hoặc bằng ngày hiện tại ("
+							+ today.format(ServiceFormatters.DATE_FORMATTER) + ")");
 		}
 		return expiryDate;
 	}
@@ -149,9 +147,9 @@ final class ProductFieldValidator {
 			throw new InvalidExpiryDateException(
 					"Sản phẩm phân bón bắt buộc có hạn sử dụng trước khi mở bán lại. Hãy tạo mã mới cho lô hàng mới.");
 		}
-		if (expiryDate != null && expiryDate.isBefore(today)) {
+		if (product.isExpiredOn(today)) {
 			throw new InvalidExpiryDateException(
-					"Sản phẩm đã hết hạn sử dụng (" + expiryDate.format(DATE_FORMATTER)
+					"Sản phẩm đã hết hạn sử dụng (" + expiryDate.format(ServiceFormatters.DATE_FORMATTER)
 							+ "), không thể mở bán lại. Hãy tạo mã mới cho lô hàng mới.");
 		}
 	}

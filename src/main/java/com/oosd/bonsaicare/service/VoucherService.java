@@ -1,11 +1,8 @@
 package com.oosd.bonsaicare.service;
 
-import java.text.NumberFormat;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -18,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.oosd.bonsaicare.dto.ThresholdPolicyRequest;
 import com.oosd.bonsaicare.dto.VoucherRequest;
 import com.oosd.bonsaicare.exception.InvalidVoucherException;
+import com.oosd.bonsaicare.exception.ResourceNotFoundException;
+import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.DiscountType;
 import com.oosd.bonsaicare.model.OrderThresholdPolicy;
 import com.oosd.bonsaicare.model.Voucher;
@@ -29,8 +28,6 @@ public class VoucherService {
 
 	private static final Pattern VOUCHER_CODE_PATTERN = Pattern.compile("^[A-Z0-9_-]{3,30}$");
 	private static final Pattern MULTIPLE_VOUCHER_SEPARATOR = Pattern.compile("[,;\\s]+");
-	private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-	private static final Locale VIETNAMESE_LOCALE = Locale.forLanguageTag("vi-VN");
 
 	private final VoucherRepository voucherRepository;
 	private final OrderThresholdPolicyRepository thresholdPolicyRepository;
@@ -58,9 +55,10 @@ public class VoucherService {
 	public Voucher getVoucher(Long id) {
 		Objects.requireNonNull(id, "ID voucher không được để trống");
 		return voucherRepository.findById(id)
-				.orElseThrow(() -> new NoSuchElementException("Không tìm thấy mã voucher với ID: " + id));
+				.orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mã voucher với ID: " + id));
 	}
 
+	@PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 	@Transactional(readOnly = true)
 	public OrderThresholdPolicy getThresholdPolicy() {
 		return thresholdPolicyRepository.findTopByOrderByIdAsc()
@@ -73,7 +71,7 @@ public class VoucherService {
 		Objects.requireNonNull(request, "Dữ liệu voucher không được để trống");
 		String normalizedCode = normalizeAndValidateCode(request.getCode());
 		if (voucherRepository.existsByCode(normalizedCode)) {
-			throw new IllegalArgumentException("Mã voucher '" + normalizedCode + "' đã tồn tại");
+			throw new InvalidVoucherException("code", "Mã voucher '" + normalizedCode + "' đã tồn tại");
 		}
 		validateVoucherFields(request);
 
@@ -90,7 +88,7 @@ public class VoucherService {
 		try {
 			return voucherRepository.saveAndFlush(voucher);
 		} catch (DataIntegrityViolationException ex) {
-			throw new IllegalArgumentException("Mã voucher '" + normalizedCode + "' đã tồn tại", ex);
+			throw new InvalidVoucherException("code", "Mã voucher '" + normalizedCode + "' đã tồn tại", ex);
 		}
 	}
 
@@ -103,7 +101,7 @@ public class VoucherService {
 		if (request.getCode() != null && !request.getCode().isBlank()) {
 			String incomingCode = request.getCode().trim().toUpperCase(Locale.ROOT);
 			if (!existing.getCode().equals(incomingCode)) {
-				throw new IllegalArgumentException("Mã voucher là bất biến, không được phép chỉnh sửa");
+				throw new InvalidVoucherException("code", "Mã voucher là bất biến, không được phép chỉnh sửa");
 			}
 		}
 
@@ -133,12 +131,7 @@ public class VoucherService {
 	@Transactional
 	public OrderThresholdPolicy updateThresholdPolicy(ThresholdPolicyRequest request) {
 		Objects.requireNonNull(request, "Dữ liệu chính sách ưu đãi ngưỡng không được để trống");
-		if (request.getMinOrderAmount() == null) {
-			throw new IllegalArgumentException("Ngưỡng đơn tối thiểu không được để trống");
-		}
-		if (request.getDiscountAmount() == null) {
-			throw new IllegalArgumentException("Số tiền giảm theo ngưỡng không được để trống");
-		}
+		validateThresholdPolicyRequest(request);
 
 		LocalDateTime now = businessTime.getTime();
 		OrderThresholdPolicy policy = thresholdPolicyRepository.findTopByOrderByIdAsc()
@@ -160,11 +153,13 @@ public class VoucherService {
 		return thresholdPolicyRepository.save(policy);
 	}
 
+	@PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 	@Transactional(readOnly = true, noRollbackFor = InvalidVoucherException.class)
 	public Voucher validateAndGet(String rawCode, long subtotal) {
 		return validateAndGet(rawCode, subtotal, businessTime.getTime());
 	}
 
+	@PreAuthorize("hasAnyRole('MANAGER','STAFF')")
 	@Transactional(readOnly = true, noRollbackFor = InvalidVoucherException.class)
 	public Voucher validateAndGet(String rawCode, long subtotal, LocalDateTime now) {
 		Objects.requireNonNull(now, "Thời điểm kiểm tra voucher không được để trống");
@@ -187,17 +182,17 @@ public class VoucherService {
 		if (now.isBefore(voucher.getValidFrom())) {
 			throw new InvalidVoucherException(
 					"Mã voucher '" + normalizedCode + "' chưa đến thời gian hiệu lực (bắt đầu từ "
-							+ voucher.getValidFrom().format(DATE_TIME_FORMATTER) + ")");
+							+ voucher.getValidFrom().format(ServiceFormatters.DATE_TIME_FORMATTER) + ")");
 		}
 		if (now.isAfter(voucher.getValidTo())) {
 			throw new InvalidVoucherException(
 					"Mã voucher '" + normalizedCode + "' đã hết hạn sử dụng (hết hạn lúc "
-							+ voucher.getValidTo().format(DATE_TIME_FORMATTER) + ")");
+							+ voucher.getValidTo().format(ServiceFormatters.DATE_TIME_FORMATTER) + ")");
 		}
 		if (subtotal < voucher.getMinOrderAmount()) {
 			throw new InvalidVoucherException(
-					"Đơn hàng chưa đạt giá trị tối thiểu " + formatVnd(voucher.getMinOrderAmount())
-							+ " (hiện tại: " + formatVnd(subtotal) + ") để áp dụng mã '" + normalizedCode + "'");
+					"Đơn hàng chưa đạt giá trị tối thiểu " + BonsaiCurrencies.formatVndWithCode(voucher.getMinOrderAmount())
+							+ " (hiện tại: " + BonsaiCurrencies.formatVndWithCode(subtotal) + ") để áp dụng mã '" + normalizedCode + "'");
 		}
 		return voucher;
 	}
@@ -208,36 +203,92 @@ public class VoucherService {
 
 	private static String normalizeAndValidateCode(String rawCode) {
 		if (rawCode == null || rawCode.isBlank()) {
-			throw new IllegalArgumentException("Mã voucher không được để trống");
+			throw new InvalidVoucherException("code", "Mã voucher không được để trống");
 		}
 		String normalized = rawCode.trim().toUpperCase(Locale.ROOT);
 		if (!VOUCHER_CODE_PATTERN.matcher(normalized).matches()) {
-			throw new IllegalArgumentException(
+			throw new InvalidVoucherException(
+					"code",
 					"Mã voucher phải từ 3 đến 30 ký tự và chỉ chứa chữ cái, chữ số, dấu gạch dưới hoặc gạch ngang");
 		}
 		return normalized;
 	}
 
 	private static void validateVoucherFields(VoucherRequest request) {
+		if (request.getDescription() == null || request.getDescription().isBlank()) {
+			throw new InvalidVoucherException("description", "Mô tả voucher không được để trống");
+		}
+		String trimmedDesc = request.getDescription().trim();
+		if (trimmedDesc.length() < 2 || trimmedDesc.length() > 200) {
+			throw new InvalidVoucherException("description", "Mô tả voucher phải từ 2 đến 200 ký tự");
+		}
 		if (request.getDiscountType() == null) {
-			throw new IllegalArgumentException("Loại giảm giá không được để trống");
+			throw new InvalidVoucherException("discountType", "Loại giảm giá không được để trống");
 		}
 		if (request.getDiscountValue() == null) {
-			throw new IllegalArgumentException("Giá trị giảm không được để trống");
+			throw new InvalidVoucherException("discountValue", "Giá trị giảm không được để trống");
 		}
 		if (request.getMinOrderAmount() == null) {
-			throw new IllegalArgumentException("Giá trị đơn tối thiểu không được để trống");
+			throw new InvalidVoucherException("minOrderAmount", "Giá trị đơn tối thiểu không được để trống");
 		}
-		if (request.getValidFrom() == null || request.getValidTo() == null) {
-			throw new IllegalArgumentException("Thời gian hiệu lực voucher không được để trống");
+		if (request.getMinOrderAmount() < 0L) {
+			throw new InvalidVoucherException("minOrderAmount", "Giá trị đơn tối thiểu không được âm");
 		}
-		if (request.getDiscountType() == DiscountType.FIXED_AMOUNT && request.getMaxDiscountAmount() != null) {
-			throw new IllegalArgumentException("Voucher giảm tiền cố định không được có trần giảm tối đa");
+		if (request.getValidFrom() == null) {
+			throw new InvalidVoucherException("validFrom", "Thời điểm bắt đầu hiệu lực không được để trống");
+		}
+		if (request.getValidTo() == null) {
+			throw new InvalidVoucherException("validTo", "Thời điểm kết thúc hiệu lực không được để trống");
+		}
+		if (!request.getValidTo().isAfter(request.getValidFrom())) {
+			throw new InvalidVoucherException(
+					"validTo",
+					"Thời điểm kết thúc phải lớn hơn thời điểm bắt đầu hiệu lực");
+		}
+		if (request.getDiscountType() == DiscountType.PERCENTAGE) {
+			if (request.getDiscountValue() < 1L || request.getDiscountValue() > 99L) {
+				throw new InvalidVoucherException("discountValue", "Voucher phần trăm phải trong khoảng 1..99");
+			}
+			if (request.getMaxDiscountAmount() != null && request.getMaxDiscountAmount() <= 0L) {
+				throw new InvalidVoucherException("maxDiscountAmount", "Trần giảm giá tối đa phải lớn hơn 0 VND");
+			}
+		} else {
+			if (request.getDiscountValue() <= 0L) {
+				throw new InvalidVoucherException("discountValue", "Giá trị giảm cố định phải lớn hơn 0 VND");
+			}
+			if (request.getMaxDiscountAmount() != null) {
+				throw new InvalidVoucherException(
+						"maxDiscountAmount",
+						"Voucher giảm tiền cố định không được có trần giảm tối đa");
+			}
 		}
 	}
 
-	private static String formatVnd(long amount) {
-		return NumberFormat.getIntegerInstance(VIETNAMESE_LOCALE).format(amount) + " VND";
+	private static void validateThresholdPolicyRequest(ThresholdPolicyRequest request) {
+		if (request.getMinOrderAmount() == null) {
+			throw new InvalidVoucherException("minOrderAmount", "Ngưỡng đơn tối thiểu không được để trống");
+		}
+		if (request.getMinOrderAmount() < 0L) {
+			throw new InvalidVoucherException("minOrderAmount", "Ngưỡng đơn tối thiểu không được âm");
+		}
+		if (request.getDiscountAmount() == null) {
+			throw new InvalidVoucherException("discountAmount", "Số tiền giảm theo ngưỡng không được để trống");
+		}
+		if (request.getDiscountAmount() < 0L) {
+			throw new InvalidVoucherException("discountAmount", "Số tiền giảm theo ngưỡng không được âm");
+		}
+		if (request.isEnabled() && request.getDiscountAmount() <= 0L) {
+			throw new InvalidVoucherException(
+					"discountAmount",
+					"Khi bật chính sách ưu đãi ngưỡng, số tiền giảm phải lớn hơn 0 VND");
+		}
+		if (request.getLabel() == null || request.getLabel().isBlank()) {
+			throw new InvalidVoucherException("label", "Nhãn hiển thị ưu đãi ngưỡng không được để trống");
+		}
+		String trimmedLabel = request.getLabel().trim();
+		if (trimmedLabel.length() < 2 || trimmedLabel.length() > 150) {
+			throw new InvalidVoucherException("label", "Nhãn hiển thị ưu đãi ngưỡng phải từ 2 đến 150 ký tự");
+		}
 	}
 
 }

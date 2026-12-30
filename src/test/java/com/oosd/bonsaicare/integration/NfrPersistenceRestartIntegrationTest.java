@@ -55,11 +55,6 @@ import com.oosd.bonsaicare.service.SalesService;
 import com.oosd.bonsaicare.service.VoucherService;
 import com.oosd.bonsaicare.service.payment.PaymentRequest;
 
-/**
- * Kiểm thử tích hợp tắt/khởi động lại hoàn chỉnh trên H2 file cục bộ ({@code ./data/bonsaicare.mv.db})
- * xuyên suốt đủ 04 nghiệp vụ: Tạo sản phẩm, Nhập kho, Tạo voucher và Đặt đơn ({@code COMPLETED} & {@code CANCELED})
- * ({@code TASK-77}, {@code TC-NFR-04}, {@code NFR-04}, {@code A-09}).
- */
 class NfrPersistenceRestartIntegrationTest {
 
 	private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -87,7 +82,6 @@ class NfrPersistenceRestartIntegrationTest {
 		long policiesCount;
 		long ordersCount;
 
-		// Chu kỳ 1: Khởi động ứng dụng lần 1 với profile h2 -> tạo SP, nhập kho, tạo voucher, đặt 2 đơn -> tắt ứng dụng
 		try (ConfigurableApplicationContext ctx1 = startH2FileContext(jdbcUrl)) {
 			assertThat(TimeZone.getDefault().toZoneId()).isEqualTo(VN_ZONE);
 
@@ -109,7 +103,6 @@ class NfrPersistenceRestartIntegrationTest {
 			UserAccount manager = userAccountManagement.findByUsername("manager").orElseThrow();
 			UserAccount staff1 = userAccountManagement.findByUsername("staff1").orElseThrow();
 
-			// 1. Tạo sản phẩm + 2. Nhập kho 15 đơn vị + 3. Tạo voucher (dưới vai trò MANAGER)
 			ProductDetailView createdProduct;
 			StockReceipt savedReceipt;
 			Voucher savedVoucher;
@@ -150,15 +143,14 @@ class NfrPersistenceRestartIntegrationTest {
 				SecurityContextHolder.clearContext();
 			}
 
-			// 4. Đặt 01 đơn COMPLETED (áp voucher + ngưỡng đơn, thẻ tín dụng) và 01 đơn CANCELED (QR thất bại)
 			try {
 				authenticate("staff1", "ROLE_STAFF");
 
 				BonsaiProduct dbProduct = catalog.findById(createdProduct.id()).orElseThrow();
 				Cart cart1 = new Cart();
-				cart1.addOrUpdateItem(dbProduct, Quantity.of(3)); // 540.000 đ -> giảm voucher 50k + ngưỡng 20k = 470k
+				cart1.addOrUpdateItem(dbProduct, Quantity.of(3));
 				PaymentRequest cardPayment = PaymentRequest.creditCard(
-								null, "4532015112830366", "LE THI BEN VUNG", "12/30", "812", true)
+						null, "4532015112830366", "LE THI BEN VUNG", "12/30", "812", true)
 						.withCustomer("Lê Thị Bền Vững", "0912345678");
 				CheckoutResult completed = salesService.checkout(cart1, voucherCode, cardPayment, null, staff1);
 				assertThat(completed.completed()).isTrue();
@@ -189,7 +181,6 @@ class NfrPersistenceRestartIntegrationTest {
 			assertThat(ordersCount).isGreaterThanOrEqualTo(2);
 		}
 
-		// Chu kỳ 2: Khởi động lại ứng dụng trên đúng tệp H2 file đó -> xác minh 0 mất dữ liệu, 0 trùng seed
 		try (ConfigurableApplicationContext ctx2 = startH2FileContext(jdbcUrl)) {
 			assertThat(TimeZone.getDefault().toZoneId()).isEqualTo(VN_ZONE);
 
@@ -202,7 +193,6 @@ class NfrPersistenceRestartIntegrationTest {
 			OrderManagement<BonsaiOrder> orderManagement = ctx2.getBean(OrderManagement.class);
 			OrderQueryService orderQueryService = ctx2.getBean(OrderQueryService.class);
 
-			// 0 trùng lặp seed & 0 mất bản ghi trên toàn bộ 7 bảng trọng yếu
 			assertThat(userAccountManagement.findAll().stream().count()).isEqualTo(usersCount);
 			assertThat(catalog.count()).isEqualTo(productsCount);
 			assertThat(inventory.findAll().stream().count()).isEqualTo(inventoryCount);
@@ -213,7 +203,6 @@ class NfrPersistenceRestartIntegrationTest {
 					+ orderManagement.findBy(OrderStatus.CANCELED).stream().count();
 			assertThat(ordersCountAfterRestart).isEqualTo(ordersCount);
 
-			// Xác minh sản phẩm, tồn kho sau bán (15 - 3 = 12, đơn CANCELED tồn ròng = 0) & phiếu nhập
 			BonsaiProduct reloadedProduct = catalog.findByProductCode(productCode).orElseThrow();
 			assertThat(reloadedProduct.getPriceVnd()).isEqualTo(180_000L);
 			assertThat(inventory.findByProductIdentifier(reloadedProduct.getId()))
@@ -229,7 +218,6 @@ class NfrPersistenceRestartIntegrationTest {
 						assertThat(receipt.getStockAfter()).isEqualTo(15);
 					});
 
-			// Xác minh voucher còn nguyên vẹn
 			assertThat(voucherRepo.findByCode(voucherCode))
 					.isPresent()
 					.get()
@@ -239,7 +227,6 @@ class NfrPersistenceRestartIntegrationTest {
 						assertThat(v.getMaxDiscountAmount()).isEqualTo(50_000L);
 					});
 
-			// Xác minh cả 2 đơn hàng qua OrderQueryService (open-in-view=false, bản chụp nguyên vẹn)
 			UserAccount manager = userAccountManagement.findByUsername("manager").orElseThrow();
 			try {
 				authenticate("manager", "ROLE_MANAGER");
@@ -268,10 +255,10 @@ class NfrPersistenceRestartIntegrationTest {
 	}
 
 	@Test
-	@SuppressWarnings("unchecked")
 	void tcNfr04_mysqlCompatibilityModePersistsAndAvoidsDuplicateSeedAcrossRestarts(@TempDir Path tempDir) {
 		String dbPath = tempDir.resolve("bonsaicare-nfr04-mysql-mode").toString().replace("\\", "/");
-		String mysqlModeJdbcUrl = "jdbc:h2:file:" + dbPath + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE";
+		String mysqlModeJdbcUrl = "jdbc:h2:file:" + dbPath
+				+ ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE";
 
 		long usersCount;
 		long productsCount;

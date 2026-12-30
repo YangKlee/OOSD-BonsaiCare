@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import javax.money.MonetaryAmount;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,13 +21,8 @@ import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.PaymentMethodType;
 import com.oosd.bonsaicare.model.PaymentStatus;
 
-/**
- * Kiểm thử đơn vị JUnit 5 thuần cho Strategy Pattern thanh toán tại quầy (TASK-58, PAY-BR01..06, TC-PAY-01..06).
- * Không khởi động Spring context để chạy tức thì (&lt; 1 giây).
- */
 class PaymentProcessorTest {
 
-	// Thời điểm cố định: 24/12/2026 12:00 UTC+7 theo Salespoint BusinessTime
 	private static final LocalDateTime FIXED_NOW = LocalDateTime.of(2026, 12, 24, 12, 0);
 
 	private static final String VALID_VISA_PAN = "4111111111111111";
@@ -76,7 +73,6 @@ class PaymentProcessorTest {
 
 	@Test
 	void tcPay02_creditCardInvalidInputsThrowInvalidPaymentExceptionWithoutLeakingPanOrCvv() {
-		// Sai checksum Luhn
 		PaymentRequest badLuhn = PaymentRequest.creditCard(
 				BonsaiCurrencies.vnd(100_000L), INVALID_LUHN_PAN, "NGUYEN VAN A", "12/28", VALID_CVV, true);
 		assertThatThrownBy(() -> processor.process(badLuhn))
@@ -84,26 +80,22 @@ class PaymentProcessorTest {
 				.hasMessageNotContaining(INVALID_LUHN_PAN)
 				.hasMessageNotContaining(VALID_CVV);
 
-		// Tên chủ thẻ rỗng hoặc 1 ký tự
 		PaymentRequest shortHolder = PaymentRequest.creditCard(
 				BonsaiCurrencies.vnd(100_000L), VALID_VISA_PAN, "A", "12/28", VALID_CVV, true);
 		assertThatThrownBy(() -> processor.process(shortHolder))
 				.isInstanceOf(InvalidPaymentException.class);
 
-		// Thẻ hết hạn theo UTC+7 (11/26 < 12/26)
 		PaymentRequest expiredCard = PaymentRequest.creditCard(
 				BonsaiCurrencies.vnd(100_000L), VALID_VISA_PAN, "NGUYEN VAN A", "11/26", VALID_CVV, true);
 		assertThatThrownBy(() -> processor.process(expiredCard))
 				.isInstanceOf(InvalidPaymentException.class)
 				.hasMessageContaining("hết hạn");
 
-		// Sai định dạng MM/YY
 		PaymentRequest badExpiry = PaymentRequest.creditCard(
 				BonsaiCurrencies.vnd(100_000L), VALID_VISA_PAN, "NGUYEN VAN A", "13/28", VALID_CVV, true);
 		assertThatThrownBy(() -> processor.process(badExpiry))
 				.isInstanceOf(InvalidPaymentException.class);
 
-		// Sai CVV
 		PaymentRequest badCvv = PaymentRequest.creditCard(
 				BonsaiCurrencies.vnd(100_000L), VALID_VISA_PAN, "NGUYEN VAN A", "12/28", "12", true);
 		assertThatThrownBy(() -> processor.process(badCvv))
@@ -119,25 +111,21 @@ class PaymentProcessorTest {
 		assertThat(preview.transferContent()).startsWith("BONSAICARE ");
 		assertThat(preview.expiresAt()).isNotNull();
 
-		// Chưa xác nhận đã chuyển khoản -> InvalidPaymentException
 		PaymentRequest unconfirmed = PaymentRequest.bankTransferQr(
 				BonsaiCurrencies.vnd(420_000L), preview.qrSessionId(), preview.qrSessionId(), false, true);
 		assertThatThrownBy(() -> processor.process(unconfirmed))
 				.isInstanceOf(InvalidPaymentException.class);
 
-		// Thiếu mã tham chiếu -> InvalidPaymentException
 		PaymentRequest blankRef = PaymentRequest.bankTransferQr(
 				BonsaiCurrencies.vnd(420_000L), preview.qrSessionId(), "   ", true, true);
 		assertThatThrownBy(() -> processor.process(blankRef))
 				.isInstanceOf(InvalidPaymentException.class);
 
-		// Sai mã tham chiếu so với phiên QR -> InvalidPaymentException
 		PaymentRequest wrongRef = PaymentRequest.bankTransferQr(
 				BonsaiCurrencies.vnd(420_000L), preview.qrSessionId(), "WRONG-REF", true, true);
 		assertThatThrownBy(() -> processor.process(wrongRef))
 				.isInstanceOf(InvalidPaymentException.class);
 
-		// Hợp lệ -> PAID
 		PaymentRequest validQr = PaymentRequest.bankTransferQr(
 				BonsaiCurrencies.vnd(420_000L), preview.qrSessionId(), preview.qrSessionId(), true, true);
 		PaymentExecutionResult result = processor.process(validQr);
@@ -151,7 +139,6 @@ class PaymentProcessorTest {
 
 	@Test
 	void tcPay04_simulatedFailureReturnsFailedStatusWithReasonAndRedactsCardData() {
-		// Mô phỏng thẻ bị từ chối
 		PaymentRequest failedCard = PaymentRequest.creditCard(
 				BonsaiCurrencies.vnd(200_000L), VALID_VISA_PAN, "TRAN THI B", "06/29", VALID_CVV, false);
 		PaymentExecutionResult cardResult = processor.process(failedCard);
@@ -163,7 +150,6 @@ class PaymentProcessorTest {
 				.contains("XXXX-XXXX-XXXX-1111")
 				.doesNotContain(VALID_VISA_PAN, VALID_CVV);
 
-		// Mô phỏng QR chưa xác nhận giao dịch
 		QrPaymentPreview preview = qrStrategy.generatePreview(BonsaiCurrencies.vnd(150_000L));
 		PaymentRequest failedQr = PaymentRequest.bankTransferQr(
 				BonsaiCurrencies.vnd(150_000L), preview.qrSessionId(), preview.qrSessionId(), true, false);
@@ -199,7 +185,6 @@ class PaymentProcessorTest {
 
 	@Test
 	void tcPay06_cashPaymentCalculatesExactChangeAndRejectsInsufficientOrInvalidTendered() {
-		// Khách đưa dư: đơn 300.000, đưa 500.000 -> thối 200.000
 		PaymentRequest overpaid = PaymentRequest.cash(BonsaiCurrencies.vnd(300_000L), 500_000L, true);
 		PaymentExecutionResult result = processor.process(overpaid);
 
@@ -211,17 +196,14 @@ class PaymentProcessorTest {
 		assertThat(result.paymentDetailsSnapshot())
 				.contains("cashReceived=500000", "changeAmount=200000");
 
-		// Khách đưa vừa đủ -> tiền thối = 0
 		PaymentRequest exact = PaymentRequest.cash(BonsaiCurrencies.vnd(300_000L), 300_000L, true);
 		assertThat(processor.process(exact).changeAmount()).isZero();
 
-		// Thiếu tiền -> ném InvalidPaymentException chỉ rõ số tiền thiếu
 		PaymentRequest shortCash = PaymentRequest.cash(BonsaiCurrencies.vnd(300_000L), 200_000L, true);
 		assertThatThrownBy(() -> processor.process(shortCash))
 				.isInstanceOf(InvalidPaymentException.class)
 				.hasMessageContaining("100.000");
 
-		// Tiền khách đưa âm hoặc null -> InvalidPaymentException
 		assertThatThrownBy(() -> processor.process(PaymentRequest.cash(BonsaiCurrencies.vnd(300_000L), -10_000L, true)))
 				.isInstanceOf(InvalidPaymentException.class);
 		assertThatThrownBy(() -> processor.process(PaymentRequest.cash(BonsaiCurrencies.vnd(300_000L), null, true)))
@@ -278,6 +260,45 @@ class PaymentProcessorTest {
 				BonsaiCurrencies.vnd(100_000L),
 				"11111111-2222-3333-4444-555555555555"))
 				.isInstanceOf(InvalidPaymentException.class);
+	}
+
+	@Test
+	void generateQrPreview_delegatesToAnyQrPreviewGeneratorWithoutCouplingToConcreteStrategy() {
+		String sessionRef = "custom-qr-session-001";
+		LocalDateTime expiresAt = LocalDateTime.of(2026, 12, 24, 12, 30);
+
+		class CustomQrStrategy implements PaymentStrategy, QrPreviewGenerator {
+			@Override
+			public PaymentMethodType getSupportedMethod() {
+				return PaymentMethodType.BANK_TRANSFER_QR;
+			}
+
+			@Override
+			public void validate(PaymentRequest request) {
+			}
+
+			@Override
+			public PaymentExecutionResult process(PaymentRequest request) {
+				throw new UnsupportedOperationException("Không dùng trong test preview");
+			}
+
+			@Override
+			public QrPaymentPreview generatePreview(MonetaryAmount totalAmount, String qrTransferReference) {
+				return new QrPaymentPreview(
+						qrTransferReference,
+						BonsaiCurrencies.toVndLong(totalAmount),
+						"VIETQR " + qrTransferReference,
+						expiresAt);
+			}
+		}
+
+		PaymentProcessor customProcessor = new PaymentProcessor(List.of(cashStrategy, new CustomQrStrategy()));
+		QrPaymentPreview preview = customProcessor.generateQrPreview(BonsaiCurrencies.vnd(350_000L), sessionRef);
+
+		assertThat(preview.qrSessionId()).isEqualTo(sessionRef);
+		assertThat(preview.amountVnd()).isEqualTo(350_000L);
+		assertThat(preview.transferContent()).isEqualTo("VIETQR " + sessionRef);
+		assertThat(preview.expiresAt()).isEqualTo(expiresAt);
 	}
 
 	@Test

@@ -53,11 +53,6 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
 
-/**
- * Kiểm thử cây ngoại lệ {@link BusinessRuleException}, {@link GlobalExceptionHandler} và các trang lỗi
- * tiếng Việt {@code error/403}, {@code error/404}, {@code error/500}, {@code error/business}
- * (TASK-15, SDD §6.3, NFR-01, NFR-02).
- */
 class GlobalExceptionHandlerTest {
 
 	private MockMvc standaloneMockMvc;
@@ -97,6 +92,20 @@ class GlobalExceptionHandlerTest {
 		PriceChangedException priceChanged = new PriceChangedException("Giá đã thay đổi.");
 		assertThat(priceChanged).isInstanceOf(BusinessRuleException.class);
 		assertThat(priceChanged.getErrorCode()).isEqualTo("PRICE_CHANGED");
+
+		InvalidVoucherException invalidVoucher = new InvalidVoucherException("Mã voucher không hợp lệ.");
+		assertThat(invalidVoucher).isInstanceOf(BusinessRuleException.class);
+		assertThat(invalidVoucher.getErrorCode()).isEqualTo("INVALID_VOUCHER");
+
+		InventoryRestockException restockEx = new InventoryRestockException(
+				InventoryRestockException.CODE_INVALID_QUANTITY, "quantity", "Số lượng không hợp lệ.");
+		assertThat(restockEx).isInstanceOf(BusinessRuleException.class);
+		assertThat(restockEx.getErrorCode()).isEqualTo("INVALID_RESTOCK_QUANTITY");
+		assertThat(restockEx.getField()).isEqualTo("quantity");
+
+		ResourceNotFoundException notFound = new ResourceNotFoundException("Không tìm thấy tài nguyên.");
+		assertThat(notFound).isInstanceOf(BusinessRuleException.class);
+		assertThat(notFound.getErrorCode()).isEqualTo("RESOURCE_NOT_FOUND");
 	}
 
 	@Test
@@ -155,6 +164,18 @@ class GlobalExceptionHandlerTest {
 				.andExpect(view().name("error/business"))
 				.andExpect(model().attribute("statusCode", 409))
 				.andExpect(model().attribute("errorCode", "PRICE_CHANGED"));
+
+		standaloneMockMvc.perform(get("/test/invalid-voucher"))
+				.andExpect(status().isBadRequest())
+				.andExpect(view().name("error/business"))
+				.andExpect(model().attribute("statusCode", 400))
+				.andExpect(model().attribute("errorCode", "INVALID_VOUCHER"));
+
+		standaloneMockMvc.perform(get("/test/inventory-restock"))
+				.andExpect(status().isBadRequest())
+				.andExpect(view().name("error/business"))
+				.andExpect(model().attribute("statusCode", 400))
+				.andExpect(model().attribute("errorCode", "INVALID_RESTOCK_QUANTITY"));
 	}
 
 	@Test
@@ -196,7 +217,6 @@ class GlobalExceptionHandlerTest {
 
 	@Test
 	void preservesHttp4xxStatusesForStandardSpringMvcExceptions() throws Exception {
-		// HttpRequestMethodNotSupportedException -> 405 (không bị biến thành 500)
 		standaloneMockMvc.perform(post("/test/typed").param("count", "1"))
 				.andExpect(status().isMethodNotAllowed())
 				.andExpect(view().name("error/business"))
@@ -204,7 +224,6 @@ class GlobalExceptionHandlerTest {
 				.andExpect(model().attribute("errorCode", "REQUEST_ERROR"))
 				.andExpect(model().attribute("errorMessage", "Phương thức yêu cầu không được hỗ trợ."));
 
-		// MissingServletRequestParameterException -> 400 (không bị biến thành 500)
 		standaloneMockMvc.perform(get("/test/typed"))
 				.andExpect(status().isBadRequest())
 				.andExpect(view().name("error/business"))
@@ -295,6 +314,19 @@ class GlobalExceptionHandlerTest {
 			throw new PriceChangedException("Giá sản phẩm đã cập nhật từ 80.000 đ sang 90.000 đ.");
 		}
 
+		@GetMapping("/test/invalid-voucher")
+		String invalidVoucher() {
+			throw new InvalidVoucherException("Mã voucher không tồn tại hoặc đã hết hạn.");
+		}
+
+		@GetMapping("/test/inventory-restock")
+		String inventoryRestock() {
+			throw new InventoryRestockException(
+					InventoryRestockException.CODE_INVALID_QUANTITY,
+					"quantity",
+					"Số lượng nhập kho phải lớn hơn 0.");
+		}
+
 		@GetMapping("/test/access-denied")
 		String accessDenied() {
 			throw new AccessDeniedException("Không có quyền truy cập.");
@@ -328,8 +360,6 @@ class GlobalExceptionHandlerTest {
 		@Controller
 		static class PreAuthorizedProbeController {
 
-			// Dùng prefix /images/** (được permitAll trong SecurityConfig) để request ẩn danh vượt qua URL filter
-			// và chạm đúng tầng @PreAuthorize, kiểm chứng thực tế nhánh rethrow của GlobalExceptionHandler.
 			@GetMapping("/images/probe-protected-method")
 			@PreAuthorize("hasRole('MANAGER')")
 			String protectedMethod() {
