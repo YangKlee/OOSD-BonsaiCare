@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title th:text="${product.name()}">Chi tiết sản phẩm</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div class="mb-4 pb-4 border-bottom">
+		<a class="bonsai-back-link mb-3" th:href="${isManagerView} ? @{/products} : @{/catalog}">
+			<span aria-hidden="true">←</span>
+			<span th:text="${isManagerView ? 'Quản lý sản phẩm' : 'Danh mục sản phẩm'}"></span>
+		</a>
+		<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+			<div class="text-break">
+				<h1 class="bonsai-page-title mb-2" th:text="${product.name()}"></h1>
+				<div class="bonsai-page-subtitle">
+					<span th:text="${product.productCode()}"></span>
+					<span class="mx-2" aria-hidden="true">/</span>
+					<span th:text="${product.category().displayName}"></span>
+				</div>
+			</div>
+			<div th:if="${isManagerView}" class="d-flex flex-wrap gap-2">
+				<form th:replace="~{catalog/fragments :: changeStatus(${product})}"></form>
+				<a class="btn btn-primary px-4" th:href="@{/products/{id}/edit(id=${product.id()})}">Chỉnh sửa</a>
+			</div>
+		</div>
+	</div>
+
+	<div class="row g-4 justify-content-between">
+		<div class="col-md-7">
+			<h2 class="h5 fw-semibold mb-3">Thông tin sản phẩm</h2>
+			<dl class="catalog-attributes">
+				<dt>Nhóm hàng</dt>
+				<dd th:text="${product.category().displayName}"></dd>
+				<dt>Quy cách đóng gói</dt>
+				<dd th:text="${product.packagingSpec()}"></dd>
+				<dt>Đơn vị bán</dt>
+				<dd th:text="${product.saleUnit().displayName}"></dd>
+				<dt>Hạn sử dụng</dt>
+				<dd><span th:replace="~{catalog/fragments :: expiry(${product})}"></span></dd>
+				<dt>Loại cây phù hợp</dt>
+				<dd th:text="${product.suitablePlantTypesDisplay()}"></dd>
+				<dt>Mục đích chăm sóc</dt>
+				<dd th:text="${product.carePurposesDisplay()}"></dd>
+			</dl>
+			<h2 class="h5 fw-semibold mt-4 mb-3">Mô tả</h2>
+			<p class="text-break" th:text="${#strings.isEmpty(product.description()) ? 'Chưa có mô tả.' : product.description()}"></p>
+		</div>
+
+		<div class="col-md-5 ps-lg-5">
+			<div class="bonsai-summary-card">
+				<div class="text-secondary mb-1">Giá bán</div>
+				<div class="d-flex flex-wrap align-items-baseline gap-2 pb-3 mb-4 border-bottom">
+					<strong class="fs-3 text-primary text-break"
+					        th:text="${#numbers.formatInteger(product.priceVnd(), 1, 'POINT') + ' đ'}"></strong>
+					<span class="text-secondary" th:text="${'/ ' + #strings.toLowerCase(product.saleUnit().displayName)}"></span>
+				</div>
+				<div class="d-flex align-items-center justify-content-between mb-4">
+					<span class="text-secondary">Tồn kho</span>
+					<span th:replace="~{catalog/fragments :: stock(${product})}"></span>
+				</div>
+				<th:block th:unless="${isManagerView}">
+					<form th:replace="~{catalog/fragments :: cart(${product}, true)}"></form>
+				</th:block>
+				<th:block th:if="${isManagerView}">
+					<div class="d-flex align-items-center justify-content-between mb-4">
+						<span class="text-secondary">Trạng thái</span>
+						<span th:replace="~{catalog/fragments :: status(${product})}"></span>
+					</div>
+					<a th:if="${product.sellable()}" class="btn btn-outline-primary-bonsai w-100"
+					   th:href="@{/inventory/restock(productId=${product.id()})}">+ Nhập thêm hàng</a>
+					<button th:unless="${product.sellable()}" class="btn btn-bonsai-disabled w-100" disabled>+ Nhập thêm hàng</button>
+				</th:block>
+			</div>
+			<div th:if="${isManagerView}" class="mt-3 small text-secondary">
+				<strong th:text="${fieldsLocked ? 'Đã khóa bất biến' : 'Chưa khóa'}"></strong>
+				<p th:if="${fieldsLocked}">Sản phẩm đã có tồn kho hoặc phát sinh giao dịch. Không thể sửa nhóm hàng, đơn vị bán, quy cách đóng gói và hạn sử dụng.</p>
+				<p th:unless="${fieldsLocked}">Bạn có thể chỉnh sửa các thuộc tính của sản phẩm, trừ mã sản phẩm.</p>
+				<p th:if="${product.expiryStatus().name() == 'EXPIRED'}" class="text-danger">Sản phẩm đã hết hạn. Hãy tạo mã mới cho lô hàng mới.</p>
+			</div>
+		</div>
+	</div>
+	<th:block th:if="${isManagerView}">
+		<div th:replace="~{catalog/fragments :: confirmStop}"></div>
+	</th:block>
+</section>
+<th:block layout:fragment="scripts">
+	<script th:src="@{/js/catalog.js}"></script>
+</th:block>
+</body>
+</html>

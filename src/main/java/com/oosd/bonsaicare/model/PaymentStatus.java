@@ -6,8 +6,6 @@ package com.oosd.bonsaicare.model;
 public enum PaymentStatus {
 
 	PAID("Đã thanh toán"),
-	PENDING_COD("Chờ thu hộ COD"),
-	DEFERRED("Ghi nợ trả sau"),
 	FAILED("Thanh toán thất bại");
 
 	private final String displayName;

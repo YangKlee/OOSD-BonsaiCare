@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title th:text="${isManagerView} ? 'Đơn hàng toàn cửa hàng' : 'Đơn hàng của tôi'">Đơn hàng</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div class="mb-4">
+		<h1 class="bonsai-page-title mb-1"
+		    th:text="${isManagerView} ? 'Đơn hàng toàn cửa hàng' : 'Đơn hàng của tôi'">Đơn hàng</h1>
+		<p class="bonsai-page-subtitle mb-0"
+		   th:text="${isManagerView} ? 'Xem toàn bộ giao dịch trong cửa hàng ở chế độ chỉ đọc.' : 'Chỉ hiển thị các đơn hàng do bạn lập.'">
+			Xem danh sách đơn hàng theo phạm vi tài khoản.
+		</p>
+	</div>
+
+	<form method="get" th:action="@{/orders}" class="row g-3 align-items-end mb-4">
+		<div class="col-12 col-lg-5">
+			<label for="orderKeyword" class="form-label small fw-medium text-secondary mb-1">Tìm kiếm</label>
+			<div class="bonsai-input-icon-left">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="11" cy="11" r="8"/>
+					<line x1="21" y1="21" x2="16.65" y2="16.65"/>
+				</svg>
+				<input id="orderKeyword"
+				       type="text"
+				       name="keyword"
+				       class="form-control"
+				       th:placeholder="${isManagerView} ? 'Tìm theo mã đơn hoặc tên đăng nhập người lập...' : 'Tìm theo mã đơn hàng...'"
+				       th:value="${keyword}">
+			</div>
+		</div>
+
+		<div class="col-12 col-sm-7 col-lg-3">
+			<label for="orderStatus" class="form-label small fw-medium text-secondary mb-1">Trạng thái đơn</label>
+			<select id="orderStatus" name="status" class="form-select">
+				<option value="" th:selected="${#strings.isEmpty(status)}">Tất cả trạng thái</option>
+				<option value="COMPLETED" th:selected="${status == 'COMPLETED'}">Hoàn tất</option>
+				<option value="CANCELED" th:selected="${status == 'CANCELED'}">Đã hủy</option>
+			</select>
+		</div>
+
+		<input th:if="${size != 20}" type="hidden" name="size" th:value="${size}">
+
+		<div class="col-12 col-sm-5 col-lg-4 d-flex flex-nowrap gap-2">
+			<button type="submit" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 px-3 px-xl-4 text-nowrap">
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="11" cy="11" r="8"/>
+					<line x1="21" y1="21" x2="16.65" y2="16.65"/>
+				</svg>
+				<span>Tìm kiếm</span>
+			</button>
+			<a class="btn btn-outline-secondary-bonsai px-3 text-nowrap"
+			   th:href="${size != 20} ? @{/orders(size=${size})} : @{/orders}">Đặt lại</a>
+		</div>
+	</form>
+
+	<div th:if="${orders.isEmpty()}" class="bonsai-orders-empty">
+		<th:block th:if="${orders.totalElements > 0}">
+			<p class="text-secondary mb-3">Không có đơn hàng nào trên trang này.</p>
+			<a class="btn btn-sm btn-outline-primary-bonsai px-3"
+			   th:href="@{/orders(page=0, size=${size}, status=${#strings.isEmpty(status) ? null : status}, keyword=${#strings.isEmpty(keyword) ? null : keyword})}">Về trang đầu</a>
+		</th:block>
+		<th:block th:if="${orders.totalElements == 0 and (!#strings.isEmpty(keyword) or !#strings.isEmpty(status))}">
+			<p class="text-secondary mb-3">Không tìm thấy đơn hàng nào phù hợp với bộ lọc hiện tại.</p>
+			<a class="btn btn-sm btn-outline-secondary-bonsai px-3"
+			   th:href="${size != 20} ? @{/orders(size=${size})} : @{/orders}">Xóa bộ lọc</a>
+		</th:block>
+		<th:block th:if="${orders.totalElements == 0 and #strings.isEmpty(keyword) and #strings.isEmpty(status)}">
+			<p class="text-secondary mb-0"
+			   th:text="${isManagerView} ? 'Chưa có đơn hàng nào trong cửa hàng.' : 'Bạn chưa lập đơn hàng nào.'">
+				Chưa có đơn hàng nào.
+			</p>
+		</th:block>
+	</div>
+
+	<div th:unless="${orders.isEmpty()}">
+		<div class="table-responsive">
+			<table class="table align-middle mb-0 bonsai-orders-table">
+				<thead>
+				<tr>
+					<th scope="col">Mã đơn hàng</th>
+					<th scope="col">Thời điểm lập</th>
+					<th scope="col" th:if="${isManagerView}">Người lập</th>
+					<th scope="col">Thanh toán</th>
+					<th scope="col" class="text-center">Trạng thái</th>
+					<th scope="col" class="text-end">Tổng tiền</th>
+					<th scope="col" class="text-end">Thao tác</th>
+				</tr>
+				</thead>
+				<tbody>
+				<tr th:each="order : ${orders.content}">
+					<td>
+						<a class="bonsai-order-code-link"
+						   th:href="@{/orders/{id}(id=${order.orderId})}"
+						   th:text="${order.orderCode}">00000000-0000-0000-0000-000000000000</a>
+					</td>
+
+					<td class="bonsai-order-date-cell text-nowrap text-secondary"
+					    th:text="${order.createdAt != null ? #temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm:ss') : '—'}">20/12/2026 16:34:18</td>
+
+					<td class="text-nowrap"
+					    th:if="${isManagerView}"
+					    th:text="${order.creatorUsername}">staff1</td>
+
+					<td class="bonsai-order-payment-cell">
+						<div th:if="${order.paymentMethodType != null}"
+						     class="bonsai-order-payment-method"
+						     th:text="${order.paymentMethodType.displayName}">Tiền mặt tại quầy</div>
+						<div th:if="${order.paymentMethodType == null}"
+						     class="bonsai-order-payment-method bonsai-order-payment-unknown">Chưa ghi nhận</div>
+
+						<div>
+							<span th:if="${order.paymentStatus != null and order.paymentStatus.name() == 'PAID'}"
+							      class="bonsai-order-payment-status bonsai-order-payment-paid"
+							      th:text="${order.paymentStatus.displayName}">Đã thanh toán</span>
+							<span th:if="${order.paymentStatus != null and order.paymentStatus.name() == 'FAILED'}"
+							      class="bonsai-order-payment-status bonsai-order-payment-failed"
+							      th:text="${order.paymentStatus.displayName}">Thanh toán thất bại</span>
+							<span th:if="${order.paymentStatus == null}"
+							      class="bonsai-order-payment-status bonsai-order-payment-unknown">Chưa ghi nhận</span>
+						</div>
+					</td>
+
+					<td class="text-center">
+						<span th:if="${order.completed}"
+						      class="bonsai-order-status-pill bonsai-order-status-completed">Hoàn tất</span>
+						<span th:if="${order.canceled}"
+						      class="bonsai-order-status-pill bonsai-order-status-canceled">Đã hủy</span>
+						<span th:if="${!order.completed and !order.canceled}"
+						      class="bonsai-order-status-pill bonsai-order-status-neutral"
+						      th:text="${order.orderStatus.name()}">OPEN</span>
+
+						<div th:if="${order.canceled and order.cancelReason != null and !#strings.isEmpty(order.cancelReason)}"
+						     class="bonsai-order-cancel-reason"
+						     th:title="${order.cancelReason}"
+						     th:text="${order.cancelReason}">Lý do hủy</div>
+					</td>
+
+					<td class="text-end text-nowrap">
+						<div class="fw-semibold text-dark"
+						     th:text="${#numbers.formatInteger(order.payableTotal, 1, 'POINT') + ' đ'}">430.000 đ</div>
+						<div th:if="${order.hasDiscount()}"
+						     class="bonsai-order-discount-sub"
+						     th:text="${'Giảm ' + #numbers.formatInteger(order.totalDiscount, 1, 'POINT') + ' đ'}">Giảm 50.000 đ</div>
+					</td>
+
+					<td class="text-end text-nowrap">
+						<a class="btn btn-sm btn-outline-primary-bonsai px-2"
+						   th:href="@{/orders/{id}(id=${order.orderId})}">Xem chi tiết</a>
+					</td>
+				</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<div class="bonsai-orders-footer d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pt-3 mt-1">
+			<div class="small text-secondary">
+				Hiển thị <span class="fw-medium text-dark" th:text="${displayFrom}">1</span>–<span class="fw-medium text-dark" th:text="${displayTo}">20</span>
+				trong <span class="fw-medium text-dark" th:text="${orders.totalElements}">20</span> đơn hàng
+			</div>
+
+			<div class="d-flex flex-wrap align-items-center gap-3">
+				<span class="small text-secondary" th:text="${size + ' đơn mỗi trang'}">20 đơn mỗi trang</span>
+
+				<nav aria-label="Phân trang đơn hàng">
+					<ul class="pagination pagination-sm bonsai-pagination mb-0">
+						<li class="page-item" th:classappend="${orders.first} ? ' disabled'">
+							<span th:if="${orders.first}" class="page-link" aria-disabled="true" aria-label="Trang trước">&lsaquo;</span>
+							<a th:unless="${orders.first}"
+							   class="page-link"
+							   aria-label="Trang trước"
+							   th:href="@{/orders(page=${orders.number - 1}, size=${size}, status=${#strings.isEmpty(status) ? null : status}, keyword=${#strings.isEmpty(keyword) ? null : keyword})}">&lsaquo;</a>
+						</li>
+
+						<th:block th:if="${!#lists.isEmpty(pageNumbers) and pageNumbers[0] > 0}">
+							<li class="page-item">
+								<a class="page-link"
+								   th:href="@{/orders(page=0, size=${size}, status=${#strings.isEmpty(status) ? null : status}, keyword=${#strings.isEmpty(keyword) ? null : keyword})}">1</a>
+							</li>
+							<li th:if="${pageNumbers[0] > 1}" class="page-item disabled">
+								<span class="page-link" aria-hidden="true">&hellip;</span>
+							</li>
+						</th:block>
+
+						<li th:each="p : ${pageNumbers}"
+						    class="page-item"
+						    th:classappend="${p == orders.number} ? ' active'"
+						    th:attr="aria-current=${p == orders.number ? 'page' : null}">
+							<span th:if="${p == orders.number}" class="page-link" th:text="${p + 1}">1</span>
+							<a th:unless="${p == orders.number}"
+							   class="page-link"
+							   th:href="@{/orders(page=${p}, size=${size}, status=${#strings.isEmpty(status) ? null : status}, keyword=${#strings.isEmpty(keyword) ? null : keyword})}"
+							   th:text="${p + 1}">2</a>
+						</li>
+
+						<th:block th:if="${!#lists.isEmpty(pageNumbers) and pageNumbers[pageNumbers.size() - 1] < orders.totalPages - 1}">
+							<li th:if="${pageNumbers[pageNumbers.size() - 1] < orders.totalPages - 2}" class="page-item disabled">
+								<span class="page-link" aria-hidden="true">&hellip;</span>
+							</li>
+							<li class="page-item">
+								<a class="page-link"
+								   th:href="@{/orders(page=${orders.totalPages - 1}, size=${size}, status=${#strings.isEmpty(status) ? null : status}, keyword=${#strings.isEmpty(keyword) ? null : keyword})}"
+								   th:text="${orders.totalPages}">10</a>
+							</li>
+						</th:block>
+
+						<li class="page-item" th:classappend="${orders.last} ? ' disabled'">
+							<span th:if="${orders.last}" class="page-link" aria-disabled="true" aria-label="Trang sau">&rsaquo;</span>
+							<a th:unless="${orders.last}"
+							   class="page-link"
+							   aria-label="Trang sau"
+							   th:href="@{/orders(page=${orders.number + 1}, size=${size}, status=${#strings.isEmpty(status) ? null : status}, keyword=${#strings.isEmpty(keyword) ? null : keyword})}">&rsaquo;</a>
+						</li>
+					</ul>
+				</nav>
+			</div>
+		</div>
+	</div>
+</section>
+</body>
+</html>

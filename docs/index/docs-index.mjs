@@ -22,12 +22,13 @@ const CORE_DOCS = [
   { rel: 'docs/SDD_BonsaiCare.md', role: 'SDD', priority: 1, title: 'SDD tổng hợp (Thiết kế mục tiêu)' },
   { rel: 'docs/SRS_BonsaiCare.md', role: 'SRS', priority: 2, title: 'SRS tổng hợp (D01)' },
   { rel: 'database.sql', role: 'DDL', priority: 3, type: 'sql', title: 'Lược đồ CSDL 13 bảng' },
-  { rel: 'docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md', role: 'T08', priority: 4, title: 'T08 Review chéo, D1-D17, 15 câu bảo vệ' },
+  { rel: 'docs/reports/T08_review_cheo_va_chot_ho_so_yeu_cau_thiet_ke.md', role: 'T08', priority: 4, title: 'T08 Review chéo, D1-D18, 15 câu bảo vệ' },
+  { rel: 'docs/reports/D04_bao_cao_nghiem_thu_kiem_thu.md', role: 'D04', priority: 4, title: 'D04 Báo cáo nghiệm thu kiểm thử (73 TC, JaCoCo >= 75%)' },
   { rel: 'README.md', role: 'README', priority: 5, title: 'README gốc dự án' },
 ];
 
 const DETAIL_DOCS = [
-  { rel: 'docs/requirements/T00_boi_canh_va_pham_vi.md', role: 'T00', priority: 8, title: 'T00 Bối cảnh & phạm vi (v2.4)' },
+  { rel: 'docs/requirements/T00_boi_canh_va_pham_vi.md', role: 'T00', priority: 8, title: 'T00 Bối cảnh & phạm vi (v2.5)' },
   { rel: 'docs/requirements/T01_phan_tich_yeu_cau_va_use_case_san_pham.md', role: 'T01', priority: 6, title: 'T01 Sản phẩm, Danh mục & EX-04' },
   { rel: 'docs/requirements/T02_phan_tich_yeu_cau_ton_kho_ban_hang_voucher.md', role: 'T02', priority: 6, title: 'T02 Tồn kho, Bán hàng, Voucher & Thanh toán' },
   { rel: 'docs/requirements/T03_phan_tich_yeu_cau_tai_khoan_phan_quyen_tra_cuu_nfr.md', role: 'T03', priority: 6, title: 'T03 Tài khoản, Phân quyền, Tra cứu đơn & NFR' },
@@ -37,6 +38,7 @@ const DETAIL_DOCS = [
   { rel: 'docs/uml/T07_design_class_diagram_va_quyet_dinh_thiet_ke.md', role: 'T07', priority: 7, title: 'T07 Design Class Diagram & Quyết định TK' },
   { rel: 'docs/project/do_an_quan_ly_ban_hang_salespoint.md', role: 'SPEC', priority: 9, title: 'Đề bài kết thúc học phần' },
   { rel: 'docs/project/ke_hoach_giai_doan_dau.md', role: 'PLAN', priority: 9, title: 'Kế hoạch giai đoạn đầu T00-T08' },
+  { rel: 'docs/TEST_TRACEABILITY_73_TC.md', role: 'TRACE', priority: 6, title: 'Bảng truy vết tự động 73 kịch bản TC' },
   { rel: 'docs/README.md', role: 'NAV', priority: 10, title: 'Mục lục thư mục docs/' },
   { rel: 'docs/uml/README.md', role: 'NAV', priority: 10, title: 'Danh mục sơ đồ UML' },
   { rel: 'docs/uml/architecture/README.md', role: 'NAV', priority: 10, title: '5 sơ đồ kiến trúc & thiết kế' },
@@ -65,15 +67,9 @@ const REQUIRED_UI_TEMPLATES = {
   '00-tai-lieu-thiet-ke': 'fragments/layout.html, static/css/style.css',
   '01-trang-chu': 'index.html',
   '02-dang-nhap': 'auth/login.html',
-  '03-dang-ky': 'auth/register.html',
-  '04-danh-muc-san-pham': 'catalog/list.html',
-  '05-chi-tiet-san-pham': 'catalog/detail.html',
-  '06-gio-hang-khach-hang': 'cart/index.html (CUSTOMER)',
   '07-danh-muc-tai-quay': 'catalog/list.html (STAFF)',
   '08-chi-tiet-san-pham-tai-quay': 'catalog/detail.html (STAFF)',
   '09-gio-hang-tai-quay': 'cart/index.html (STAFF)',
-  '10-don-hang-cua-toi': 'order/list.html (CUSTOMER)',
-  '11-chi-tiet-don-khach-hang': 'order/detail.html (CUSTOMER)',
   '12-don-hang-nhan-vien': 'order/list.html (STAFF)',
   '13-chi-tiet-don-tai-quay': 'order/detail.html (STAFF)',
   '14-trang-chu-kiem-nhiem': 'index.html (MANAGER+STAFF)',
@@ -644,7 +640,6 @@ function extractIds(docsByRel) {
   // Use Cases (UC-*)
   const ucDetailMap = {
     'UC-AUT-01': findSection(t03, (s) => s.level === 3 && s.title.includes('UC-AUT-01')),
-    'UC-AUT-02': findSection(t03, (s) => s.level === 3 && s.title.includes('UC-AUT-02')),
     'UC-PRD-01': findSection(t01, (s) => s.level === 3 && s.title.includes('UC-PRD-01')),
     'UC-PRD-02': findSection(t01, (s) => s.level === 3 && s.title.includes('UC-PRD-02')),
     'UC-INV-01': findSection(t02, (s) => s.level === 3 && s.title.includes('UC-INV-01')),
@@ -767,7 +762,7 @@ function extractIds(docsByRel) {
   }
   for (const s of t08.sections) {
     if (s.level === 4 && s.startLine > t08Sec23.startLine && s.startLine <= t08Sec23.endLine) {
-      const m = s.title.match(/^(D1[4-7])\s*[—–-]\s*(.+)$/);
+      const m = s.title.match(/^(D1[4-8])\s*[—–-]\s*(.+)$/);
       if (!m) continue;
       addId({
         id: m[1],
@@ -895,7 +890,7 @@ function buildModel() {
   const { controllerSections, routes } = extractRoutes(sddDoc);
   const { ids, tcGroups } = extractIds(docsByRel);
 
-  // Build 16 UML block entries from T04..T07 paired with T08 §4 metadata
+  // Pair inline UML blocks from T04..T07 with the corresponding T08 §4 rows.
   const umlMeta = parseT08UmlTable(t08Doc);
   const inlineUml = [];
   for (const rel of [T04_REL, T05_REL, T06_REL, T07_REL]) {
@@ -908,7 +903,7 @@ function buildModel() {
     const m = srsDoc.lines[i].match(/<a\s+id="(fig-\d+)"\s*><\/a>/i);
     if (m) srsFigMap.set(m[1], i + 1);
   }
-  const umlEntries16 = inlineUml.map((blk, idx) => {
+  const umlEntries = inlineUml.map((blk, idx) => {
     const meta = umlMeta[idx] || {};
     const figLine = meta.fig ? srsFigMap.get(meta.fig) || null : null;
     return {
@@ -947,7 +942,7 @@ function buildModel() {
     docTokens: allParsed.reduce((sum, d) => sum + d.tokens, 0),
     pumlCount: pumlFiles.length,
     pumlBytes: pumlFiles.reduce((sum, p) => sum + p.bytes, 0),
-    umlInlineCount: umlEntries16.length,
+    umlInlineCount: umlEntries.length,
     designDirCount: designScreens.length,
     designPngCount: designScreens.reduce((sum, d) => sum + d.count, 0),
   };
@@ -964,7 +959,7 @@ function buildModel() {
     routes,
     ids,
     tcGroups,
-    umlEntries16,
+    umlEntries,
     tableMappings,
     totals,
   };
@@ -1038,7 +1033,7 @@ function renderIdsShard(model) {
     out.push(`| \`${x.id}\` | ${escCell(truncate(x.summary, 36))} | ${shortRef(x.primary)} | ${shortDetails(x.detail)} |`);
   }
 
-  out.push('', '## 6. Quyết định đã chốt (`D1`–`D17`) & `ADR-01`–`ADR-09`', '', '| Mã | Chủ đề | Nguồn |', '| :--- | :--- | :--- |');
+  out.push('', '## 6. Quyết định đã chốt (`D1`–`D18`) & `ADR-01`–`ADR-09`', '', '| Mã | Chủ đề | Nguồn |', '| :--- | :--- | :--- |');
   for (const x of [...byGroup('D'), ...byGroup('ADR')]) {
     out.push(`| \`${x.id}\` | ${escCell(truncate(x.summary, 40))} | ${shortRef(x.primary)} |`);
   }
@@ -1062,6 +1057,7 @@ function renderIdsShard(model) {
 }
 
 function renderCodeMapShard(model) {
+  const { pumlCount, umlInlineCount, designDirCount } = model.totals;
   const sdd = model.docsByRel.get(SDD_REL);
   const t05 = model.docsByRel.get(T05_REL);
   const t07 = model.docsByRel.get(T07_REL);
@@ -1076,7 +1072,7 @@ function renderCodeMapShard(model) {
     GENERATED_NOTICE,
     '# Bản đồ kỹ thuật phục vụ cài đặt (`code-map.md`)',
     '',
-    'Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · 30 sơ đồ UML · 31 thư mục UI**. Quay lại [INDEX.md](INDEX.md).',
+    `Ánh xạ trực tiếp: **13 bảng SQL · 06 Controller/HTTP routes · Phân hệ & Design Patterns · ${pumlCount + umlInlineCount} sơ đồ UML · ${designDirCount} thư mục UI**. Quay lại [INDEX.md](INDEX.md).`,
     '',
     '## 1. 13 Bảng Cơ sở dữ liệu (`database.sql` ↔ `SDD §3.2`)',
     '',
@@ -1090,7 +1086,7 @@ function renderCodeMapShard(model) {
 
   out.push('', '## 2. 06 Controller & Tuyến HTTP MVC (`SDD §5.1`)', '', '| Controller | `SDD §5.1` | Tuyến chính | Template |', '| :--- | :--- | :--- | :--- |');
   const tplByCtrl = {
-    AuthController: '`index`, `auth/login`, `auth/register`',
+    AuthController: '`index`, `auth/login`',
     ProductController: '`catalog/{list,detail,manage,form}`',
     InventoryController: '`inventory/{list,restock,receipts}`',
     CartController: '`cart/index` (gộp `/sales/checkout`)',
@@ -1124,18 +1120,18 @@ function renderCodeMapShard(model) {
     out.push(`| ${escCell(truncate(sub.title, 62))} | ${mdRef(SDD_REL, sub.startLine, sub.endLine, `SDD:${fmtRange(sub.startLine, sub.endLine)}`)} | ${extra} |`);
   }
 
-  out.push('', `## 4. 30 Sơ đồ UML (14 tệp \`.puml\` độc lập + 16 sơ đồ \`T04\`–\`T07\`)`, '', '### 4.1. Sơ đồ `.puml` độc lập (`architecture/`, `entity`, `srs/`)', '', '| Tệp | Nhóm | Dòng | Tiêu đề |', '| :--- | :---: | :-: | :--- |');
+  out.push('', `## 4. ${pumlCount + umlInlineCount} Sơ đồ UML (${pumlCount} tệp \`.puml\` độc lập + ${umlInlineCount} sơ đồ \`T04\`–\`T07\`)`, '', '### 4.1. Sơ đồ `.puml` độc lập (`architecture/`, `entity`, `srs/`)', '', '| Tệp | Nhóm | Dòng | Tiêu đề |', '| :--- | :---: | :-: | :--- |');
   for (const p of model.pumlFiles) {
     out.push(`| [${p.name}.puml](${relLinkFromIndex(p.rel)}) | ${p.group} | ${p.lineCount} | ${escCell(truncate(p.title || p.name, 62))} |`);
   }
 
-  out.push('', '### 4.2. 16 Sơ đồ nhúng trong `T04`–`T07`', '', '| # | SRS | Tiêu đề | PlantUML (`T04`–`T07`) |', '| :-: | :--- | :--- | :--- |');
-  for (const u of model.umlEntries16) {
+  out.push('', `### 4.2. ${umlInlineCount} Sơ đồ nhúng trong \`T04\`–\`T07\``, '', '| # | SRS | Tiêu đề | PlantUML (`T04`–`T07`) |', '| :-: | :--- | :--- | :--- |');
+  for (const u of model.umlEntries) {
     const srsCell = u.fig && u.figLine ? mdRef(SRS_REL, u.figLine, u.figLine, `#${u.fig}`) : '*(D02)*';
     out.push(`| ${u.num} | ${srsCell} | ${escCell(truncate(u.title, 56))} | ${mdRef(u.file, u.startLine, u.endLine, `${u.task}:${fmtRange(u.startLine, u.endLine)}`)} |`);
   }
 
-  out.push('', `## 5. 31 Thư mục Màn hình UI (\`docs/design/00..30/\`)`, '', `Ánh xạ tổng quan 11 section: ${mdRef(SDD_REL, sdd52.startLine, sdd52.endLine, `SDD §5.2:${fmtRange(sdd52.startLine, sdd52.endLine)}`)}. Không đọc \`desktop.js\`/\`anh.html\`.`, '', '| Thư mục | PNG | Frames | Template Thymeleaf mục tiêu |', '| :--- | :-: | :--- | :--- |');
+  out.push('', `## 5. ${designDirCount} Thư mục Màn hình UI (\`docs/design/\`)`, '', `Ánh xạ tổng quan 09 section: ${mdRef(SDD_REL, sdd52.startLine, sdd52.endLine, `SDD §5.2:${fmtRange(sdd52.startLine, sdd52.endLine)}`)}. Không đọc \`desktop.js\`/\`anh.html\`.`, '', '| Thư mục | PNG | Frames | Template Thymeleaf mục tiêu |', '| :--- | :-: | :--- | :--- |');
   for (const d of model.designScreens) {
     const frames = d.frameIds.length <= 4 ? d.frameIds.join(', ') : `${d.frameIds[0]}..${d.frameIds[d.frameIds.length - 1]}`;
     out.push(`| \`${d.dir}\` | ${d.count} | ${escCell(frames)} | ${escCell(d.template || '—')} |`);
@@ -1186,7 +1182,7 @@ function renderIndexShard(model, shardStats) {
     '| 1 | `docs/SDD_BonsaiCare.md` | Thiết kế mục tiêu `D03` (kiến trúc, 13 bảng, Patterns, HTTP MVC, `GAP-01..09`, `ADR-01..09`) |',
     '| 2 | `database.sql` | DDL SQL chuẩn cho 13 bảng dữ liệu |',
     '| 3 | `docs/SRS_BonsaiCare.md` | Đặc tả yêu cầu & nghiệm thu `D01` (`FR`, `EX`, `BR`, `NFR`, `UC`) |',
-    '| 4 | `docs/reports/T08_*.md` | Quyết định `D1`–`D17`, truy vết end-to-end, 15 câu bảo vệ, script xuất UML |',
+    '| 4 | `docs/reports/T08_*.md` | Quyết định `D1`–`D18`, truy vết end-to-end, 15 câu bảo vệ, script xuất UML |',
     '| 5 | `T01`–`T03` / `T04`–`T07` | Chi tiết quy tắc `BR-PRD`/`EX04`/`EX05`/`PAY`, ca `TC-*`, PlantUML |',
     '| — | **Không đọc thô** | `docs/archive/*.docx`, `docs/design/desktop.js`, `docs/design/anh.html`, `docs/index/index.json` |',
     '',
@@ -1199,10 +1195,10 @@ function renderIndexShard(model, shardStats) {
     `| **3. Inventory & \`StockReceipt\`** | ${joinRefs(rng(sdd, (s) => s.level === 4 && s.title.includes('InventoryController'), 'SDD §5.1'), rng(sdd, (s) => s.level === 4 && s.title.includes('STOCK_RECEIPT'), 'SDD §3.2'))} | ${joinRefs(rng(t02, (s) => s.level === 3 && s.title.startsWith('3.2.'), 'T02 §3.2'), rng(t02, (s) => s.level === 3 && s.title.startsWith('6.2.'), 'T02 §6.2'))} |`,
     `| **4. Voucher & Decorator \`EX-05\`** | ${joinRefs(rng(sdd, (s) => s.level === 4 && s.title.includes('VoucherController'), 'SDD §5.1'), rng(sdd, (s) => s.level === 4 && s.title.includes('4.2.1'), 'SDD §4.2.1'))} | ${joinRefs(rng(t02, (s) => s.level === 3 && s.title.startsWith('4.2.'), 'T02 §4.2'), rng(t05, (s) => s.level === 2 && s.title.startsWith('5.'), 'T05 §5'))} |`,
     `| **5. Cart & Checkout** | ${joinRefs(rng(sdd, (s) => s.level === 4 && s.title.includes('CartController'), 'SDD §5.1'), rng(sdd, (s) => s.level === 3 && s.title.startsWith('3.3.'), 'SDD §3.3'))} | ${joinRefs(rng(t02, (s) => s.level === 3 && s.title.startsWith('5.1.'), 'T02 §5.1'), rng(t05, (s) => s.level === 2 && s.title.startsWith('3.'), 'T05 §3'))} |`,
-    `| **6. Simulated Payments (\`D15\`/\`D17\`)** | ${rng(sdd, (s) => s.level === 4 && s.title.includes('4.2.4'), 'SDD §4.2.4')} | ${joinRefs(rng(t02, (s) => s.level === 3 && s.title.startsWith('4.5.'), 'T02 §4.5'), rng(t05, (s) => s.level === 3 && s.title.startsWith('6.1.'), 'T05 §6.1'))} |`,
+    `| **6. Simulated Payments (\`D18\`)** | ${rng(sdd, (s) => s.level === 4 && s.title.includes('4.2.4'), 'SDD §4.2.4')} | ${joinRefs(rng(t02, (s) => s.level === 3 && s.title.startsWith('4.5.'), 'T02 §4.5'), rng(t05, (s) => s.level === 3 && s.title.startsWith('6.1.'), 'T05 §6.1'))} |`,
     `| **7. Order History (\`FR-12\`/\`A-07\`)** | ${joinRefs(rng(sdd, (s) => s.level === 4 && s.title.includes('OrderController'), 'SDD §5.1'), rng(sdd, (s) => s.level === 3 && s.title.startsWith('4.4.'), 'SDD §4.4'))} | ${joinRefs(rng(t03, (s) => s.level === 3 && s.title.startsWith('3.3.'), 'T03 §3.3'), rng(t06, (s) => s.level === 2 && s.title.startsWith('4.'), 'T06 §4'))} |`,
     `| **8. Kiến trúc, DB, Error & UI** | ${joinRefs(rng(sdd, (s) => s.level === 3 && s.title.startsWith('2.4.'), 'SDD §2.4'), mdRef(DDL_REL, 1, ddl.lineCount, `DDL:L1-${ddl.lineCount}`), rng(sdd, (s) => s.level === 3 && s.title.startsWith('5.2.'), 'SDD §5.2'), rng(sdd, (s) => s.level === 3 && s.title.startsWith('6.3.'), 'SDD §6.3'))} | ${joinRefs(rng(t06, (s) => s.level === 2 && s.title.startsWith('6.'), 'T06 §6'), rng(t07, (s) => s.level === 2 && s.title.startsWith('5.'), 'T07 §5'))} |`,
-    `| **9. \`D1–D17\`, \`TC-*\`, Bảo vệ & UML** | ${joinRefs(rng(sdd, (s) => s.level === 3 && s.title.startsWith('7.1.'), 'SDD §7.1'), rng(sdd, (s) => s.level === 3 && s.title.startsWith('7.2.'), 'SDD §7.2'))} | ${joinRefs(rng(t08, (s) => s.level === 3 && s.title.startsWith('2.3.'), 'T08 §2.3'), rng(t08, (s) => s.level === 2 && s.title.startsWith('3.'), 'T08 §3'), rng(t08, (s) => s.level === 3 && s.title.includes('Xuất lại'), 'T08 export'), rng(t08, (s) => s.level === 2 && s.title.startsWith('5.'), 'T08 §5'))} |`,
+    `| **9. \`D1–D18\`, \`TC-*\`, Bảo vệ & UML** | ${joinRefs(rng(sdd, (s) => s.level === 3 && s.title.startsWith('7.1.'), 'SDD §7.1'), rng(sdd, (s) => s.level === 3 && s.title.startsWith('7.2.'), 'SDD §7.2'))} | ${joinRefs(rng(t08, (s) => s.level === 3 && s.title.startsWith('2.3.'), 'T08 §2.3'), rng(t08, (s) => s.level === 2 && s.title.startsWith('3.'), 'T08 §3'), rng(t08, (s) => s.level === 3 && s.title.includes('Xuất lại'), 'T08 export'), rng(t08, (s) => s.level === 2 && s.title.startsWith('5.'), 'T08 §5'))} |`,
     '',
     '## 4. Danh mục các shard trong `docs/index/`',
     '',
@@ -1259,7 +1255,7 @@ function generateArtifacts(model) {
     const stats = [
       countInfo('INDEX.md', indexMd || 'x'.repeat(5000), 'Định tuyến trung tâm theo phân hệ & lệnh CLI'),
       countInfo('ids.md', idsMd, 'Sổ cái mã `ACT`, `A`, `FR`, `EX`, `UC`, `BR`, `NFR`, `D`, `ADR`, `GAP`, `TC`, `Q`'),
-      countInfo('code-map.md', codeMapMd, '13 bảng SQL, 06 Controller/route, Patterns, 30 UML, 31 thư mục UI'),
+      countInfo('code-map.md', codeMapMd, `13 bảng SQL, 06 Controller/route, Patterns, ${model.totals.pumlCount + model.totals.umlInlineCount} UML, ${model.totals.designDirCount} thư mục UI`),
       countInfo('toc-core.md', tocCore, 'Mục lục `H2`–`H3` cho `SDD`, `SRS`, `database.sql`, `T08`, `README`'),
       countInfo('toc-detail.md', tocDetail, 'Mục lục `H2`–`H3` cho `T00`–`T07`, `project/*`, `README` con'),
     ];
@@ -1296,7 +1292,7 @@ function generateArtifacts(model) {
     types: model.types,
     uml: {
       pumlFiles: model.pumlFiles,
-      inline16: model.umlEntries16,
+      inline: model.umlEntries,
     },
     designScreens: model.designScreens,
   };
@@ -1325,7 +1321,7 @@ function cmdBuild() {
     const bytes = Buffer.byteLength(content, 'utf8');
     console.log(`  ${name.padEnd(16)} ${String(splitLines(content).length).padStart(5)} L  ${fmtKb(bytes).padStart(8)}  ~${fmtTok(estTokens(bytes))} tok`);
   }
-  console.log(`Indexed: ${model.totals.docCount} docs, ${model.ids.length} IDs, ${model.tableMappings.length} SQL tables, ${model.routes.length} routes, ${model.types.length} UML types, ${model.umlEntries16.length + model.pumlFiles.length} UML diagrams, ${model.designScreens.length} UI dirs.`);
+  console.log(`Indexed: ${model.totals.docCount} docs, ${model.ids.length} IDs, ${model.tableMappings.length} SQL tables, ${model.routes.length} routes, ${model.types.length} UML types, ${model.umlEntries.length + model.pumlFiles.length} UML diagrams, ${model.designScreens.length} UI dirs.`);
 }
 
 function cmdStats() {
@@ -1403,7 +1399,7 @@ function cmdCheck() {
   for (const t of model.tableMappings) checkRange(`table ${t.name}`, t.file, t.startLine, t.endLine);
   for (const r of model.routes) checkRange(`route ${r.method} ${r.url}`, r.file, r.startLine, r.endLine);
   for (const ty of model.types) checkRange(`type ${ty.name}`, ty.file, ty.startLine, ty.endLine);
-  for (const u of model.umlEntries16) checkRange(`uml #${u.num}`, u.file, u.startLine, u.endLine);
+  for (const u of model.umlEntries) checkRange(`uml #${u.num}`, u.file, u.startLine, u.endLine);
 
   // 3. Check required IDs and counts
   const idSet = new Set(model.ids.map((x) => x.id));
@@ -1423,16 +1419,16 @@ function cmdCheck() {
   expectRange('PAY-BR', 1, 6);
   expectRange('NFR-', 1, 7);
   expectRange('A-', 1, 12);
-  expectRange('ACT-', 1, 3);
-  expectRange('D', 1, 17, 0);
+  expectRange('ACT-', 1, 2);
+  expectRange('D', 1, 18, 0);
   expectRange('GAP-', 1, 9);
   expectRange('ADR-', 1, 9);
   expectRange('Q', 1, 15, 0);
   const ucCount = model.ids.filter((x) => x.group === 'UC').length;
-  if (ucCount !== 8) errors.push(`Expected 8 Use Cases, got ${ucCount}`);
+  if (ucCount !== 7) errors.push(`Expected 7 Use Cases, got ${ucCount}`);
   if (model.tableMappings.length !== 13) errors.push(`Expected 13 SQL tables, got ${model.tableMappings.length}`);
-  if (model.designScreens.length !== 31) errors.push(`Expected 31 UI design directories, got ${model.designScreens.length}`);
-  if (model.umlEntries16.length !== 16) errors.push(`Expected 16 inline UML blocks in T04-T07, got ${model.umlEntries16.length}`);
+  if (model.designScreens.length !== 25) errors.push(`Expected 25 UI design directories, got ${model.designScreens.length}`);
+  if (model.umlEntries.length !== 15) errors.push(`Expected 15 inline UML blocks in T04-T07, got ${model.umlEntries.length}`);
 
   // 4. Compare generated content vs disk (normalize CRLF -> LF)
   for (const [name, expected] of Object.entries(artifacts)) {
@@ -1461,7 +1457,7 @@ function cmdCheck() {
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  console.log(`CHECK OK: ${model.totals.docCount} docs, ${model.pumlFiles.length} standalone .puml, ${model.umlEntries16.length} inline UML, ${model.tableMappings.length} tables, ${model.routes.length} routes, ${model.ids.length} IDs, ${model.designScreens.length} UI dirs.`);
+  console.log(`CHECK OK: ${model.totals.docCount} docs, ${model.pumlFiles.length} standalone .puml, ${model.umlEntries.length} inline UML, ${model.tableMappings.length} tables, ${model.routes.length} routes, ${model.ids.length} IDs, ${model.designScreens.length} UI dirs.`);
 }
 
 function cmdLookup(args) {
@@ -1573,8 +1569,8 @@ function cmdLookup(args) {
     }
   }
 
-  // UML Diagrams (inline 16 + standalone .puml)
-  for (const u of idx.uml.inline16) {
+  // UML diagrams (inline and standalone .puml)
+  for (const u of idx.uml.inline) {
     const key = `${u.fig || ''} ${u.anchor || ''} t0${u.num}`.trim();
     const sc = Math.max(
       scoreMatch(u.fig || '', `${u.title} ${u.type}`, 6, 150),

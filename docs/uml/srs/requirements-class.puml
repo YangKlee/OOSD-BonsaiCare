@@ -78,6 +78,8 @@ class OrderThresholdPolicy {
 
 class Order #E6F0FF {
   orderCode
+  customerName [0..1]
+  customerPhone [0..1]
   createdAt
   status
   subtotalAmount
@@ -101,7 +103,6 @@ class Payment #E6F0FF {
   status
   reference
   detailsSummary
-  dueDate
   processedAt
 }
 

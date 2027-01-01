@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>Quản lý sản phẩm</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+		<h1 class="bonsai-page-title mb-0">Quản lý sản phẩm</h1>
+		<a class="btn btn-primary px-4" th:href="@{/products/new}">+ Thêm sản phẩm</a>
+	</div>
+	<div th:replace="~{catalog/fragments :: catalog(true)}"></div>
+	<div th:replace="~{catalog/fragments :: confirmStop}"></div>
+</section>
+<th:block layout:fragment="scripts">
+	<script th:src="@{/js/catalog.js}"></script>
+</th:block>
+</body>
+</html>

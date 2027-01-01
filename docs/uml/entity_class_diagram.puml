@@ -161,11 +161,12 @@ class StockReceipt <<Entity>> {
 class BonsaiOrder <<Entity>> {
     - orderCode: String
     - creatorUsernameSnapshot: String
+    - customerName: String [0..1]
+    - customerPhone: String [0..1]
     - paymentMethodType: PaymentMethodType
     - paymentStatus: PaymentStatus
     - paymentReference: String
     - paymentDetailsSnapshot: String
-    - paymentDueDate: LocalDate
     - subtotalAmount: long
     - appliedVoucherCode: String
     - appliedVoucherSnapshot: String
@@ -265,16 +266,12 @@ enum DiscountType <<enumeration>> {
 
 enum PaymentMethodType <<enumeration>> {
     CASH
-    COD
     CREDIT_CARD
     BANK_TRANSFER_QR
-    PAY_LATER
 }
 
 enum PaymentStatus <<enumeration>> {
     PAID
-    PENDING_COD
-    DEFERRED
     FAILED
 }
 

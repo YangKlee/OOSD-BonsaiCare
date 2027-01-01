@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="header(activeTab)" class="mb-4">
+	<h1 class="h3 fw-bold mb-3">Kho hàng</h1>
+	<ul class="nav nav-underline border-bottom">
+		<li class="nav-item">
+			<a class="nav-link"
+			   th:classappend="${activeTab == 'stock'} ? ' active fw-semibold' : ' text-secondary'"
+			   th:style="${activeTab == 'stock'} ? 'color: var(--bonsai-primary, #457a4c); border-bottom-color: var(--bonsai-accent, #64b37c);' : null"
+			   th:attr="aria-current=${activeTab == 'stock'} ? 'page' : null"
+			   th:href="@{/inventory}">Tồn kho</a>
+		</li>
+		<li class="nav-item">
+			<a class="nav-link"
+			   th:classappend="${activeTab == 'receipts'} ? ' active fw-semibold' : ' text-secondary'"
+			   th:style="${activeTab == 'receipts'} ? 'color: var(--bonsai-primary, #457a4c); border-bottom-color: var(--bonsai-accent, #64b37c);' : null"
+			   th:attr="aria-current=${activeTab == 'receipts'} ? 'page' : null"
+			   th:href="@{/inventory/receipts}">Lịch sử phiếu nhập</a>
+		</li>
+	</ul>
+</div>
+</body>
+</html>

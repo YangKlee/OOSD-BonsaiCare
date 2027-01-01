@@ -19,6 +19,16 @@ public interface StockReceiptRepository extends JpaRepository<StockReceipt, Long
 
 	List<StockReceipt> findAllByOrderByReceivedAtDesc();
 
+	List<StockReceipt> findAllByOrderByReceivedAtDescIdDesc();
+
 	List<StockReceipt> findByProductCodeContainingIgnoreCaseOrderByReceivedAtDesc(String keyword);
+
+	List<StockReceipt> findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDesc(
+			String productCodeKeyword,
+			String productNameKeyword);
+
+	List<StockReceipt> findByProductCodeContainingIgnoreCaseOrProductNameContainingIgnoreCaseOrderByReceivedAtDescIdDesc(
+			String productCodeKeyword,
+			String productNameKeyword);
 
 }

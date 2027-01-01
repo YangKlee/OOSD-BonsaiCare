@@ -1,15 +1,13 @@
 package com.oosd.bonsaicare.model;
 
 /**
- * Phương thức thanh toán mô phỏng theo kênh bán quầy / mua trực tuyến.
+ * Phương thức thanh toán mô phỏng tại quầy.
  */
 public enum PaymentMethodType {
 
 	CASH("Tiền mặt tại quầy"),
-	COD("Thanh toán khi nhận hàng (COD)"),
 	CREDIT_CARD("Thẻ tín dụng / ghi nợ"),
-	BANK_TRANSFER_QR("Chuyển khoản ngân hàng (QR)"),
-	PAY_LATER("Mua trước trả sau");
+	BANK_TRANSFER_QR("Chuyển khoản ngân hàng (QR)");
 
 	private final String displayName;
 

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title>405 – Phương thức không được hỗ trợ</title>
+</head>
+<body>
+<section layout:fragment="content" class="text-center py-5">
+	<p class="display-3 fw-bold text-primary mb-2">405</p>
+	<h1 class="h3 mb-3">Phương thức không được hỗ trợ</h1>
+	<p class="text-body-secondary mb-4"
+	   th:text="${errorMessage != null and !#strings.isEmpty(errorMessage)} ? ${errorMessage} : 'Phương thức truy cập không hợp lệ cho đường dẫn này.'">
+		Phương thức truy cập không hợp lệ cho đường dẫn này.
+	</p>
+	<a class="btn btn-primary px-4" th:href="@{/}">Về trang chủ</a>
+</section>
+</body>
+</html>

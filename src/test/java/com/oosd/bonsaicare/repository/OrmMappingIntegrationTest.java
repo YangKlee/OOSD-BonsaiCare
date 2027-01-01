@@ -230,10 +230,10 @@ class OrmMappingIntegrationTest {
 		String suffix = UUID.randomUUID().toString().substring(0, 6).toLowerCase();
 
 		UserAccount account = userAccountManagement.create(
-				"cust_" + suffix,
+				"staff_" + suffix,
 				UnencryptedPassword.of("Secret@12345"),
-				"cust_" + suffix + "@bonsaicare.local",
-				Role.of("CUSTOMER"));
+				"staff_" + suffix + "@bonsaicare.local",
+				Role.of("STAFF"));
 
 		BonsaiProduct product = bonsaiCatalog.save(new BonsaiProduct(
 				"PB-ORD-" + suffix.toUpperCase(),
@@ -261,11 +261,12 @@ class OrmMappingIntegrationTest {
 				null,
 				account.getId(),
 				account.getUsername(),
+				"Nguyễn Minh An",
+				"0901234567",
 				paymentMethod,
 				PaymentStatus.PAID,
 				UUID.randomUUID().toString(),
 				"method=CREDIT_CARD;card=**** **** **** 4242;holder=NGUYEN VAN A;exp=12/29",
-				null,
 				400_000L,
 				"BONSAI20K",
 				"BONSAI20K|FIXED_AMOUNT|20000",
@@ -287,6 +288,9 @@ class OrmMappingIntegrationTest {
 
 		BonsaiOrder reloaded = orderManagement.get(order.getId()).orElseThrow();
 		assertThat(reloaded.getOrderStatus()).isEqualTo(OrderStatus.COMPLETED);
+		assertThat(reloaded.getCreatorUsernameSnapshot()).isEqualTo(account.getUsername());
+		assertThat(reloaded.getCustomerName()).isEqualTo("Nguyễn Minh An");
+		assertThat(reloaded.getCustomerPhone()).isEqualTo("0901234567");
 		assertThat(reloaded.getPaymentMethod()).isInstanceOf(BonsaiPaymentMethod.class);
 		BonsaiPaymentMethod reloadedMethod = (BonsaiPaymentMethod) reloaded.getPaymentMethod();
 		assertThat(reloadedMethod.getMethodType()).isEqualTo(PaymentMethodType.CREDIT_CARD);

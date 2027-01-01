@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{fragments/layout}">
+<head>
+	<title th:text="${isEdit} ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'">Thêm sản phẩm</title>
+</head>
+<body>
+<section layout:fragment="content">
+	<div class="mb-4 pb-3 border-bottom">
+		<a class="small text-primary text-decoration-none fw-medium d-inline-flex align-items-center gap-1 mb-2"
+		   th:href="@{/products}">
+			<span aria-hidden="true">&larr;</span>
+			<span>Quản lý sản phẩm</span>
+		</a>
+		<h1 class="bonsai-page-title mb-0" th:text="${isEdit} ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'">Thêm sản phẩm</h1>
+	</div>
+
+	<div th:if="${errorMessage != null and !#strings.isEmpty(errorMessage)}"
+	     class="alert alert-danger mb-4"
+	     role="alert"
+	     th:text="${errorMessage}">
+		Dữ liệu sản phẩm không hợp lệ.
+	</div>
+
+	<form th:action="${isEdit} ? @{/products/{id}(id=${productId})} : @{/products}"
+	      method="post"
+	      th:object="${form}"
+	      novalidate>
+		<div class="row g-4">
+			<!-- Cột trái: Thông tin cơ bản -->
+			<div class="col-lg-7">
+				<h2 class="h5 fw-bold text-dark mb-3">Thông tin cơ bản</h2>
+
+				<div class="row g-3">
+					<!-- Mã sản phẩm -->
+					<div class="col-sm-4">
+						<label for="productCode" class="form-label small fw-medium mb-1">Mã sản phẩm *</label>
+						<th:block th:unless="${isEdit}">
+							<input id="productCode"
+							       type="text"
+							       class="form-control"
+							       th:field="*{productCode}"
+							       th:classappend="${#fields.hasErrors('productCode')} ? ' is-invalid' : ''"
+							       placeholder="Ví dụ: PB-03"
+							       maxlength="30"
+							       autocomplete="off"
+							       required>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('productCode')}"
+							     th:text="${#fields.errors('productCode')[0]}">Lỗi mã sản phẩm</div>
+						</th:block>
+						<th:block th:if="${isEdit}">
+							<div class="bonsai-locked-field">
+								<input id="productCode"
+								       type="text"
+								       class="form-control bonsai-input-locked"
+								       th:value="${lockedProductCode}"
+								       disabled
+								       aria-describedby="productCodeLockHint">
+								<span class="bonsai-lock-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="11" width="16" height="10" rx="2"/>
+										<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+									</svg>
+								</span>
+							</div>
+							<span id="productCodeLockHint" class="visually-hidden">Mã sản phẩm luôn bị khóa bất biến</span>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('productCode')}"
+							     th:text="${#fields.errors('productCode')[0]}">Mã sản phẩm là bất biến</div>
+						</th:block>
+					</div>
+
+					<!-- Tên sản phẩm -->
+					<div class="col-sm-8">
+						<label for="productName" class="form-label small fw-medium mb-1">Tên sản phẩm *</label>
+						<input id="productName"
+						       type="text"
+						       class="form-control"
+						       th:field="*{name}"
+						       th:classappend="${#fields.hasErrors('name')} ? ' is-invalid' : ''"
+						       placeholder="Ví dụ: Phân hữu cơ viên nén"
+						       maxlength="150"
+						       required>
+						<div class="invalid-feedback d-block"
+						     th:if="${#fields.hasErrors('name')}"
+						     th:text="${#fields.errors('name')[0]}">Lỗi tên sản phẩm</div>
+					</div>
+
+					<!-- Nhóm hàng -->
+					<div class="col-sm-6">
+						<label for="productCategory" class="form-label small fw-medium mb-1">Nhóm hàng *</label>
+						<th:block th:unless="${fieldsLocked}">
+							<select id="productCategory"
+							        class="form-select"
+							        th:field="*{category}"
+							        th:classappend="${#fields.hasErrors('category')} ? ' is-invalid' : ''"
+							        required>
+								<option value="">-- Chọn nhóm hàng --</option>
+								<option th:each="cat : ${categories}"
+								        th:value="${cat.name()}"
+								        th:text="${cat.displayName}">Phân bón</option>
+							</select>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('category')}"
+							     th:text="${#fields.errors('category')[0]}">Lỗi nhóm hàng</div>
+						</th:block>
+						<th:block th:if="${fieldsLocked}">
+							<div class="bonsai-locked-field">
+								<input id="productCategory"
+								       type="text"
+								       class="form-control bonsai-input-locked"
+								       th:value="${lockedCategory.displayName}"
+								       disabled>
+								<span class="bonsai-lock-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="11" width="16" height="10" rx="2"/>
+										<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+									</svg>
+								</span>
+							</div>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('category')}"
+							     th:text="${#fields.errors('category')[0]}">Nhóm hàng đã bị khóa</div>
+						</th:block>
+					</div>
+
+					<!-- Đơn vị bán -->
+					<div class="col-sm-6">
+						<label for="saleUnit" class="form-label small fw-medium mb-1">Đơn vị bán *</label>
+						<th:block th:unless="${fieldsLocked}">
+							<select id="saleUnit"
+							        class="form-select"
+							        th:field="*{saleUnit}"
+							        th:classappend="${#fields.hasErrors('saleUnit')} ? ' is-invalid' : ''"
+							        required>
+								<option value="">-- Chọn đơn vị bán --</option>
+								<option th:each="unit : ${saleUnits}"
+								        th:value="${unit.name()}"
+								        th:data-label="${#strings.toLowerCase(unit.displayName)}"
+								        th:text="${unit.displayName}">Túi</option>
+							</select>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('saleUnit')}"
+							     th:text="${#fields.errors('saleUnit')[0]}">Lỗi đơn vị bán</div>
+						</th:block>
+						<th:block th:if="${fieldsLocked}">
+							<div class="bonsai-locked-field">
+								<input id="saleUnit"
+								       type="text"
+								       class="form-control bonsai-input-locked"
+								       th:value="${lockedSaleUnit.displayName}"
+								       disabled>
+								<span class="bonsai-lock-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="11" width="16" height="10" rx="2"/>
+										<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+									</svg>
+								</span>
+							</div>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('saleUnit')}"
+							     th:text="${#fields.errors('saleUnit')[0]}">Đơn vị bán đã bị khóa</div>
+						</th:block>
+					</div>
+
+					<!-- Quy cách đóng gói -->
+					<div class="col-sm-6">
+						<label for="packagingSpec" class="form-label small fw-medium mb-1">Quy cách đóng gói *</label>
+						<th:block th:unless="${fieldsLocked}">
+							<input id="packagingSpec"
+							       type="text"
+							       class="form-control"
+							       th:field="*{packagingSpec}"
+							       th:classappend="${#fields.hasErrors('packagingSpec')} ? ' is-invalid' : ''"
+							       placeholder="Ví dụ: Túi 1 kg"
+							       maxlength="100"
+							       required>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('packagingSpec')}"
+							     th:text="${#fields.errors('packagingSpec')[0]}">Lỗi quy cách đóng gói</div>
+						</th:block>
+						<th:block th:if="${fieldsLocked}">
+							<div class="bonsai-locked-field">
+								<input id="packagingSpec"
+								       type="text"
+								       class="form-control bonsai-input-locked"
+								       th:value="${lockedPackagingSpec}"
+								       disabled>
+								<span class="bonsai-lock-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="11" width="16" height="10" rx="2"/>
+										<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+									</svg>
+								</span>
+							</div>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('packagingSpec')}"
+							     th:text="${#fields.errors('packagingSpec')[0]}">Quy cách đóng gói đã bị khóa</div>
+						</th:block>
+					</div>
+
+					<!-- Hạn sử dụng -->
+					<div class="col-sm-6">
+						<label for="expiryDate" class="form-label small fw-medium mb-1">
+							Hạn sử dụng
+							<span id="expiryRequiredMark"
+							      th:if="${!fieldsLocked}"
+							      th:classappend="${form.category != null and form.category.name() == 'FERTILIZER'} ? '' : ' d-none'">*</span>
+						</label>
+						<th:block th:unless="${fieldsLocked}">
+							<input id="expiryDate"
+							       type="date"
+							       name="expiryDate"
+							       class="form-control"
+							       th:value="${form.expiryDate != null ? #temporals.format(form.expiryDate, 'yyyy-MM-dd') : ''}"
+							       th:classappend="${#fields.hasErrors('expiryDate')} ? ' is-invalid' : ''"
+							       aria-describedby="expiryHint">
+							<div id="expiryNotApplicableBox" class="bonsai-locked-field d-none">
+								<input type="text"
+								       class="form-control bonsai-input-locked"
+								       value="Không áp dụng"
+								       disabled
+								       aria-label="Hạn sử dụng không áp dụng">
+								<span class="bonsai-lock-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="11" width="16" height="10" rx="2"/>
+										<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+									</svg>
+								</span>
+							</div>
+							<div id="expiryHint" class="form-text">Chọn nhóm hàng để xác định quy tắc hạn sử dụng (UTC+7).</div>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('expiryDate')}"
+							     th:text="${#fields.errors('expiryDate')[0]}">Lỗi hạn sử dụng</div>
+						</th:block>
+						<th:block th:if="${fieldsLocked}">
+							<div class="bonsai-locked-field">
+								<input id="expiryDate"
+								       type="text"
+								       class="form-control bonsai-input-locked"
+								       th:value="${lockedExpiryDate != null ? #temporals.format(lockedExpiryDate, 'dd/MM/yyyy') : 'Không áp dụng'}"
+								       disabled>
+								<span class="bonsai-lock-icon" aria-hidden="true">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+										<rect x="4" y="11" width="16" height="10" rx="2"/>
+										<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+									</svg>
+								</span>
+							</div>
+							<div class="invalid-feedback d-block"
+							     th:if="${#fields.hasErrors('expiryDate')}"
+							     th:text="${#fields.errors('expiryDate')[0]}">Hạn sử dụng đã bị khóa</div>
+						</th:block>
+					</div>
+
+					<!-- Giá bán -->
+					<div class="col-sm-6">
+						<label for="productPrice" class="form-label small fw-medium mb-1">Giá bán (đ) *</label>
+						<input id="productPrice"
+						       type="number"
+						       min="1"
+						       step="1"
+						       class="form-control"
+						       th:field="*{price}"
+						       th:classappend="${#fields.hasErrors('price')} ? ' is-invalid' : ''"
+						       placeholder="Ví dụ: 80000"
+						       required>
+						<div class="invalid-feedback d-block"
+						     th:if="${#fields.hasErrors('price')}"
+						     th:text="${#fields.errors('price')[0]}">Lỗi giá bán</div>
+					</div>
+
+					<!-- Tồn kho (luôn khóa chỉ đọc) -->
+					<div class="col-sm-6">
+						<label for="stockReadOnly" class="form-label small fw-medium mb-1">Tồn kho</label>
+						<div class="bonsai-locked-field">
+							<input id="stockReadOnly"
+							       type="text"
+							       class="form-control bonsai-input-locked"
+							       th:value="${stockDisplayText}"
+							       disabled>
+							<span class="bonsai-lock-icon" aria-hidden="true">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+									<rect x="4" y="11" width="16" height="10" rx="2"/>
+									<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+								</svg>
+							</span>
+						</div>
+					</div>
+
+					<!-- Mô tả ngắn -->
+					<div class="col-12">
+						<label for="productDescription" class="form-label small fw-medium mb-1">Mô tả ngắn</label>
+						<textarea id="productDescription"
+						          class="form-control"
+						          rows="4"
+						          maxlength="500"
+						          th:field="*{description}"
+						          th:classappend="${#fields.hasErrors('description')} ? ' is-invalid' : ''"
+						          placeholder="Nhập mô tả sản phẩm"></textarea>
+						<div class="form-text">Tối đa 500 ký tự.</div>
+						<div class="invalid-feedback d-block"
+						     th:if="${#fields.hasErrors('description')}"
+						     th:text="${#fields.errors('description')[0]}">Lỗi mô tả sản phẩm</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Cột phải: Loại cây phù hợp & Mục đích chăm sóc -->
+			<div class="col-lg-5 bonsai-form-divider">
+				<fieldset class="mb-4">
+					<legend class="h5 fw-bold text-dark mb-3">Loại cây phù hợp *</legend>
+					<div class="d-flex flex-column gap-2">
+						<div class="form-check" th:each="plant : ${plantTypes}">
+							<input class="form-check-input bonsai-checkbox js-plant-type"
+							       type="checkbox"
+							       name="suitablePlantTypes"
+							       th:id="${'plant_' + plant.name()}"
+							       th:value="${plant.name()}"
+							       th:data-general="${plant.name() == 'GENERAL'}"
+							       th:checked="${form.suitablePlantTypes != null and form.suitablePlantTypes.contains(plant)}">
+							<label class="form-check-label"
+							       th:for="${'plant_' + plant.name()}"
+							       th:text="${plant.displayName}">Bonsai</label>
+						</div>
+					</div>
+					<div class="form-text mt-2">Chọn “Dùng chung” hoặc một hay nhiều loại cây.</div>
+					<div class="invalid-feedback d-block"
+					     th:if="${#fields.hasErrors('suitablePlantTypes')}"
+					     th:text="${#fields.errors('suitablePlantTypes')[0]}">Lỗi loại cây phù hợp</div>
+				</fieldset>
+
+				<fieldset>
+					<legend class="h5 fw-bold text-dark mb-3">Mục đích chăm sóc *</legend>
+					<div class="d-flex flex-column gap-2">
+						<div class="form-check" th:each="purpose : ${carePurposes}">
+							<input class="form-check-input bonsai-checkbox"
+							       type="checkbox"
+							       name="carePurposes"
+							       th:id="${'purpose_' + purpose.name()}"
+							       th:value="${purpose.name()}"
+							       th:checked="${form.carePurposes != null and form.carePurposes.contains(purpose)}">
+							<label class="form-check-label"
+							       th:for="${'purpose_' + purpose.name()}"
+							       th:text="${purpose.displayName}">Bón dinh dưỡng</label>
+						</div>
+					</div>
+					<div class="invalid-feedback d-block"
+					     th:if="${#fields.hasErrors('carePurposes')}"
+					     th:text="${#fields.errors('carePurposes')[0]}">Lỗi mục đích chăm sóc</div>
+				</fieldset>
+			</div>
+		</div>
+
+		<!-- Banner thông tin / cảnh báo khóa bất biến -->
+		<div class="mt-4">
+			<div th:if="${!isEdit}" class="bonsai-form-notice" role="status">
+				<svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#457a4c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="12" cy="12" r="10"/>
+					<line x1="12" y1="16" x2="12" y2="12"/>
+					<line x1="12" y1="8" x2="12.01" y2="8"/>
+				</svg>
+				<span>Sản phẩm mới được mở bán với tồn kho bằng 0. Hãy nhập hàng trước khi bán.</span>
+			</div>
+
+			<div th:if="${isEdit and fieldsLocked}" class="bonsai-form-lock-banner" role="alert">
+				<svg class="flex-shrink-0 mt-1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#457a4c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<rect x="4" y="11" width="16" height="10" rx="2"/>
+					<path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+				</svg>
+				<span>Sản phẩm đã có tồn kho hoặc phát sinh giao dịch. Nhóm hàng, đơn vị bán, quy cách đóng gói và hạn sử dụng đã được khóa bất biến.</span>
+			</div>
+
+			<div th:if="${isEdit and !fieldsLocked}" class="bonsai-form-notice" role="status">
+				<svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#457a4c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="12" cy="12" r="10"/>
+					<line x1="12" y1="16" x2="12" y2="12"/>
+					<line x1="12" y1="8" x2="12.01" y2="8"/>
+				</svg>
+				<span>Mã sản phẩm luôn bị khóa bất biến. Bạn có thể chỉnh sửa toàn bộ thông tin còn lại vì sản phẩm chưa có tồn kho hay giao dịch.</span>
+			</div>
+		</div>
+
+		<!-- Thanh nút hành động -->
+		<div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+			<a class="btn btn-outline-secondary-bonsai px-4" th:href="@{/products}">Hủy</a>
+			<button type="submit"
+			        class="btn btn-primary px-4"
+			        th:text="${isEdit} ? 'Lưu thay đổi' : 'Lưu sản phẩm'">Lưu sản phẩm</button>
+		</div>
+	</form>
+</section>
+
+<th:block layout:fragment="scripts">
+	<script th:inline="javascript">
+		(function () {
+			var isEdit = /*[[${isEdit}]]*/ false;
+			var fieldsLocked = /*[[${fieldsLocked}]]*/ false;
+
+			var categorySelect = document.getElementById('productCategory');
+			var expiryInput = document.getElementById('expiryDate');
+			var expiryNotApplicableBox = document.getElementById('expiryNotApplicableBox');
+			var expiryRequiredMark = document.getElementById('expiryRequiredMark');
+			var expiryHint = document.getElementById('expiryHint');
+
+			function syncExpiryByCategory() {
+				if (fieldsLocked || !categorySelect || !expiryInput || !expiryNotApplicableBox) {
+					return;
+				}
+				var category = categorySelect.value;
+				var isDurable = category === 'WATERING_CAN' || category === 'PRUNING_TOOL';
+				var isFertilizer = category === 'FERTILIZER';
+				var isSoil = category === 'SOIL';
+
+				if (isDurable) {
+					expiryInput.value = '';
+					expiryInput.disabled = true;
+					expiryInput.required = false;
+					expiryInput.classList.add('d-none');
+					expiryNotApplicableBox.classList.remove('d-none');
+					if (expiryRequiredMark) {
+						expiryRequiredMark.classList.add('d-none');
+					}
+					if (expiryHint) {
+						expiryHint.textContent = 'Dụng cụ bền không áp dụng hạn sử dụng.';
+					}
+				} else {
+					expiryInput.disabled = false;
+					expiryInput.classList.remove('d-none');
+					expiryNotApplicableBox.classList.add('d-none');
+					expiryInput.required = isFertilizer;
+					if (expiryRequiredMark) {
+						expiryRequiredMark.classList.toggle('d-none', !isFertilizer);
+					}
+					if (expiryHint) {
+						if (isFertilizer) {
+							expiryHint.textContent = 'Bắt buộc nhập hạn sử dụng (từ hôm nay trở đi, UTC+7).';
+						} else if (isSoil) {
+							expiryHint.textContent = 'Tùy chọn (bỏ trống cho giá thể vô cơ như Akadama).';
+						} else {
+							expiryHint.textContent = 'Chọn nhóm hàng để xác định quy tắc hạn sử dụng (UTC+7).';
+						}
+					}
+				}
+			}
+
+			var saleUnitSelect = document.getElementById('saleUnit');
+			var stockReadOnly = document.getElementById('stockReadOnly');
+
+			function syncCreateStockLabel() {
+				if (isEdit || !saleUnitSelect || !stockReadOnly) {
+					return;
+				}
+				var selected = saleUnitSelect.options[saleUnitSelect.selectedIndex];
+				var unitLabel = selected ? selected.getAttribute('data-label') : null;
+				stockReadOnly.value = unitLabel ? ('0 ' + unitLabel) : '0';
+			}
+
+			var plantCheckboxes = Array.prototype.slice.call(document.querySelectorAll('.js-plant-type'));
+
+			function handlePlantTypeChange(event) {
+				var target = event.target;
+				if (!target.checked) {
+					return;
+				}
+				var isGeneral = target.getAttribute('data-general') === 'true';
+				plantCheckboxes.forEach(function (box) {
+					if (box === target) {
+						return;
+					}
+					var boxIsGeneral = box.getAttribute('data-general') === 'true';
+					if (isGeneral || boxIsGeneral) {
+						box.checked = false;
+					}
+				});
+			}
+
+			if (categorySelect && !fieldsLocked) {
+				categorySelect.addEventListener('change', syncExpiryByCategory);
+				syncExpiryByCategory();
+			}
+			if (saleUnitSelect && !isEdit) {
+				saleUnitSelect.addEventListener('change', syncCreateStockLabel);
+				syncCreateStockLabel();
+			}
+			plantCheckboxes.forEach(function (box) {
+				box.addEventListener('change', handlePlantTypeChange);
+			});
+		})();
+	</script>
+</th:block>
+</body>
+</html>
