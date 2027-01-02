@@ -139,6 +139,11 @@ class CatalogWebTests {
 					.containsPattern("name=\"_csrf\"[^>]*value=\"[^\"]+\"")
 					.doesNotContainPattern("<button[^>]*type=\"submit\"[^>]*disabled");
 		}
+		String filteredReturnUrl = "/catalog?keyword=mvc-toDay&category=SOIL&plantType=BONSAI&carePurpose=REPOTTING_SOIL";
+		assertThat(cartForm(list)).contains("name=\"returnUrl\"", "value=\"" + filteredReturnUrl + "\"");
+		assertThat(cartForm(detail)).contains("name=\"returnUrl\"", "value=\"/catalog/" + item.getId() + "\"");
+		String unfiltered = body(mvc.perform(get("/catalog")).andExpect(status().isOk()).andReturn());
+		assertThat(cartForm(unfiltered)).contains("name=\"returnUrl\"", "value=\"/catalog\"");
 		assertThat(detail).contains("min=\"1\"", "max=\"7\"", "Đất dùng để thay chậu");
 	}
 

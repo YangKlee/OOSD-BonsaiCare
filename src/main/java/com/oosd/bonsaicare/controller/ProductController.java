@@ -1,5 +1,6 @@
 package com.oosd.bonsaicare.controller;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
 
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriUtils;
 
 import com.oosd.bonsaicare.dto.CatalogSearchCriteria;
 import com.oosd.bonsaicare.dto.CatalogSearchResult;
@@ -69,6 +71,7 @@ public class ProductController {
 	public String listCatalog(@RequestParam Map<String, String> params, Model model) {
 		CatalogSearchCriteria criteria = filters(params, ProductStatus.ACTIVE, model);
 		populateList(model, productService.searchActiveCatalog(criteria));
+		model.addAttribute("returnUrl", buildCatalogReturnUrl(criteria));
 		return "catalog/list";
 	}
 
@@ -83,8 +86,12 @@ public class ProductController {
 	@GetMapping("/catalog/{id}")
 	@PreAuthorize("hasRole('STAFF')")
 	public String showCatalogDetail(@PathVariable("id") String rawId, Model model) {
-		model.addAttribute("product", productService.getActiveProductDetail(parseProductIdOr404(rawId)));
+		ProductDetailView detail = productService.getActiveProductDetail(parseProductIdOr404(rawId));
+		model.addAttribute("product", detail);
 		model.addAttribute("isManagerView", false);
+		model.addAttribute(
+				"returnUrl",
+				"/catalog/" + UriUtils.encodePathSegment(detail.id().toString(), StandardCharsets.UTF_8));
 		return VIEW_DETAIL;
 	}
 
@@ -325,6 +332,37 @@ public class ProductController {
 			model.addAttribute("filterWarning", "Một số tiêu chí lọc không hợp lệ đã được bỏ qua.");
 			return null;
 		}
+	}
+
+	/**
+	 * Tạo URL tương đối {@code /catalog} giữ nguyên các tiêu chí lọc hiện hành để quay lại sau khi thêm giỏ.
+	 *
+	 * @param criteria tiêu chí lọc đã chuẩn hóa của danh mục đang bán
+	 * @return chuỗi URL tương đối đã mã hóa UTF-8 cho từng giá trị tham số truy vấn
+	 */
+	private static String buildCatalogReturnUrl(CatalogSearchCriteria criteria) {
+		StringBuilder url = new StringBuilder("/catalog");
+		boolean hasQuery = false;
+		if (!criteria.keyword().isEmpty()) {
+			hasQuery = appendQueryParam(url, hasQuery, "keyword", criteria.keyword());
+		}
+		if (criteria.category() != null) {
+			hasQuery = appendQueryParam(url, hasQuery, "category", criteria.category().name());
+		}
+		if (criteria.plantType() != null) {
+			hasQuery = appendQueryParam(url, hasQuery, "plantType", criteria.plantType().name());
+		}
+		if (criteria.carePurpose() != null) {
+			appendQueryParam(url, hasQuery, "carePurpose", criteria.carePurpose().name());
+		}
+		return url.toString();
+	}
+
+	private static boolean appendQueryParam(StringBuilder url, boolean hasQuery, String name, String value) {
+		url.append(hasQuery ? '&' : '?');
+		url.append(name).append('=');
+		url.append(UriUtils.encodeQueryParam(value, StandardCharsets.UTF_8));
+		return true;
 	}
 
 	private static void populateList(Model model, CatalogSearchResult result) {

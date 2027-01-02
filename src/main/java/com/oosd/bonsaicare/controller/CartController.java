@@ -3,6 +3,7 @@ package com.oosd.bonsaicare.controller;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.salespointframework.catalog.Product.ProductIdentifier;
 import org.salespointframework.order.Cart;
@@ -60,6 +61,12 @@ public class CartController {
 	private static final String VIEW_CART = "cart/index";
 	private static final String REDIRECT_CART = "redirect:/cart";
 	private static final String REDIRECT_ORDER_DETAIL_PREFIX = "redirect:/orders/";
+	private static final String CATALOG_BASE_PATH = "/catalog";
+	private static final String CATALOG_DETAIL_PREFIX = "/catalog/";
+	private static final int MAX_RETURN_URL_LENGTH = 2048;
+	private static final Pattern SAFE_CATALOG_SEGMENT = Pattern.compile("^[A-Za-z0-9_-]+$");
+	private static final Pattern SAFE_CATALOG_QUERY = Pattern.compile(
+			"^(?:[A-Za-z0-9\\-._~!$&'()*+,;=:@/?]|%[0-9A-Fa-f]{2})*$");
 	private static final String DEFAULT_STOCK_CHANGED_MESSAGE =
 			"Tồn kho đã thay đổi trong lúc hoàn tất đơn hàng. Vui lòng kiểm tra lại giỏ hàng.";
 	private static final String DEFAULT_PAYMENT_VALIDATION_MESSAGE =
@@ -104,6 +111,7 @@ public class CartController {
 	public String addItem(
 			@RequestParam(name = "productId", required = false) String rawProductId,
 			@RequestParam(name = "quantity", required = false) String rawQuantity,
+			@RequestParam(name = "returnUrl", required = false) String rawReturnUrl,
 			@ModelAttribute(ATTR_CART) Cart cart,
 			@ModelAttribute(ATTR_APPLIED_VOUCHER) String appliedVoucherCode,
 			@ModelAttribute(ATTR_QR_REFERENCE) String qrTransferReference,
@@ -111,16 +119,34 @@ public class CartController {
 			HttpServletResponse response,
 			RedirectAttributes redirectAttributes) {
 		ProductIdentifier productId = parseProductIdentifier(rawProductId);
+		String safeReturnUrl = resolveSafeCatalogReturnUrl(rawReturnUrl);
 		try {
 			int quantity = cartService.parsePositiveQuantity(rawQuantity);
 			cartService.addItem(cart, productId, quantity);
 			redirectAttributes.addFlashAttribute("flashSuccess", "Đã thêm sản phẩm vào giỏ hàng.");
-			return REDIRECT_CART;
-		} catch (InvalidCartOperationException | ProductNotSellableException | InvalidExpiryDateException ex) {
+			return (safeReturnUrl != null) ? "redirect:" + safeReturnUrl : REDIRECT_CART;
+		} catch (ProductNotSellableException ex) {
+			if (safeReturnUrl != null) {
+				redirectAttributes.addFlashAttribute("flashError", ex.getMessage());
+				String target = safeReturnUrl.startsWith(CATALOG_DETAIL_PREFIX) ? CATALOG_BASE_PATH : safeReturnUrl;
+				return "redirect:" + target;
+			}
+			return renderCartError(
+					model, response, HttpStatus.BAD_REQUEST,
+					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
+		} catch (InvalidCartOperationException | InvalidExpiryDateException ex) {
+			if (safeReturnUrl != null) {
+				redirectAttributes.addFlashAttribute("flashError", ex.getMessage());
+				return "redirect:" + safeReturnUrl;
+			}
 			return renderCartError(
 					model, response, HttpStatus.BAD_REQUEST,
 					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
 		} catch (InsufficientStockException ex) {
+			if (safeReturnUrl != null) {
+				redirectAttributes.addFlashAttribute("flashError", ex.getMessage());
+				return "redirect:" + safeReturnUrl;
+			}
 			return renderCartError(
 					model, response, HttpStatus.CONFLICT,
 					cart, appliedVoucherCode, qrTransferReference, ex.getMessage(), null);
@@ -382,6 +408,38 @@ public class CartController {
 		} catch (IllegalArgumentException ex) {
 			throw new ProductNotFoundException("Không tìm thấy sản phẩm được chọn.");
 		}
+	}
+
+	/**
+	 * Kiểm tra {@code returnUrl} theo allowlist chỉ chấp nhận {@code /catalog} (kèm query an toàn)
+	 * hoặc {@code /catalog/{id}} để chống Open Redirect và Header Injection.
+	 *
+	 * @param rawReturnUrl giá trị {@code returnUrl} gửi từ biểu mẫu
+	 * @return URL tương đối đã xác minh an toàn, hoặc {@code null} nếu thiếu hoặc không hợp lệ
+	 */
+	static String resolveSafeCatalogReturnUrl(String rawReturnUrl) {
+		if (rawReturnUrl == null) {
+			return null;
+		}
+		String trimmed = rawReturnUrl.trim();
+		if (trimmed.isEmpty() || trimmed.length() > MAX_RETURN_URL_LENGTH) {
+			return null;
+		}
+		int queryIndex = trimmed.indexOf('?');
+		String path = (queryIndex >= 0) ? trimmed.substring(0, queryIndex) : trimmed;
+		String query = (queryIndex >= 0) ? trimmed.substring(queryIndex + 1) : null;
+
+		if (CATALOG_BASE_PATH.equals(path)) {
+			if (query == null || query.isEmpty()) {
+				return CATALOG_BASE_PATH;
+			}
+			return SAFE_CATALOG_QUERY.matcher(query).matches() ? CATALOG_BASE_PATH + "?" + query : null;
+		}
+		if (query == null && path.startsWith(CATALOG_DETAIL_PREFIX)) {
+			String segment = path.substring(CATALOG_DETAIL_PREFIX.length());
+			return SAFE_CATALOG_SEGMENT.matcher(segment).matches() ? path : null;
+		}
+		return null;
 	}
 
 	private static String toSessionString(String value) {
