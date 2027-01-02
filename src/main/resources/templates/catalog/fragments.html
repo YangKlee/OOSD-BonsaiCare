@@ -149,6 +149,7 @@
 <form th:fragment="cart(item, detail)" method="post" th:action="@{/cart/items}">
 	<input type="hidden" name="productId" th:value="${item.id()}">
 	<input th:unless="${detail}" type="hidden" name="quantity" value="1">
+	<input th:if="${returnUrl != null and !#strings.isEmpty(returnUrl)}" type="hidden" name="returnUrl" th:value="${returnUrl}">
 	<div th:if="${detail}" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
 		<label for="quantity" class="fw-medium">Số lượng</label>
 		<div class="input-group catalog-quantity">

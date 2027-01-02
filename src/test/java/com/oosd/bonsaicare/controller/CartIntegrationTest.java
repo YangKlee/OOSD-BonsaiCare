@@ -9,14 +9,19 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,8 +40,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import com.oosd.bonsaicare.dto.CartView;
+import com.oosd.bonsaicare.dto.CatalogSearchResult;
 import com.oosd.bonsaicare.model.BonsaiCurrencies;
 import com.oosd.bonsaicare.model.BonsaiProduct;
 import com.oosd.bonsaicare.model.CarePurpose;
@@ -555,6 +562,226 @@ class CartIntegrationTest {
 		assertThat(staff2View.isEmpty()).isTrue();
 		assertThat(staff2View.appliedVoucherCode()).isNull();
 		assertThat(staff2QrRef).isNotBlank().isNotEqualTo(staff1QrRef);
+	}
+
+	@Test
+	void addFromCatalog_withReturnUrl_staysOnCatalogUpdatesBadgeAndAccumulates() throws Exception {
+		LocalDate today = businessTime.getTime().toLocalDate();
+		BonsaiProduct product = createFertilizerWithStock(100_000L, today.plusDays(30), 5, true);
+		MockHttpSession session = new MockHttpSession();
+
+		mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", product.getId().toString())
+						.param("quantity", "1")
+						.param("returnUrl", "/catalog"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/catalog"))
+				.andExpect(flash().attribute("flashSuccess", "Đã thêm sản phẩm vào giỏ hàng."));
+
+		mockMvc.perform(get("/catalog")
+						.session(session)
+						.with(user("staff1").roles("STAFF")))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/list"))
+				.andExpect(content().string(allOf(
+						containsString("Đã thêm sản phẩm vào giỏ hàng."),
+						containsString("bonsai-cart-badge"),
+						containsString(">1<"))));
+
+		mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", product.getId().toString())
+						.param("quantity", "1")
+						.param("returnUrl", "/catalog"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/catalog"));
+
+		mockMvc.perform(get("/catalog")
+						.session(session)
+						.with(user("staff1").roles("STAFF")))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/list"))
+				.andExpect(content().string(allOf(
+						containsString("bonsai-cart-badge"),
+						containsString(">2<"))));
+
+		assertThat(fetchCartView(session).lines().get(0).quantity()).isEqualTo(2);
+	}
+
+	@Test
+	void addFromFilteredCatalog_withVietnameseKeyword_preservesFiltersAndRestoresFlash() throws Exception {
+		LocalDate today = businessTime.getTime().toLocalDate();
+		String code = uniqueCode("PBVN");
+		BonsaiProduct product = catalog.save(new BonsaiProduct(
+				code,
+				"Phân bón (500g) " + code,
+				BonsaiCurrencies.vnd(120_000L),
+				ProductCategory.FERTILIZER,
+				SaleUnit.BAG,
+				"Túi 500g",
+				Set.of(PlantType.GENERAL),
+				Set.of(CarePurpose.NUTRITION),
+				today.plusDays(30),
+				"Kiểm thử giữ bộ lọc tiếng Việt"));
+		inventory.save(new UniqueInventoryItem(product, Quantity.of(5, Metric.UNIT)));
+		MockHttpSession session = new MockHttpSession();
+
+		MvcResult catalogPage = mockMvc.perform(get("/catalog")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.param("keyword", "phân bón (500g)")
+						.param("category", "FERTILIZER"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/list"))
+				.andReturn();
+
+		String catalogHtml = HtmlUtils.htmlUnescape(
+				catalogPage.getResponse().getContentAsString(StandardCharsets.UTF_8));
+		Matcher matcher = Pattern.compile("name=\"returnUrl\" value=\"([^\"]+)\"").matcher(catalogHtml);
+		assertThat(matcher.find()).as("Form thêm vào giỏ phải chứa input returnUrl").isTrue();
+		String returnUrl = matcher.group(1);
+		assertThat(returnUrl).startsWith("/catalog?keyword=").contains("&category=FERTILIZER");
+
+		MvcResult postResult = mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", product.getId().toString())
+						.param("quantity", "1")
+						.param("returnUrl", returnUrl))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl(returnUrl))
+				.andReturn();
+
+		String redirected = postResult.getResponse().getRedirectedUrl();
+		MvcResult afterRedirect = mockMvc.perform(get(URI.create(redirected))
+						.session(session)
+						.with(user("staff1").roles("STAFF")))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/list"))
+				.andExpect(content().string(allOf(
+						containsString("Đã thêm sản phẩm vào giỏ hàng."),
+						containsString("bonsai-cart-badge"),
+						containsString(">1<"))))
+				.andReturn();
+
+		CatalogSearchResult searchResult = (CatalogSearchResult) afterRedirect.getModelAndView()
+				.getModel().get("result");
+		assertThat(searchResult.criteria().keyword()).isEqualTo("phân bón (500g)");
+		assertThat(searchResult.criteria().category()).isEqualTo(ProductCategory.FERTILIZER);
+	}
+
+	@Test
+	void addFromCatalogDetail_staysOnDetailAndUpdatesBadge() throws Exception {
+		LocalDate today = businessTime.getTime().toLocalDate();
+		BonsaiProduct product = createFertilizerWithStock(100_000L, today.plusDays(30), 5, true);
+		String detailUrl = "/catalog/" + product.getId();
+		MockHttpSession session = new MockHttpSession();
+
+		mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", product.getId().toString())
+						.param("quantity", "2")
+						.param("returnUrl", detailUrl))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl(detailUrl))
+				.andExpect(flash().attribute("flashSuccess", "Đã thêm sản phẩm vào giỏ hàng."));
+
+		mockMvc.perform(get(detailUrl)
+						.session(session)
+						.with(user("staff1").roles("STAFF")))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/detail"))
+				.andExpect(content().string(allOf(
+						containsString("Đã thêm sản phẩm vào giỏ hàng."),
+						containsString("bonsai-cart-badge"),
+						containsString(">2<"))));
+	}
+
+	@Test
+	void addFromCatalog_exceedingStock_staysOnCatalogWithFlashError() throws Exception {
+		LocalDate today = businessTime.getTime().toLocalDate();
+		BonsaiProduct product = createFertilizerWithStock(100_000L, today.plusDays(30), 2, true);
+		MockHttpSession session = new MockHttpSession();
+
+		mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", product.getId().toString())
+						.param("quantity", "5")
+						.param("returnUrl", "/catalog"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/catalog"))
+				.andExpect(flash().attribute("flashError", containsString("chỉ còn")));
+
+		mockMvc.perform(get("/catalog")
+						.session(session)
+						.with(user("staff1").roles("STAFF")))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/list"))
+				.andExpect(content().string(containsString("chỉ còn")));
+
+		assertThat(fetchCartView(session).isEmpty()).isTrue();
+	}
+
+	@Test
+	void addFromCatalogDetail_inactiveProduct_redirectsToCatalogListWithFlashError() throws Exception {
+		LocalDate today = businessTime.getTime().toLocalDate();
+		BonsaiProduct inactive = createFertilizerWithStock(100_000L, today.plusDays(30), 5, false);
+		MockHttpSession session = new MockHttpSession();
+
+		mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", inactive.getId().toString())
+						.param("quantity", "1")
+						.param("returnUrl", "/catalog/" + inactive.getId()))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/catalog"))
+				.andExpect(flash().attribute("flashError", containsString("ngừng kinh doanh")));
+
+		mockMvc.perform(get("/catalog")
+						.session(session)
+						.with(user("staff1").roles("STAFF")))
+				.andExpect(status().isOk())
+				.andExpect(view().name("catalog/list"))
+				.andExpect(content().string(containsString("ngừng kinh doanh")));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"https://evil.com",
+			"//evil.com/catalog",
+			"/products",
+			"/catalog/../products",
+			"/catalog-evil",
+			"/catalog?keyword={evil}",
+			"/catalog\r\nSet-Cookie: a=b",
+			"/catalog?keyword=%ZZ"
+	})
+	void addItem_maliciousReturnUrl_fallsBackToCartRedirect(String maliciousReturnUrl) throws Exception {
+		LocalDate today = businessTime.getTime().toLocalDate();
+		BonsaiProduct product = createFertilizerWithStock(100_000L, today.plusDays(30), 5, true);
+		MockHttpSession session = new MockHttpSession();
+
+		mockMvc.perform(post("/cart/items")
+						.session(session)
+						.with(user("staff1").roles("STAFF"))
+						.with(csrf())
+						.param("productId", product.getId().toString())
+						.param("quantity", "1")
+						.param("returnUrl", maliciousReturnUrl))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/cart"));
 	}
 
 	private void assertVoucherRejected(MockHttpSession session, String code, String expectedMessagePart)
